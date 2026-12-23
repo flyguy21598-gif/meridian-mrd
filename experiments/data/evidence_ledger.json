@@ -1,0 +1,62 @@
+[
+  {
+    "claim_id": "EV-01",
+    "claim": "Encrypted wallet generation, Argon2id+ChaCha20-Poly1305 protection, and deterministic seed recovery",
+    "classification": "SUPPORTED",
+    "evidence": "Original address tmrd1qz5jz3499k9v8uwynj5qqnw46vl7whndghvv5qm == restored address tmrd1qz5jz3499k9v8uwynj5qqnw46vl7whndghvv5qm via checksummed token"
+  },
+  {
+    "claim_id": "EV-02",
+    "claim": "Independent multi-node PoW block verification, Merkle integrity, and zero-premine monetary issuance",
+    "classification": "SUPPORTED",
+    "evidence": "3 nodes converged at height 4 (65f70ba7556ecb61); independently verified 5/5 blocks (err='')"
+  },
+  {
+    "claim_id": "EV-03",
+    "claim": "Transaction signing, P2P broadcast, confirmation, SPV Merkle proof, double-spend & replay rejection",
+    "classification": "SUPPORTED",
+    "evidence": "tx_broadcast=true, double_spend_rejected=true, replay_rejected=true, node3_synced_h=5, bob_balance_12mrd=true, spv_proof_verified=true"
+  },
+  {
+    "claim_id": "EV-04",
+    "claim": "Deliberately invalid block and incompatible protocol version rejected by live nodes",
+    "classification": "SUPPORTED",
+    "evidence": "Live node2 rejected forged/incompatible block HTTP 400 = true"
+  },
+  {
+    "claim_id": "EV-05",
+    "claim": "Live multi-process network partition creates competing forks and heals via heaviest-work reorganization",
+    "classification": "SUPPORTED",
+    "evidence": "Partition diverged (node3 h=6 vs node1 h=8); after healing, node3 converged to h=8 matching tip 0820ea420ae3711e with reorg_count=1"
+  },
+  {
+    "claim_id": "EV-06",
+    "claim": "Crash persistence, standalone SQLite backup restoration, and clean-install full synchronization from genesis",
+    "classification": "SUPPORTED",
+    "evidence": "restarted_node2_h=8 (matches tip), standalone_backup_node4_h=8, clean_install_node5_synced_h=8 (matches tip)"
+  },
+  {
+    "claim_id": "EV-07",
+    "claim": "Public mainnet launch remains blocked in software and diagnostics dashboard cannot override consensus",
+    "classification": "SUPPORTED",
+    "evidence": "mainnet_launch_blocked=true, consensus_override_possible=false"
+  },
+  {
+    "claim_id": "EV-08",
+    "claim": "Long-term physical ASIC-resistance of mrd-hybrid under custom 3nm tape-out fabrication",
+    "classification": "NOT YET TESTABLE",
+    "evidence": "CPU benchmarks confirm memory-bandwidth and L2 scratchpad latency pressure, but physical ASIC cost advantage cannot be proven without RTL synthesis and silicon fabrication."
+  },
+  {
+    "claim_id": "EV-09",
+    "claim": "Resistance of Nakamoto PoW to sustained >50% global hashrate attacks",
+    "classification": "DISPROVED",
+    "evidence": "Attack Lab Scenario #1 confirms >50% sustained hashrate reverses 6-confirmation finality at high probability (inherent Nakamoto PoW bound)."
+  },
+  {
+    "claim_id": "EV-10",
+    "claim": "Readiness for public real-money mainnet deployment and international legal recognition",
+    "classification": "NOT YET TESTABLE",
+    "evidence": "Blocked intentionally pending independent third-party cryptographic audit, economic peer review, and jurisdictional legal assessment."
+  }
+]

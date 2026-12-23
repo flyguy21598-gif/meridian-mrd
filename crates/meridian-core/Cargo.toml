@@ -1,0 +1,15 @@
+[package]
+name = "meridian-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hex.workspace = true
+meridian-crypto = { path = "../meridian-crypto" }
+meridian-monetary = { path = "../meridian-monetary" }
+meridian-pow = { path = "../meridian-pow" }
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

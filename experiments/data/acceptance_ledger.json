@@ -1,0 +1,122 @@
+[
+  {
+    "criterion_num": 1,
+    "criterion": "A functioning blockchain exists",
+    "status": "PASS",
+    "evidence": "Meridian UTXO blockchain persisted in SQLite across 5 node instances up to height 8"
+  },
+  {
+    "criterion_num": 2,
+    "criterion": "The mining algorithm executes",
+    "status": "PASS",
+    "evidence": "All 3 original PoW candidates (mrd-memdag, mrd-vwork, mrd-hybrid) executed and mined blocks"
+  },
+  {
+    "criterion_num": 3,
+    "criterion": "Independent nodes verify mining proofs",
+    "status": "PASS",
+    "evidence": "Validator independently verified 5/5 raw blocks from Node 2 without trusting miner"
+  },
+  {
+    "criterion_num": 4,
+    "criterion": "New blocks are produced",
+    "status": "PASS",
+    "evidence": "Produced 8 valid main-chain blocks + 1 competing fork block across independent nodes"
+  },
+  {
+    "criterion_num": 5,
+    "criterion": "Wallets can be generated",
+    "status": "PASS",
+    "evidence": "Generated Argon2id+ChaCha20-Poly1305 encrypted keystore (tmrd1qz5jz3499k9v8uwynj5qqnw46vl7whndghvv5qm) and verified recovery token"
+  },
+  {
+    "criterion_num": 6,
+    "criterion": "Transactions can be signed",
+    "status": "PASS",
+    "evidence": "Signed Ed25519 tx 8fafd918da46fae1ac9acad64082dcf2f6750680f064daf93da51cddae54fd82 (plus Hybrid Ed25519+ML-DSA-65 verified in unit suite)"
+  },
+  {
+    "criterion_num": 7,
+    "criterion": "Transactions can be broadcast",
+    "status": "PASS",
+    "evidence": "Broadcast via HTTP/P2P from Node 1 and observed confirmed on Node 3"
+  },
+  {
+    "criterion_num": 8,
+    "criterion": "Double spending is rejected",
+    "status": "PASS",
+    "evidence": "Conflicting UTXO spend rejected HTTP 400 on live node and in Attack Lab #2"
+  },
+  {
+    "criterion_num": 9,
+    "criterion": "Invalid blocks are rejected",
+    "status": "PASS",
+    "evidence": "Forged/incompatible block rejected HTTP 400 on live Node 2 and in Attack Lab #8"
+  },
+  {
+    "criterion_num": 10,
+    "criterion": "Monetary issuance follows the specification",
+    "status": "PASS",
+    "evidence": "Zero-premine genesis + exact 50 MRD Phase-1 subsidy verified independently; bounded tail tested"
+  },
+  {
+    "criterion_num": 11,
+    "criterion": "Difficulty adjustment works",
+    "status": "PASS",
+    "evidence": "LWMA per-block difficulty adjustment verified in unit tests and 24 hashrate-shock simulations"
+  },
+  {
+    "criterion_num": 12,
+    "criterion": "Multiple nodes synchronize",
+    "status": "PASS",
+    "evidence": "3 initial nodes + clean-install Node 5 synced identically from genesis to height 8"
+  },
+  {
+    "criterion_num": 13,
+    "criterion": "Network partitions are tested",
+    "status": "PASS",
+    "evidence": "Live TCP isolation of Node 3 created competing fork and healed cleanly via reorg_count=1"
+  },
+  {
+    "criterion_num": 14,
+    "criterion": "Attack simulations execute",
+    "status": "PASS",
+    "evidence": "All 20 adversarial scenarios executed in meridian-lab with recorded outcomes"
+  },
+  {
+    "criterion_num": 15,
+    "criterion": "Reports contain real measurements",
+    "status": "PASS",
+    "evidence": "Raw CSV/JSON datasets generated from real hardware benchmarks and 124+ deterministic sims"
+  },
+  {
+    "criterion_num": 16,
+    "criterion": "The network survives restart and recovery tests",
+    "status": "PASS",
+    "evidence": "Killed Node 2 restarted cleanly (h=8); backup Node 4 restored standalone (h=8)"
+  },
+  {
+    "criterion_num": 17,
+    "criterion": "The full test network can be recreated from scratch",
+    "status": "PASS",
+    "evidence": "Clean-install Node 5 synced from empty directory + automated testnet_up/down scripts provided"
+  },
+  {
+    "criterion_num": 18,
+    "criterion": "Documentation is complete",
+    "status": "PASS",
+    "evidence": "Full specs, threat model, privacy, governance, API docs, and white paper delivered in docs/"
+  },
+  {
+    "criterion_num": 19,
+    "criterion": "Source code and dependencies are included",
+    "status": "PASS",
+    "evidence": "Complete Rust workspace (9 crates), Cargo.lock, web suite, and Python graph generator included"
+  },
+  {
+    "criterion_num": 20,
+    "criterion": "Independent validation results are delivered",
+    "status": "PASS",
+    "evidence": "10 evidence claims classified (SUPPORTED/DISPROVED/NOT YET TESTABLE) in EVIDENCE_LEDGER.md"
+  }
+]

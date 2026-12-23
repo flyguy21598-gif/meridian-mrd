@@ -1,0 +1,641 @@
+use crate::consensus::{
+    build_genesis_block, validate_block_body, validate_block_header, validate_tx_stateful,
+    ChainParams, ConsensusError,
+};
+use crate::mempool::{Mempool, MempoolEntry};
+use crate::storage::{Storage, StorageError, StoredBlockMeta, TxLocation};
+use crate::types::{Block, BlockHeader, BlockUndo, OutPoint, Transaction, UtxoEntry};
+use meridian_crypto::{Address, Hash256};
+use meridian_monetary::{consensus_block_subsidy, MIN_FEE_RATE_ARCS_PER_BYTE};
+use meridian_pow::{block_work, compute_next_bits_lwma, EpochDag, PowAlgorithm};
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum ChainError {
+    #[error("consensus error: {0}")]
+    Consensus(#[from] ConsensusError),
+    #[error("storage error: {0}")]
+    Storage(#[from] StorageError),
+    #[error("mempool error: {0}")]
+    Mempool(String),
+    #[error("block already known: {0}")]
+    DuplicateBlock(Hash256),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BlockAcceptResult {
+    pub block_hash: Hash256,
+    pub height: u64,
+    pub is_new_tip: bool,
+    pub reorg_occurred: bool,
+    pub reorg_depth: usize,
+    pub cumulative_work: u128,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChainTipInfo {
+    pub hash: Hash256,
+    pub height: u64,
+    pub timestamp: u64,
+    pub bits: u32,
+    pub cumulative_work: String,
+    pub total_supply_arcs: u64,
+    pub utxo_count: usize,
+    pub mempool_txs: usize,
+    pub mempool_bytes: usize,
+    pub stored_blocks: usize,
+    pub reorg_count: u64,
+    pub network: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GovernanceSignalingReport {
+    pub window_blocks: usize,
+    pub tip_height: u64,
+    /// Map from proposal bit (0..=27) to `(signaling_count, percentage)`
+    pub bit_counts: HashMap<u8, (usize, f64)>,
+}
+
+/// Complete Meridian Blockchain Engine combining consensus, SQLite UTXO persistence,
+/// fork resolution with atomic reorgs, Epoch DAG cache, and fee-prioritized mempool.
+pub struct Blockchain {
+    pub params: ChainParams,
+    pub storage: Storage,
+    pub mempool: Mempool,
+    dag_cache: HashMap<u64, EpochDag>,
+}
+
+impl Blockchain {
+    pub fn open(db_path: &Path, params: ChainParams) -> Result<Self, ChainError> {
+        let storage = Storage::open(db_path)?;
+        Self::init_with_storage(storage, params)
+    }
+
+    pub fn open_in_memory(params: ChainParams) -> Result<Self, ChainError> {
+        let storage = Storage::open_in_memory()?;
+        Self::init_with_storage(storage, params)
+    }
+
+    fn init_with_storage(storage: Storage, params: ChainParams) -> Result<Self, ChainError> {
+        let mut chain = Self {
+            params,
+            storage,
+            mempool: Mempool::new(2048, 8_000_000),
+            dag_cache: HashMap::new(),
+        };
+        if chain.storage.get_tip_hash()?.is_none() {
+            let genesis = build_genesis_block(&chain.params);
+            let ghash = genesis.hash();
+            let gwork = block_work(genesis.header.bits);
+            chain.storage.put_block(&genesis, gwork, 0, true)?;
+            chain.storage.put_undo(
+                &ghash,
+                &BlockUndo {
+                    spent_utxos: Vec::new(),
+                    created_outpoints: Vec::new(),
+                },
+            )?;
+            chain.storage.put_tx_location(&TxLocation {
+                txid: genesis.transactions[0].txid(),
+                block_hash: ghash,
+                block_height: 0,
+                tx_index: 0,
+            })?;
+            chain.storage.set_meta("tip_hash", &ghash.to_hex())?;
+        }
+        // Pre-warm Epoch 0 DAG
+        let _ = chain.get_or_build_dag(0)?;
+        Ok(chain)
+    }
+
+    pub fn now_unix_secs() -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs()
+    }
+
+    pub fn genesis_hash(&self) -> Result<Hash256, ChainError> {
+        Ok(self
+            .storage
+            .get_main_hash_by_height(0)?
+            .expect("genesis always exists"))
+    }
+
+    pub fn tip_meta(&self) -> Result<StoredBlockMeta, ChainError> {
+        let h = self.storage.get_tip_hash()?.expect("tip always exists");
+        Ok(self.storage.get_block_meta(&h)?.expect("tip meta exists"))
+    }
+
+    pub fn tip_block(&self) -> Result<Block, ChainError> {
+        let h = self.storage.get_tip_hash()?.expect("tip always exists");
+        Ok(self.storage.get_block(&h)?.expect("tip block exists"))
+    }
+
+    pub fn tip_info(&self) -> Result<ChainTipInfo, ChainError> {
+        let meta = self.tip_meta()?;
+        let (supply, utxos) = self.storage.total_utxo_supply()?;
+        Ok(ChainTipInfo {
+            hash: meta.hash,
+            height: meta.height,
+            timestamp: meta.timestamp,
+            bits: meta.bits,
+            cumulative_work: meta.cum_work.to_string(),
+            total_supply_arcs: supply,
+            utxo_count: utxos,
+            mempool_txs: self.mempool.len(),
+            mempool_bytes: self.mempool.total_bytes(),
+            stored_blocks: self.storage.total_stored_blocks()?,
+            reorg_count: self.storage.get_reorg_count()?,
+            network: self.params.network.hrp().to_string(),
+        })
+    }
+
+    /// Get or deterministically build the Epoch DAG for `height`.
+    pub fn get_or_build_dag(&mut self, height: u64) -> Result<EpochDag, ChainError> {
+        let epoch = height / self.params.epoch_length;
+        if let Some(dag) = self.dag_cache.get(&epoch) {
+            return Ok(dag.clone());
+        }
+        let boundary_height = epoch * self.params.epoch_length;
+        let boundary_hash = if boundary_height == 0 {
+            Hash256::ZERO
+        } else {
+            self.storage
+                .get_main_hash_by_height(boundary_height)?
+                .unwrap_or(Hash256::ZERO)
+        };
+        let seed = EpochDag::derive_seed(epoch, &boundary_hash);
+        let dag = EpochDag::generate(epoch, seed, self.params.pow_config.dag_size_kib);
+        self.dag_cache.insert(epoch, dag.clone());
+        Ok(dag)
+    }
+
+    /// Collect chronological `(timestamp, bits)` ancestors ending at `parent_hash` (inclusive).
+    fn collect_recent_headers(
+        &self,
+        parent_hash: &Hash256,
+        limit: usize,
+    ) -> Result<Vec<(u64, u32)>, ChainError> {
+        let mut rev = Vec::with_capacity(limit);
+        let mut cur = *parent_hash;
+        while rev.len() < limit {
+            let meta = match self.storage.get_block_meta(&cur)? {
+                Some(m) => m,
+                None => break,
+            };
+            rev.push((meta.timestamp, meta.bits));
+            if meta.height == 0 {
+                break;
+            }
+            cur = meta.prev_hash;
+        }
+        rev.reverse();
+        Ok(rev)
+    }
+
+    /// Compute exact integer trailing average block fees ending at `parent_hash`.
+    pub fn trailing_avg_fees(&self, parent_hash: &Hash256) -> Result<u64, ChainError> {
+        let mut sum: u128 = 0;
+        let mut count: u128 = 0;
+        let mut cur = *parent_hash;
+        while (count as usize) < self.params.fee_window_blocks {
+            let meta = match self.storage.get_block_meta(&cur)? {
+                Some(m) => m,
+                None => break,
+            };
+            if meta.height == 0 {
+                break;
+            }
+            sum += meta.total_fees as u128;
+            count += 1;
+            cur = meta.prev_hash;
+        }
+        if count == 0 {
+            Ok(0)
+        } else {
+            Ok((sum / count) as u64)
+        }
+    }
+
+    /// Validate and insert a transaction into the local mempool.
+    pub fn submit_transaction(&mut self, tx: Transaction) -> Result<Hash256, ChainError> {
+        let tip = self.tip_meta()?;
+        let lookup = |op: &OutPoint| self.storage.get_utxo(op).ok().flatten();
+        let fee = validate_tx_stateful(&tx, &lookup, tip.height + 1, &self.params, true)?;
+        self.mempool
+            .insert(tx, fee)
+            .map_err(ChainError::Mempool)
+    }
+
+    /// Build a candidate block template ready for mining on top of the current tip.
+    pub fn build_block_template(
+        &mut self,
+        miner_address: Address,
+        algo: PowAlgorithm,
+        version_bits: u32,
+        extra_nonce: u64,
+    ) -> Result<Block, ChainError> {
+        let tip = self.tip_meta()?;
+        let next_height = tip.height + 1;
+        let recent = self.collect_recent_headers(&tip.hash, self.params.lwma_window + 2)?;
+        let bits = compute_next_bits_lwma(
+            &recent,
+            self.params.target_block_time_secs,
+            self.params.lwma_window,
+            self.params.max_bits,
+        );
+        let mtp = crate::consensus::compute_mtp(
+            &recent.iter().map(|h| h.0).collect::<Vec<u64>>(),
+        );
+        let timestamp = Self::now_unix_secs().max(mtp + 1);
+
+        let selected: Vec<MempoolEntry> = self.mempool.select_for_block(
+            self.params.max_block_txs.saturating_sub(1),
+            self.params.max_block_bytes.saturating_sub(4096),
+        );
+
+        // Filter out any mempool tx that became stale (defensive)
+        let mut valid_txs = Vec::new();
+        let mut total_fees: u64 = 0;
+        let mut used_inputs = HashSet::new();
+        for entry in selected {
+            let mut conflict = false;
+            for inp in &entry.tx.inputs {
+                if used_inputs.contains(&inp.prevout) {
+                    conflict = true;
+                    break;
+                }
+            }
+            if conflict {
+                continue;
+            }
+            let lookup = |op: &OutPoint| self.storage.get_utxo(op).ok().flatten();
+            if let Ok(fee) =
+                validate_tx_stateful(&entry.tx, &lookup, next_height, &self.params, false)
+            {
+                for inp in &entry.tx.inputs {
+                    used_inputs.insert(inp.prevout.clone());
+                }
+                total_fees = total_fees.saturating_add(fee);
+                valid_txs.push(entry.tx);
+            }
+        }
+
+        let avg_fees = self.trailing_avg_fees(&tip.hash)?;
+        let subsidy = consensus_block_subsidy(next_height, avg_fees);
+        let coinbase = Transaction::new_coinbase(
+            self.params.network,
+            next_height,
+            subsidy.saturating_add(total_fees),
+            Some(miner_address),
+            extra_nonce,
+            format!("Meridian block #{next_height}"),
+        );
+
+        let mut txs = Vec::with_capacity(1 + valid_txs.len());
+        txs.push(coinbase);
+        txs.extend(valid_txs);
+
+        let (merkle_root, witness_root) = Block::compute_roots(&txs);
+        let version = BlockHeader::BASE_VERSION | (version_bits & 0x0fff_ffff);
+        let header = BlockHeader {
+            version,
+            height: next_height,
+            prev_hash: tip.hash,
+            merkle_root,
+            witness_root,
+            timestamp,
+            bits,
+            nonce: 0,
+            pow_algo: algo as u8,
+            aux_proof_hex: String::new(),
+        };
+        Ok(Block {
+            header,
+            transactions: txs,
+        })
+    }
+
+    /// Independently validate and accept a block, handling side-chains and heaviest-work reorgs.
+    pub fn submit_block(&mut self, block: Block) -> Result<BlockAcceptResult, ChainError> {
+        self.submit_block_with_time(block, Self::now_unix_secs())
+    }
+
+    pub fn submit_block_with_time(
+        &mut self,
+        block: Block,
+        now_unix_secs: u64,
+    ) -> Result<BlockAcceptResult, ChainError> {
+        let bhash = block.hash();
+        if self.storage.get_block_meta(&bhash)?.is_some() {
+            return Err(ChainError::DuplicateBlock(bhash));
+        }
+        let parent_meta = self
+            .storage
+            .get_block_meta(&block.header.prev_hash)?
+            .ok_or(ConsensusError::UnknownParent(block.header.prev_hash))?;
+        let parent_block = self
+            .storage
+            .get_block(&parent_meta.hash)?
+            .ok_or(ConsensusError::UnknownParent(block.header.prev_hash))?;
+
+        let recent_headers =
+            self.collect_recent_headers(&parent_meta.hash, self.params.lwma_window + 2)?;
+        let dag = self.get_or_build_dag(block.header.height)?;
+
+        // 1. Validate header (PoW, timestamp MTP/drift, LWMA bits, version)
+        validate_block_header(
+            &block.header,
+            &parent_block.header,
+            &recent_headers,
+            now_unix_secs,
+            &dag,
+            &self.params,
+        )?;
+
+        let new_cum_work = parent_meta
+            .cum_work
+            .saturating_add(block_work(block.header.bits));
+        let cur_tip = self.tip_meta()?;
+
+        // Case A: Direct extension of active main chain
+        if parent_meta.hash == cur_tip.hash {
+            let avg_fees = self.trailing_avg_fees(&parent_meta.hash)?;
+            let lookup = |op: &OutPoint| self.storage.get_utxo(op).ok().flatten();
+            let total_fees = validate_block_body(&block, &lookup, avg_fees, &self.params)?;
+
+            self.storage.with_transaction(|| -> Result<(), ChainError> {
+                self.apply_block_to_state(&block, new_cum_work, total_fees)?;
+                self.storage.set_meta("tip_hash", &bhash.to_hex())?;
+                Ok(())
+            })?;
+            self.mempool.prune_for_block(&block.transactions);
+
+            return Ok(BlockAcceptResult {
+                block_hash: bhash,
+                height: block.header.height,
+                is_new_tip: true,
+                reorg_occurred: false,
+                reorg_depth: 0,
+                cumulative_work: new_cum_work,
+            });
+        }
+
+        // Case B: Side-chain block (not extending current tip)
+        // Store header+block tentatively, and if cumulative work exceeds current tip, execute atomic reorg!
+        if new_cum_work <= cur_tip.cum_work {
+            // Validate basic structure (merkle/witness roots) before persisting side block
+            let (mr, wr) = Block::compute_roots(&block.transactions);
+            if mr != block.header.merkle_root {
+                return Err(ConsensusError::MerkleRootMismatch.into());
+            }
+            if wr != block.header.witness_root {
+                return Err(ConsensusError::WitnessRootMismatch.into());
+            }
+            self.storage.put_block(&block, new_cum_work, 0, false)?;
+            return Ok(BlockAcceptResult {
+                block_hash: bhash,
+                height: block.header.height,
+                is_new_tip: false,
+                reorg_occurred: false,
+                reorg_depth: 0,
+                cumulative_work: new_cum_work,
+            });
+        }
+
+        // Case C: Heaviest-work chain reorganization!
+        // Find common ancestor between `cur_tip` and `parent_meta`.
+        let (to_disconnect, mut to_connect) = self.find_reorg_path(&cur_tip.hash, &parent_meta.hash)?;
+        let reorg_depth = to_disconnect.len();
+        to_connect.push(block.clone());
+
+        let mut disconnected_txs: Vec<Transaction> = Vec::new();
+        let mut connected_txs: Vec<Transaction> = Vec::new();
+
+        // Execute atomic rollback + forward-validation + connect inside a single SQLite transaction.
+        // If ANY block on the new fork is invalid, SQLite ROLLBACK cleanly restores the original chain!
+        self.storage.with_transaction(|| -> Result<(), ChainError> {
+            // Disconnect old branch tip -> ancestor
+            for old_hash in &to_disconnect {
+                let old_block = self.storage.get_block(old_hash)?.expect("main block exists");
+                let undo = self.storage.get_undo(old_hash)?.expect("undo exists");
+                self.disconnect_block_from_state(&old_block, &undo)?;
+                for tx in old_block.transactions.into_iter().skip(1) {
+                    disconnected_txs.push(tx);
+                }
+            }
+
+            // Validate & connect new branch ancestor -> new tip
+            for blk in &to_connect {
+                let pmeta = self
+                    .storage
+                    .get_block_meta(&blk.header.prev_hash)?
+                    .ok_or(ConsensusError::UnknownParent(blk.header.prev_hash))?;
+                let avg_fees = self.trailing_avg_fees(&pmeta.hash)?;
+                let lookup = |op: &OutPoint| self.storage.get_utxo(op).ok().flatten();
+                let fees = validate_block_body(blk, &lookup, avg_fees, &self.params)?;
+                let cw = pmeta.cum_work.saturating_add(block_work(blk.header.bits));
+                self.apply_block_to_state(blk, cw, fees)?;
+                connected_txs.extend(blk.transactions.clone());
+            }
+
+            self.storage.set_meta("tip_hash", &bhash.to_hex())?;
+            self.storage.increment_reorg_count()?;
+            Ok(())
+        })?;
+
+        // Update mempool: prune newly confirmed txs, try re-adding orphaned txs
+        self.mempool.prune_for_block(&connected_txs);
+        for tx in disconnected_txs {
+            let _ = self.submit_transaction(tx);
+        }
+
+        Ok(BlockAcceptResult {
+            block_hash: bhash,
+            height: block.header.height,
+            is_new_tip: true,
+            reorg_occurred: true,
+            reorg_depth,
+            cumulative_work: new_cum_work,
+        })
+    }
+
+    fn apply_block_to_state(
+        &self,
+        block: &Block,
+        cum_work: u128,
+        total_fees: u64,
+    ) -> Result<(), ChainError> {
+        let bhash = block.hash();
+        let mut spent_utxos = Vec::new();
+        let mut created_outpoints = Vec::new();
+
+        for (tx_index, tx) in block.transactions.iter().enumerate() {
+            let txid = tx.txid();
+            for inp in &tx.inputs {
+                if let Some(u) = self.storage.get_utxo(&inp.prevout)? {
+                    spent_utxos.push(u);
+                }
+                self.storage.delete_utxo(&inp.prevout)?;
+            }
+            for (vout, out) in tx.outputs.iter().enumerate() {
+                let op = OutPoint {
+                    txid,
+                    vout: vout as u32,
+                };
+                self.storage.put_utxo(&UtxoEntry {
+                    outpoint: op.clone(),
+                    output: out.clone(),
+                    height: block.header.height,
+                    is_coinbase: tx.is_coinbase(),
+                })?;
+                created_outpoints.push(op);
+            }
+            self.storage.put_tx_location(&TxLocation {
+                txid,
+                block_hash: bhash,
+                block_height: block.header.height,
+                tx_index,
+            })?;
+        }
+
+        self.storage.put_block(block, cum_work, total_fees, true)?;
+        self.storage.put_undo(
+            &bhash,
+            &BlockUndo {
+                spent_utxos,
+                created_outpoints,
+            },
+        )?;
+        Ok(())
+    }
+
+    fn disconnect_block_from_state(
+        &self,
+        block: &Block,
+        undo: &BlockUndo,
+    ) -> Result<(), ChainError> {
+        let bhash = block.hash();
+        for op in &undo.created_outpoints {
+            self.storage.delete_utxo(op)?;
+        }
+        for u in &undo.spent_utxos {
+            self.storage.put_utxo(u)?;
+        }
+        for tx in &block.transactions {
+            self.storage.delete_tx_location(&tx.txid())?;
+        }
+        self.storage.set_block_main_chain(&bhash, false)?;
+        Ok(())
+    }
+
+    fn find_reorg_path(
+        &self,
+        old_tip: &Hash256,
+        new_parent: &Hash256,
+    ) -> Result<(Vec<Hash256>, Vec<Block>), ChainError> {
+        let mut old_ancestors = HashSet::new();
+        let mut cur = *old_tip;
+        let mut old_chain = Vec::new();
+        loop {
+            let meta = self.storage.get_block_meta(&cur)?.expect("meta exists");
+            old_ancestors.insert(cur);
+            old_chain.push(cur);
+            if meta.height == 0 {
+                break;
+            }
+            cur = meta.prev_hash;
+        }
+
+        let mut connect_rev = Vec::new();
+        let mut fork_point = *new_parent;
+        while !old_ancestors.contains(&fork_point) {
+            let blk = self
+                .storage
+                .get_block(&fork_point)?
+                .ok_or(ConsensusError::UnknownParent(fork_point))?;
+            fork_point = blk.header.prev_hash;
+            connect_rev.push(blk);
+        }
+        connect_rev.reverse();
+
+        let mut disconnect = Vec::new();
+        for h in old_chain {
+            if h == fork_point {
+                break;
+            }
+            disconnect.push(h);
+        }
+        Ok((disconnect, connect_rev))
+    }
+
+    pub fn get_balance(&self, address: &str) -> Result<(u64, u64, Vec<UtxoEntry>), ChainError> {
+        let tip_height = self.tip_meta()?.height;
+        let utxos = self.storage.get_utxos_by_address(address)?;
+        let mut spendable = 0u64;
+        let mut immature = 0u64;
+        for u in &utxos {
+            if u.is_coinbase && tip_height + 1 < u.height + self.params.coinbase_maturity {
+                immature = immature.saturating_add(u.output.amount);
+            } else {
+                spendable = spendable.saturating_add(u.output.amount);
+            }
+        }
+        Ok((spendable, immature, utxos))
+    }
+
+    pub fn get_confirmations(&self, txid: &Hash256) -> Result<Option<(u64, TxLocation)>, ChainError> {
+        let tip_h = self.tip_meta()?.height;
+        match self.storage.get_tx_location(txid)? {
+            Some(loc) => Ok(Some((tip_h.saturating_sub(loc.block_height) + 1, loc))),
+            None => Ok(None),
+        }
+    }
+
+    pub fn get_governance_signaling(
+        &self,
+        window: usize,
+    ) -> Result<GovernanceSignalingReport, ChainError> {
+        let tip = self.tip_meta()?;
+        let mut counts: HashMap<u8, usize> = HashMap::new();
+        let mut sampled = 0usize;
+        let mut cur_h = tip.height;
+        while sampled < window {
+            if let Some(blk) = self.storage.get_main_block_by_height(cur_h)? {
+                sampled += 1;
+                for bit in 0..28u8 {
+                    if blk.header.signals_bit(bit) {
+                        *counts.entry(bit).or_insert(0) += 1;
+                    }
+                }
+            }
+            if cur_h == 0 {
+                break;
+            }
+            cur_h -= 1;
+        }
+        let mut bit_counts = HashMap::new();
+        for (bit, cnt) in counts {
+            let pct = if sampled > 0 {
+                (cnt as f64 / sampled as f64) * 100.0
+            } else {
+                0.0
+            };
+            bit_counts.insert(bit, (cnt, pct));
+        }
+        Ok(GovernanceSignalingReport {
+            window_blocks: sampled,
+            tip_height: tip.height,
+            bit_counts,
+        })
+    }
+
+    pub fn recommended_fee_rate(&self) -> u64 {
+        self.mempool.estimate_fee_rate(MIN_FEE_RATE_ARCS_PER_BYTE)
+    }
+}

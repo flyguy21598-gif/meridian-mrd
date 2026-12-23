@@ -1,0 +1,15 @@
+[package]
+name = "meridian-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+clap.workspace = true
+meridian-core = { path = "../meridian-core" }
+meridian-crypto = { path = "../meridian-crypto" }
+meridian-monetary = { path = "../meridian-monetary" }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

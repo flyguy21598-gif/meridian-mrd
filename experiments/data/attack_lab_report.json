@@ -1,0 +1,185 @@
+{
+  "total_attacks_executed": 20,
+  "results": [
+    {
+      "id": 1,
+      "attack_name": "Majority-Hash-Power (51%) Reorg Attack",
+      "category": "Consensus",
+      "attacker_capability": "30%, 45%, 51%, 60% global PoW hashrate vs 6-conf finality",
+      "outcome": "INHERENT_POW_LIMITATION",
+      "measured_evidence": "6-conf reversal rates (200 trials each): 30%->0.5%, 45%->19.0%, 51%->70.5%, 60%->100.0%",
+      "limitation_or_caveat": "Any Nakamoto PoW chain is fundamentally vulnerable to >50% sustained hashrate for deep reorgs; mitigated only by high PoW cost, decentralized mining, and deeper confirmations for large settlements."
+    },
+    {
+      "id": 2,
+      "attack_name": "Double-Spend Attack (Mempool & Intra-Block)",
+      "category": "Consensus",
+      "attacker_capability": "Valid key holder broadcasting conflicting spends of identical UTXO",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "mempool_conflict_rejected=true, intra_block_double_spend_rejected=true",
+      "limitation_or_caveat": "Zero-confirmation transactions remain susceptible to race/reorg double-spends until confirmed in blocks."
+    },
+    {
+      "id": 3,
+      "attack_name": "Selfish Mining (Block Withholding)",
+      "category": "Consensus",
+      "attacker_capability": "25%, 33%, 40% hashrate with gamma=0.5 network propagation",
+      "outcome": "INHERENT_POW_LIMITATION",
+      "measured_evidence": "5000-block Monte Carlo results: alpha=0.25->rev=0.217, alpha=0.33->rev=0.333, alpha=0.40->rev=0.429",
+      "limitation_or_caveat": "Above ~25% hashrate with strong propagation (gamma=0.5), selfish mining becomes more profitable than honest mining in Nakamoto PoW."
+    },
+    {
+      "id": 4,
+      "attack_name": "Sybil Peer Table Flood Attack",
+      "category": "Network",
+      "attacker_capability": "Single peer advertising 100 synthetic identities",
+      "outcome": "MITIGATED",
+      "measured_evidence": "Node capped imported gossip peers per message to <=16; connected_peers remained 0",
+      "limitation_or_caveat": "Permissionless TCP networks cannot eliminate Sybil identities entirely; production deployments require ASN/subnet bucketing and DNS/hardcoded diverse seed anchors."
+    },
+    {
+      "id": 5,
+      "attack_name": "Eclipse Attack (Stale Chain Isolation & Recovery)",
+      "category": "Network",
+      "attacker_capability": "Controlling 100% of target's peer connections temporarily",
+      "outcome": "PARTIAL_VULNERABILITY",
+      "measured_evidence": "Eclipsed tip stalled at height 1 vs honest height 6; immediate catch-up upon 1 honest peer reconnect",
+      "limitation_or_caveat": "If an attacker controls ALL inbound and outbound sockets of a node, the node can be fed a stale chain until at least one honest peer connects."
+    },
+    {
+      "id": 6,
+      "attack_name": "Network Partition & Heaviest-Work Convergence",
+      "category": "Network",
+      "attacker_capability": "Splitting network into 2 isolated partitions mining competing forks",
+      "outcome": "MITIGATED",
+      "measured_evidence": "4-block vs 2-block partition healed cleanly: reorg_occurred=true, tips_identical=true",
+      "limitation_or_caveat": "Transactions confirmed only on the minority partition are rolled back into the mempool during healing."
+    },
+    {
+      "id": 7,
+      "attack_name": "Transaction Replay Attack (Cross-Chain & Same-Chain)",
+      "category": "Cryptography",
+      "attacker_capability": "Re-broadcasting signed tx across chains or after confirmation",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "cross_chain_id_rejected=true, spent_utxo_replay_rejected=true",
+      "limitation_or_caveat": "Protected deterministically by domain-separated chain_id in sighash and UTXO consumption."
+    },
+    {
+      "id": 8,
+      "attack_name": "Invalid Block Injection (Bad PoW, Merkle, Coinbase Inflation)",
+      "category": "Consensus",
+      "attacker_capability": "Malicious miner crafting forged headers and unauthorized monetary inflation",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "bad_pow_rejected=true, bad_merkle_rejected=true, coinbase_inflation_rejected=true",
+      "limitation_or_caveat": "Every full node independently re-executes PoW, Merkle, and monetary rules without trusting miners."
+    },
+    {
+      "id": 9,
+      "attack_name": "Malformed Transaction Injection (Overflow, Forged Sig, Zero Output)",
+      "category": "Validation",
+      "attacker_capability": "Remote attacker submitting crafted transactions",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "overflow_rejected=true, wrong_key_sig_rejected=true, zero_out_rejected=true",
+      "limitation_or_caveat": "Checked integer arithmetic and strict Ed25519 verification enforce deterministic rejection."
+    },
+    {
+      "id": 10,
+      "attack_name": "Timestamp Manipulation (Backdate & Future Drift)",
+      "category": "Consensus",
+      "attacker_capability": "Miner skewing block timestamps to game difficulty",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "below_mtp_rejected=true, future_drift_rejected=true",
+      "limitation_or_caveat": "Small within-window timestamp jitter (+/- 120s) remains permissible due to unsynchronized distributed clocks; LWMA clamps individual solve times."
+    },
+    {
+      "id": 11,
+      "attack_name": "Difficulty Target Manipulation",
+      "category": "Consensus",
+      "attacker_capability": "Miner encoding an easier compact target than LWMA requires",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "forged_bits_rejected=true",
+      "limitation_or_caveat": "Exact deterministic LWMA target equality is enforced on every header."
+    },
+    {
+      "id": 12,
+      "attack_name": "Wallet Theft & Offline Brute-Force Resistance",
+      "category": "Wallet Security",
+      "attacker_capability": "Attacker stole encrypted keystore JSON from disk",
+      "outcome": "MITIGATED",
+      "measured_evidence": "Wrong passphrases rejected=true; Argon2id (64MiB, t=3) cost=210.3 ms/guess (4.76 guesses/s per CPU core)",
+      "limitation_or_caveat": "Weak user passphrases (e.g., short dictionary words) remain vulnerable to targeted offline cracking despite memory-hard Argon2id."
+    },
+    {
+      "id": 13,
+      "attack_name": "Private-Key Compromise & Key-Rotation Containment",
+      "category": "Wallet Security",
+      "attacker_capability": "Attacker compromised derived key #0 after user swept funds to rotated key #1",
+      "outcome": "MITIGATED",
+      "measured_evidence": "compromised_key_rejected_on_rotated_utxo=true, rotated_key_valid=true",
+      "limitation_or_caveat": "If the root master seed itself is stolen, attacker can derive all indices; full compromise requires migrating to a freshly generated seed."
+    },
+    {
+      "id": 14,
+      "attack_name": "Network DoS (Oversized Frame & Malformed Wire Flood)",
+      "category": "Network",
+      "attacker_capability": "Remote TCP attacker declaring 500 MB payload to exhaust RAM",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "invalid_messages_rejected=1, banned_peers_count=1",
+      "limitation_or_caveat": "Application-layer framing stops OOM allocation; volumetric TCP SYN floods still require OS/edge rate limiting."
+    },
+    {
+      "id": 15,
+      "attack_name": "Spam Transaction Flood & Mempool Eviction",
+      "category": "Resource Protection",
+      "attacker_capability": "Flooding mempool to capacity with minimum-fee transactions",
+      "outcome": "MITIGATED",
+      "measured_evidence": "excess_low_fee_rejected=true, high_fee_displaced_spam=true, mempool_capped_at=5",
+      "limitation_or_caveat": "Sustained spam increases market fee rates for honest users during attack windows."
+    },
+    {
+      "id": 16,
+      "attack_name": "Resource Exhaustion (Oversized Transaction Payload)",
+      "category": "Resource Protection",
+      "attacker_capability": "Submitting 3000-output bloated transaction",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "tx_bytes=168269 (>100000 limit), statelessly_rejected=true",
+      "limitation_or_caveat": "Bounded per-tx (100 KB) and per-block (2 MB) limits cap validation CPU and disk growth."
+    },
+    {
+      "id": 17,
+      "attack_name": "Deep Chain Reorganization & UTXO Rollback Integrity",
+      "category": "Consensus",
+      "attacker_capability": "Competing 6-block heavier fork replacing 4-block chain",
+      "outcome": "MITIGATED",
+      "measured_evidence": "reorg_depth=4, bob_before=2500000000, bob_after=0, miner_b_spendable=25000000000, exact_supply_conservation=true",
+      "limitation_or_caveat": "Atomic SQLite undo-log rollback preserved exact UTXO conservation; however, PoW cannot prevent a genuinely heavier chain from replacing a lighter chain."
+    },
+    {
+      "id": 18,
+      "attack_name": "Consensus Disagreement (Incompatible Version / PoW Algo)",
+      "category": "Consensus",
+      "attacker_capability": "Peer running divergent protocol rules or non-consensus PoW",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "bad_version_rejected=true, non_consensus_pow_rejected=true",
+      "limitation_or_caveat": "Nodes strictly reject incompatible blocks and isolate divergent forks rather than silently following them."
+    },
+    {
+      "id": 19,
+      "attack_name": "Mining Pool Concentration & Nakamoto Coefficient Risk",
+      "category": "Economics",
+      "attacker_capability": "Pool aggregation reducing Nakamoto coefficient to <= 3",
+      "outcome": "PARTIAL_VULNERABILITY",
+      "measured_evidence": "decentralized_20_pools:NC=8,HHI=550 | moderately_concentrated:NC=3,HHI=1496 | oligopoly_top3:NC=2,HHI=2454",
+      "limitation_or_caveat": "Even with memory-hard hybrid PoW, miners economically prefer pooled variance reduction; Stratum-v2-style miner-side block template selection is recommended to limit pool censorship."
+    },
+    {
+      "id": 20,
+      "attack_name": "Malicious P2P Node Behavior (Repeated Invalid Block Injection)",
+      "category": "Network",
+      "attacker_capability": "Connected peer streaming forged blocks after valid handshake",
+      "outcome": "DETECTED_AND_REJECTED",
+      "measured_evidence": "invalid_rejected=2, peer_auto_banned=true, connected_peers=0",
+      "limitation_or_caveat": "Peer bans operate on IP/endpoint identity; attackers with rotating IPs can reconnect until rate-limited."
+    }
+  ]
+}

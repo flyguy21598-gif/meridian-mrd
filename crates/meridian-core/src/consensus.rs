@@ -1,0 +1,549 @@
+use crate::types::{Block, BlockHeader, OutPoint, Transaction, UtxoEntry, Witness};
+use meridian_crypto::{
+    verify_ed25519_strict, verify_hybrid_pq, Address, AddressVersion, Hash256, HybridPqSignature,
+    Network,
+};
+use meridian_monetary::{consensus_block_subsidy, MIN_FEE_RATE_ARCS_PER_BYTE};
+use meridian_pow::{
+    compute_next_bits_lwma, verify_pow, EpochDag, PowAlgorithm, PowConfig, MAX_TARGET_BITS,
+    TESTNET_INITIAL_BITS,
+};
+use std::collections::{HashMap, HashSet};
+use thiserror::Error;
+
+/// Safety interlock: public mainnet monetary launch is explicitly disabled in software
+/// until external cryptographic, economic, and legal reviews have been completed.
+pub const PUBLIC_MAINNET_LAUNCH_BLOCKED: bool = true;
+
+#[derive(Debug, Error, Clone)]
+pub enum ConsensusError {
+    #[error("public mainnet launch is blocked pending independent review")]
+    MainnetLaunchBlocked,
+    #[error("invalid block height: expected {expected}, got {got}")]
+    InvalidHeight { expected: u64, got: u64 },
+    #[error("unknown parent block: {0}")]
+    UnknownParent(Hash256),
+    #[error("unsupported or disallowed PoW algorithm: {0}")]
+    DisallowedPowAlgo(u8),
+    #[error("invalid auxiliary PoW proof hex")]
+    InvalidAuxProof,
+    #[error("PoW verification failed: {0}")]
+    InvalidPow(String),
+    #[error("invalid difficulty bits: expected 0x{expected:08x}, got 0x{got:08x}")]
+    InvalidDifficulty { expected: u32, got: u32 },
+    #[error("timestamp {ts} is not greater than median-time-past {mtp}")]
+    TimestampTooOld { ts: u64, mtp: u64 },
+    #[error("timestamp {ts} exceeds maximum allowed future drift (limit {max_ts})")]
+    TimestampTooFarInFuture { ts: u64, max_ts: u64 },
+    #[error("block contains no transactions")]
+    EmptyBlock,
+    #[error("block exceeds maximum transaction count ({0})")]
+    TooManyTransactions(usize),
+    #[error("block exceeds maximum size in bytes ({0})")]
+    BlockTooLarge(usize),
+    #[error("merkle root mismatch")]
+    MerkleRootMismatch,
+    #[error("witness root mismatch")]
+    WitnessRootMismatch,
+    #[error("first transaction must be a valid coinbase")]
+    MissingCoinbase,
+    #[error("unexpected extra coinbase transaction at index {0}")]
+    ExtraCoinbase(usize),
+    #[error("coinbase height mismatch: expected {expected}, got {got}")]
+    CoinbaseHeightMismatch { expected: u64, got: u64 },
+    #[error("coinbase output {actual} exceeds allowed subsidy+fees {max_allowed}")]
+    CoinbaseInflation { actual: u64, max_allowed: u64 },
+    #[error("transaction error: {0}")]
+    TxError(String),
+    #[error("incompatible protocol version: 0x{0:08x}")]
+    IncompatibleProtocolVersion(u32),
+}
+
+#[derive(Debug, Clone)]
+pub struct ChainParams {
+    pub network: Network,
+    pub target_block_time_secs: u64,
+    pub lwma_window: usize,
+    pub fee_window_blocks: usize,
+    pub coinbase_maturity: u64,
+    pub initial_bits: u32,
+    pub max_bits: u32,
+    pub max_block_txs: usize,
+    pub max_block_bytes: usize,
+    pub max_tx_bytes: usize,
+    pub max_future_drift_secs: u64,
+    pub epoch_length: u64,
+    pub allowed_pow_algos: Vec<PowAlgorithm>,
+    pub pow_config: PowConfig,
+    pub genesis_timestamp: u64,
+}
+
+impl ChainParams {
+    /// Deterministic private testnet parameters suitable for local multi-node networks and CI.
+    pub fn private_testnet() -> Self {
+        Self {
+            network: Network::Testnet,
+            target_block_time_secs: 6,
+            lwma_window: 30,
+            fee_window_blocks: 30,
+            coinbase_maturity: 2,
+            initial_bits: TESTNET_INITIAL_BITS,
+            max_bits: MAX_TARGET_BITS,
+            max_block_txs: 2048,
+            max_block_bytes: 2_000_000,
+            max_tx_bytes: 100_000,
+            max_future_drift_secs: 120,
+            epoch_length: 2048,
+            allowed_pow_algos: vec![PowAlgorithm::Hybrid],
+            pow_config: PowConfig::testnet_default(),
+            genesis_timestamp: 1_767_225_600, // 2026-01-01T00:00:00Z
+        }
+    }
+
+    /// Fast testnet parameters with easier PoW target for instant automated tests.
+    pub fn fast_test() -> Self {
+        let mut p = Self::private_testnet();
+        p.initial_bits = MAX_TARGET_BITS; // ~16 attempts average
+        p.target_block_time_secs = 2;
+        p.pow_config.dag_size_kib = 512;
+        p
+    }
+}
+
+/// Build the deterministic zero-premine Meridian genesis block for `params`.
+pub fn build_genesis_block(params: &ChainParams) -> Block {
+    let coinbase = Transaction::new_coinbase(
+        params.network,
+        0,
+        0, // Zero premine!
+        None,
+        0,
+        "Meridian Genesis 2026 — Autonomous Global Monetary Network (Zero Premine, Open Verification)",
+    );
+    let txs = vec![coinbase];
+    let (merkle_root, witness_root) = Block::compute_roots(&txs);
+    let header = BlockHeader {
+        version: BlockHeader::BASE_VERSION,
+        height: 0,
+        prev_hash: Hash256::ZERO,
+        merkle_root,
+        witness_root,
+        timestamp: params.genesis_timestamp,
+        bits: params.initial_bits,
+        nonce: 0,
+        pow_algo: PowAlgorithm::Hybrid as u8,
+        aux_proof_hex: String::new(),
+    };
+    Block {
+        header,
+        transactions: txs,
+    }
+}
+
+/// Compute Median-Time-Past (MTP) of up to the last 11 ancestor timestamps.
+pub fn compute_mtp(ancestor_timestamps: &[u64]) -> u64 {
+    if ancestor_timestamps.is_empty() {
+        return 0;
+    }
+    let start = ancestor_timestamps.len().saturating_sub(11);
+    let mut slice: Vec<u64> = ancestor_timestamps[start..].to_vec();
+    slice.sort_unstable();
+    slice[slice.len() / 2]
+}
+
+/// Stateless structural validation of a non-coinbase transaction.
+pub fn validate_tx_structure(tx: &Transaction, params: &ChainParams) -> Result<(), ConsensusError> {
+    if tx.version != 1 {
+        return Err(ConsensusError::TxError(format!(
+            "unsupported tx version {}",
+            tx.version
+        )));
+    }
+    if tx.chain_id != params.network.chain_id() {
+        return Err(ConsensusError::TxError(format!(
+            "wrong chain_id: expected 0x{:08x}, got 0x{:08x} (replay rejected)",
+            params.network.chain_id(),
+            tx.chain_id
+        )));
+    }
+    let size = tx.encoded_size();
+    if size > params.max_tx_bytes {
+        return Err(ConsensusError::TxError(format!(
+            "transaction size {size} exceeds max {}",
+            params.max_tx_bytes
+        )));
+    }
+    if tx.inputs.is_empty() {
+        return Err(ConsensusError::TxError(
+            "non-coinbase transaction must have at least one input".into(),
+        ));
+    }
+    if tx.outputs.is_empty() {
+        return Err(ConsensusError::TxError(
+            "transaction must have at least one output".into(),
+        ));
+    }
+    if tx.inputs.len() != tx.witnesses.len() {
+        return Err(ConsensusError::TxError(
+            "witness count must match input count".into(),
+        ));
+    }
+    let mut seen_inputs = HashSet::with_capacity(tx.inputs.len());
+    for inp in &tx.inputs {
+        if !seen_inputs.insert(inp.prevout.clone()) {
+            return Err(ConsensusError::TxError(
+                "duplicate input outpoint within same transaction".into(),
+            ));
+        }
+    }
+    let mut total_out: u64 = 0;
+    for out in &tx.outputs {
+        if out.amount == 0 {
+            return Err(ConsensusError::TxError("zero-value output forbidden".into()));
+        }
+        if out.recipient.network != params.network {
+            return Err(ConsensusError::TxError(
+                "output address belongs to different network".into(),
+            ));
+        }
+        total_out = total_out
+            .checked_add(out.amount)
+            .ok_or_else(|| ConsensusError::TxError("output sum integer overflow".into()))?;
+    }
+    Ok(())
+}
+
+/// Validate a non-coinbase transaction against a UTXO lookup map and current block height.
+/// Returns the verified transaction fee in arcs.
+pub fn validate_tx_stateful(
+    tx: &Transaction,
+    utxo_lookup: &dyn Fn(&OutPoint) -> Option<UtxoEntry>,
+    spend_height: u64,
+    params: &ChainParams,
+    enforce_min_fee_rate: bool,
+) -> Result<u64, ConsensusError> {
+    validate_tx_structure(tx, params)?;
+    if tx.lock_time > spend_height {
+        return Err(ConsensusError::TxError(format!(
+            "transaction lock_time {} not yet reached at height {}",
+            tx.lock_time, spend_height
+        )));
+    }
+
+    let mut total_in: u64 = 0;
+    for (idx, inp) in tx.inputs.iter().enumerate() {
+        let utxo = utxo_lookup(&inp.prevout).ok_or_else(|| {
+            ConsensusError::TxError(format!(
+                "missing or already-spent input {}:{}",
+                inp.prevout.txid, inp.prevout.vout
+            ))
+        })?;
+        if utxo.is_coinbase && spend_height < utxo.height + params.coinbase_maturity {
+            return Err(ConsensusError::TxError(format!(
+                "immature coinbase output at height {} (requires {} confirmations)",
+                utxo.height, params.coinbase_maturity
+            )));
+        }
+        verify_input_witness(tx, idx, &utxo.output.recipient, &tx.witnesses[idx])?;
+        total_in = total_in
+            .checked_add(utxo.output.amount)
+            .ok_or_else(|| ConsensusError::TxError("input sum overflow".into()))?;
+    }
+
+    let total_out: u64 = tx
+        .outputs
+        .iter()
+        .try_fold(0u64, |acc, o| acc.checked_add(o.amount))
+        .ok_or_else(|| ConsensusError::TxError("output sum overflow".into()))?;
+
+    if total_in < total_out {
+        return Err(ConsensusError::TxError(format!(
+            "insufficient input value: inputs={total_in} < outputs={total_out}"
+        )));
+    }
+    let fee = total_in - total_out;
+    if enforce_min_fee_rate {
+        let min_fee = (tx.encoded_size() as u64).saturating_mul(MIN_FEE_RATE_ARCS_PER_BYTE);
+        if fee < min_fee {
+            return Err(ConsensusError::TxError(format!(
+                "fee {fee} arcs below minimum relay fee {min_fee} arcs"
+            )));
+        }
+    }
+    Ok(fee)
+}
+
+fn verify_input_witness(
+    tx: &Transaction,
+    input_idx: usize,
+    expected_addr: &Address,
+    witness: &Witness,
+) -> Result<(), ConsensusError> {
+    let sighash = tx.sighash(input_idx);
+    match (expected_addr.version, witness) {
+        (
+            AddressVersion::V0Ed25519,
+            Witness::Ed25519 {
+                pubkey_hex,
+                signature_hex,
+            },
+        ) => {
+            let pk_bytes = hex::decode(pubkey_hex)
+                .map_err(|_| ConsensusError::TxError("invalid ed25519 pubkey hex".into()))?;
+            let sig_bytes = hex::decode(signature_hex)
+                .map_err(|_| ConsensusError::TxError("invalid ed25519 sig hex".into()))?;
+            let pk: [u8; 32] = pk_bytes
+                .try_into()
+                .map_err(|_| ConsensusError::TxError("ed25519 pubkey must be 32 bytes".into()))?;
+            let sig: [u8; 64] = sig_bytes
+                .try_into()
+                .map_err(|_| ConsensusError::TxError("ed25519 sig must be 64 bytes".into()))?;
+            let derived = Address::from_ed25519_pubkey(expected_addr.network, &pk);
+            if &derived != expected_addr {
+                return Err(ConsensusError::TxError(
+                    "public key does not match UTXO recipient address".into(),
+                ));
+            }
+            verify_ed25519_strict(&pk, sighash.as_bytes(), &sig)
+                .map_err(|e| ConsensusError::TxError(format!("ed25519 verify failed: {e}")))?;
+            Ok(())
+        }
+        (
+            AddressVersion::V1HybridPq,
+            Witness::HybridPq {
+                ed25519_pk_hex,
+                mldsa65_pk_hex,
+                ed25519_sig_hex,
+                mldsa65_sig_hex,
+            },
+        ) => {
+            let ed_pk_vec = hex::decode(ed25519_pk_hex)
+                .map_err(|_| ConsensusError::TxError("invalid hybrid ed25519 pk".into()))?;
+            let ed_pk: [u8; 32] = ed_pk_vec
+                .try_into()
+                .map_err(|_| ConsensusError::TxError("ed25519 pk must be 32 bytes".into()))?;
+            let pq_pk = hex::decode(mldsa65_pk_hex)
+                .map_err(|_| ConsensusError::TxError("invalid mldsa65 pk".into()))?;
+            let ed_sig = hex::decode(ed25519_sig_hex)
+                .map_err(|_| ConsensusError::TxError("invalid ed25519 sig".into()))?;
+            let pq_sig = hex::decode(mldsa65_sig_hex)
+                .map_err(|_| ConsensusError::TxError("invalid mldsa65 sig".into()))?;
+
+            let derived = Address::from_hybrid_pq_pubkeys(expected_addr.network, &ed_pk, &pq_pk);
+            if &derived != expected_addr {
+                return Err(ConsensusError::TxError(
+                    "hybrid PQ public key does not match UTXO recipient address".into(),
+                ));
+            }
+            let hsig = HybridPqSignature {
+                ed25519_sig: ed_sig,
+                mldsa65_sig: pq_sig,
+            };
+            verify_hybrid_pq(&ed_pk, &pq_pk, sighash.as_bytes(), &hsig)
+                .map_err(|e| ConsensusError::TxError(format!("hybrid PQ verify failed: {e}")))?;
+            Ok(())
+        }
+        _ => Err(ConsensusError::TxError(
+            "witness type does not match address cryptographic version".into(),
+        )),
+    }
+}
+
+/// Validate a block header against its parent, recent ancestor timestamps/bits, and epoch DAG.
+pub fn validate_block_header(
+    header: &BlockHeader,
+    parent: &BlockHeader,
+    recent_headers: &[(u64, u32)],
+    now_unix_secs: u64,
+    dag: &EpochDag,
+    params: &ChainParams,
+) -> Result<(), ConsensusError> {
+    if params.network == Network::MainnetSpec && PUBLIC_MAINNET_LAUNCH_BLOCKED {
+        return Err(ConsensusError::MainnetLaunchBlocked);
+    }
+    if (header.version & 0xe000_0000) != 0x2000_0000 {
+        return Err(ConsensusError::IncompatibleProtocolVersion(header.version));
+    }
+    if header.height != parent.height + 1 {
+        return Err(ConsensusError::InvalidHeight {
+            expected: parent.height + 1,
+            got: header.height,
+        });
+    }
+    if header.prev_hash != parent.block_hash() {
+        return Err(ConsensusError::UnknownParent(header.prev_hash));
+    }
+    let algo = PowAlgorithm::from_u8(header.pow_algo)
+        .map_err(|_| ConsensusError::DisallowedPowAlgo(header.pow_algo))?;
+    if !params.allowed_pow_algos.contains(&algo) {
+        return Err(ConsensusError::DisallowedPowAlgo(header.pow_algo));
+    }
+
+    // Timestamp manipulation protection: > MTP(11) and <= now + drift
+    let timestamps: Vec<u64> = recent_headers.iter().map(|h| h.0).collect();
+    let mtp = compute_mtp(&timestamps);
+    if header.timestamp <= mtp {
+        return Err(ConsensusError::TimestampTooOld {
+            ts: header.timestamp,
+            mtp,
+        });
+    }
+    let max_ts = now_unix_secs.saturating_add(params.max_future_drift_secs);
+    if header.timestamp > max_ts {
+        return Err(ConsensusError::TimestampTooFarInFuture {
+            ts: header.timestamp,
+            max_ts,
+        });
+    }
+
+    // Exact LWMA difficulty verification
+    let expected_bits = compute_next_bits_lwma(
+        recent_headers,
+        params.target_block_time_secs,
+        params.lwma_window,
+        params.max_bits,
+    );
+    if header.bits != expected_bits {
+        return Err(ConsensusError::InvalidDifficulty {
+            expected: expected_bits,
+            got: header.bits,
+        });
+    }
+
+    // Verify Proof-of-Work
+    let aux_bytes = header
+        .aux_proof_bytes()
+        .map_err(|_| ConsensusError::InvalidAuxProof)?;
+    let commit = header.pow_commitment();
+    verify_pow(
+        algo,
+        &commit,
+        header.nonce,
+        header.bits,
+        &aux_bytes,
+        dag,
+        &params.pow_config,
+    )
+    .map_err(|e| ConsensusError::InvalidPow(e.to_string()))?;
+
+    Ok(())
+}
+
+/// Validate a block's transactions, Merkle/Witness roots, UTXO spends, and exact monetary issuance.
+/// Returns total verified fees in arcs.
+pub fn validate_block_body(
+    block: &Block,
+    utxo_lookup: &dyn Fn(&OutPoint) -> Option<UtxoEntry>,
+    trailing_avg_fees_arcs: u64,
+    params: &ChainParams,
+) -> Result<u64, ConsensusError> {
+    if block.transactions.is_empty() {
+        return Err(ConsensusError::EmptyBlock);
+    }
+    if block.transactions.len() > params.max_block_txs {
+        return Err(ConsensusError::TooManyTransactions(block.transactions.len()));
+    }
+    let sz = block.encoded_size();
+    if sz > params.max_block_bytes {
+        return Err(ConsensusError::BlockTooLarge(sz));
+    }
+
+    let (merkle_root, witness_root) = Block::compute_roots(&block.transactions);
+    if merkle_root != block.header.merkle_root {
+        return Err(ConsensusError::MerkleRootMismatch);
+    }
+    if witness_root != block.header.witness_root {
+        return Err(ConsensusError::WitnessRootMismatch);
+    }
+
+    // Validate coinbase transaction
+    let cb = &block.transactions[0];
+    if !cb.is_coinbase() {
+        return Err(ConsensusError::MissingCoinbase);
+    }
+    if cb.chain_id != params.network.chain_id() {
+        return Err(ConsensusError::TxError("coinbase chain_id mismatch".into()));
+    }
+    if let Witness::Coinbase { height, .. } = &cb.witnesses[0] {
+        if *height != block.header.height {
+            return Err(ConsensusError::CoinbaseHeightMismatch {
+                expected: block.header.height,
+                got: *height,
+            });
+        }
+    }
+
+    // Validate all non-coinbase transactions, tracking intra-block UTXO creation/spending
+    let mut spent_in_block: HashSet<OutPoint> = HashSet::new();
+    let mut created_in_block: HashMap<OutPoint, UtxoEntry> = HashMap::new();
+    let mut total_fees: u64 = 0;
+
+    for (idx, tx) in block.transactions.iter().enumerate().skip(1) {
+        if tx.is_coinbase() {
+            return Err(ConsensusError::ExtraCoinbase(idx));
+        }
+        // Check intra-block double spends first
+        for inp in &tx.inputs {
+            if spent_in_block.contains(&inp.prevout) {
+                return Err(ConsensusError::TxError(format!(
+                    "intra-block double spend of {}:{}",
+                    inp.prevout.txid, inp.prevout.vout
+                )));
+            }
+        }
+
+        let overlay_lookup = |op: &OutPoint| -> Option<UtxoEntry> {
+            if spent_in_block.contains(op) {
+                return None;
+            }
+            if let Some(created) = created_in_block.get(op) {
+                return Some(created.clone());
+            }
+            utxo_lookup(op)
+        };
+
+        let fee = validate_tx_stateful(tx, &overlay_lookup, block.header.height, params, false)?;
+        total_fees = total_fees
+            .checked_add(fee)
+            .ok_or_else(|| ConsensusError::TxError("total block fees overflow".into()))?;
+
+        for inp in &tx.inputs {
+            spent_in_block.insert(inp.prevout.clone());
+        }
+        let txid = tx.txid();
+        for (vout, out) in tx.outputs.iter().enumerate() {
+            let op = OutPoint {
+                txid,
+                vout: vout as u32,
+            };
+            created_in_block.insert(
+                op.clone(),
+                UtxoEntry {
+                    outpoint: op,
+                    output: out.clone(),
+                    height: block.header.height,
+                    is_coinbase: false,
+                },
+            );
+        }
+    }
+
+    // Validate coinbase total output <= deterministic subsidy + total fees
+    let subsidy = consensus_block_subsidy(block.header.height, trailing_avg_fees_arcs);
+    let max_allowed = subsidy
+        .checked_add(total_fees)
+        .ok_or_else(|| ConsensusError::TxError("coinbase max overflow".into()))?;
+    let actual_cb_out: u64 = cb
+        .outputs
+        .iter()
+        .try_fold(0u64, |acc, o| acc.checked_add(o.amount))
+        .ok_or_else(|| ConsensusError::TxError("coinbase output overflow".into()))?;
+    if actual_cb_out > max_allowed {
+        return Err(ConsensusError::CoinbaseInflation {
+            actual: actual_cb_out,
+            max_allowed,
+        });
+    }
+
+    Ok(total_fees)
+}

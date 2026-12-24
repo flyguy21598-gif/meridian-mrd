@@ -1,0 +1,49 @@
+# One-command self-healing Meridian Public Testnet Seed Node
+# Usage:
+#   docker compose -f deploy/docker-compose.seed.yml up -d --build
+#
+# Optional environment variables (in .env or shell):
+#   MERIDIAN_NODE_ID=seed-1
+#   MERIDIAN_DNS_SEED=          # optional --dns-seed hostname
+#   MERIDIAN_ADMIN_TOKEN=       # optional Bearer token for /api/v1/admin/backup
+#   MERIDIAN_HTTP_BIND=127.0.0.1:18400  # bind to 127.0.0.1 behind Caddy/Nginx TLS, or 0.0.0.0:18400
+
+services:
+  meridian-seed:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.vps
+    image: meridian-node:v0.9.0-rc.2
+    container_name: meridian-seed
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: 768m
+    ports:
+      - "19401:19401/tcp"
+      - "${MERIDIAN_HTTP_BIND:-127.0.0.1:18400}:18400/tcp"
+    volumes:
+      - meridian_seed_data:/var/lib/meridian
+    command:
+      - "--node-id"
+      - "${MERIDIAN_NODE_ID:-seed-1}"
+      - "--public-testnet"
+      - "--public-read-only"
+      - "--http-addr"
+      - "0.0.0.0:18400"
+      - "--p2p-addr"
+      - "0.0.0.0:19401"
+      - "--data-dir"
+      - "/var/lib/meridian"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  meridian_seed_data:

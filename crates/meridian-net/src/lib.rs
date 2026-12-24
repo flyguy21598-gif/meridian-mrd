@@ -179,7 +179,7 @@ impl P2pState {
         listen_addr: String,
         chain: Arc<Mutex<Blockchain>>,
     ) -> Arc<Self> {
-        let chain_id = chain.lock().unwrap().params.network.chain_id();
+        let chain_id = chain.lock().unwrap().params.network_magic;
         Arc::new(Self {
             node_id,
             listen_addr,

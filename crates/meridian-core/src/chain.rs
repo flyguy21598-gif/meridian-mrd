@@ -102,9 +102,14 @@ impl Blockchain {
             orphans: OrphanPool::new(),
             dag_builds: 0,
         };
+        let genesis = build_genesis_block(&chain.params);
+        let ghash = genesis.hash();
+        if let Some(expected) = chain.params.expected_genesis_hash {
+            if ghash != expected {
+                return Err(ConsensusError::GenesisMismatch { expected, got: ghash }.into());
+            }
+        }
         if chain.storage.get_tip_hash()?.is_none() {
-            let genesis = build_genesis_block(&chain.params);
-            let ghash = genesis.hash();
             let gwork = block_work(genesis.header.bits);
             chain.storage.put_block(&genesis, gwork, 0, true)?;
             chain.storage.put_undo(
@@ -121,6 +126,14 @@ impl Blockchain {
                 tx_index: 0,
             })?;
             chain.storage.set_meta("tip_hash", &ghash.to_hex())?;
+        } else if let Some(stored_genesis) = chain.storage.get_main_hash_by_height(0)? {
+            if stored_genesis != ghash {
+                return Err(ConsensusError::GenesisMismatch {
+                    expected: ghash,
+                    got: stored_genesis,
+                }
+                .into());
+            }
         }
         // Pre-warm Epoch 0 DAG
         let _ = chain.get_or_build_dag(0)?;
@@ -808,3 +821,45 @@ impl Blockchain {
         self.mempool.estimate_fee_rate(MIN_FEE_RATE_ARCS_PER_BYTE)
     }
 }
+
+#[cfg(test)]
+mod public_testnet_tests {
+    use super::*;
+    use crate::consensus::PUBLIC_TESTNET_MAGIC;
+
+    #[test]
+    fn public_testnet_genesis_lock_is_distinct_and_rejects_mismatched_db() {
+        let priv_params = ChainParams::private_testnet();
+        let pub_params = ChainParams::public_testnet();
+        assert_eq!(pub_params.network, Network::Testnet);
+        assert_eq!(pub_params.network_magic, PUBLIC_TESTNET_MAGIC);
+        assert_ne!(pub_params.network_magic, priv_params.network_magic);
+        assert!(PUBLIC_MAINNET_LAUNCH_BLOCKED);
+
+        let g_priv = build_genesis_block(&priv_params).hash();
+        let g_pub = build_genesis_block(&pub_params).hash();
+        assert_ne!(g_priv, g_pub);
+        assert_eq!(pub_params.expected_genesis_hash, Some(g_pub));
+
+        // Opening a private_testnet DB with public_testnet params must fail with GenesisMismatch.
+        let tmp = std::env::temp_dir().join(format!(
+            "mrd_genesis_lock_test_{}.sqlite",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&tmp);
+        {
+            let _c1 = Blockchain::open(&tmp, priv_params).expect("open private_testnet db");
+        }
+        let err = Blockchain::open(&tmp, pub_params)
+            .err()
+            .expect("must reject mismatched genesis");
+        assert!(
+            matches!(err, ChainError::Consensus(ConsensusError::GenesisMismatch { .. })),
+            "expected GenesisMismatch, got {err:?}"
+        );
+        let _ = std::fs::remove_file(&tmp);
+        let _ = std::fs::remove_file(tmp.with_extension("sqlite-wal"));
+        let _ = std::fs::remove_file(tmp.with_extension("sqlite-shm"));
+    }
+}
+

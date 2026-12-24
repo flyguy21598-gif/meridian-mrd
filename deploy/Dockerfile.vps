@@ -5,9 +5,16 @@ COPY . .
 RUN cargo build --release --locked -p meridian-node -p meridian-cli
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl sqlite3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --create-home --home-dir /var/lib/meridian --shell /usr/sbin/nologin meridian
 COPY --from=builder /src/target/release/meridian-node /usr/local/bin/meridian-node
 COPY --from=builder /src/target/release/meridian-cli /usr/local/bin/meridian-cli
+USER meridian
+WORKDIR /var/lib/meridian
 EXPOSE 18400 19401
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:18400/api/v1/info >/dev/null || exit 1
 ENTRYPOINT ["meridian-node"]
-CMD ["--http-addr", "0.0.0.0:18400", "--p2p-addr", "0.0.0.0:19401", "--public-read-only", "--data-dir", "/var/lib/meridian"]
+CMD ["--public-testnet", "--public-read-only", "--http-addr", "0.0.0.0:18400", "--p2p-addr", "0.0.0.0:19401", "--data-dir", "/var/lib/meridian"]

@@ -1,0 +1,42 @@
+[Unit]
+Description=Meridian (MRD) Public Testnet Seed Node
+Documentation=https://github.com/flyguy21598-gif/meridian-mrd/blob/main/docs/PUBLIC_TESTNET_GUIDE.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=meridian
+Group=meridian
+StateDirectory=meridian
+WorkingDirectory=/var/lib/meridian
+# Optional: create /etc/meridian/seed.env with MERIDIAN_EXTRA_ARGS="--dns-seed ... --admin-token ..."
+EnvironmentFile=-/etc/meridian/seed.env
+ExecStart=/usr/local/bin/meridian-node \
+  --node-id %H-seed \
+  --public-testnet \
+  --public-read-only \
+  --http-addr 127.0.0.1:18400 \
+  --p2p-addr 0.0.0.0:19401 \
+  --data-dir /var/lib/meridian \
+  $MERIDIAN_EXTRA_ARGS
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=300
+StartLimitBurst=10
+LimitNOFILE=65536
+MemoryMax=768M
+
+# Systemd sandboxing
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/meridian
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictRealtime=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

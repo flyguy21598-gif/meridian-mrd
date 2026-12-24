@@ -43,6 +43,9 @@ struct Args {
     /// Initial peer addresses to connect to (repeatable).
     #[arg(long = "peer")]
     peers: Vec<String>,
+    /// DNS seed hostnames to resolve for peer discovery (repeatable; defaults to port 19401).
+    #[arg(long = "dns-seed")]
+    dns_seeds: Vec<String>,
     /// Enable continuous background PoW mining.
     #[arg(long, default_value_t = false)]
     mine: bool,
@@ -55,6 +58,9 @@ struct Args {
     /// Fast test difficulty mode (easier initial target for rapid local testing).
     #[arg(long, default_value_t = false)]
     fast_test: bool,
+    /// Public WAN testnet preset (isolated wire magic 0x50544d52, 30s blocks, pinned genesis).
+    #[arg(long, default_value_t = false)]
+    public_testnet: bool,
     /// Optional governance signaling bit (0..=27) to set in mined blocks.
     #[arg(long)]
     signal_bit: Option<u8>,
@@ -75,6 +81,7 @@ struct AppState {
     signal_bits: u32,
     public_read_only: bool,
     admin_token: Option<String>,
+    preset: &'static str,
 }
 
 #[derive(Serialize)]
@@ -83,6 +90,9 @@ struct NodeInfoResponse {
     currency_ticker: &'static str,
     version: &'static str,
     node_id: String,
+    preset: &'static str,
+    network_magic: String,
+    genesis_hash: Hash256,
     mainnet_launch_blocked: bool,
     consensus_override_possible: bool,
     mining_enabled: bool,
@@ -174,10 +184,15 @@ async fn main() {
         .init();
 
     let args = Args::parse();
-    let mut params = if args.fast_test {
-        ChainParams::fast_test()
+    if args.public_testnet && args.fast_test {
+        panic!("--public-testnet and --fast-test cannot be combined");
+    }
+    let (mut params, preset) = if args.public_testnet {
+        (ChainParams::public_testnet(), "public-testnet")
+    } else if args.fast_test {
+        (ChainParams::fast_test(), "fast-test")
     } else {
-        ChainParams::private_testnet()
+        (ChainParams::private_testnet(), "private-testnet")
     };
 
     let pow_algo = match args.pow_algo.as_str() {
@@ -189,6 +204,12 @@ async fn main() {
 
     let db_path = args.data_dir.join("meridian.sqlite");
     let chain = Blockchain::open(&db_path, params).expect("open blockchain db");
+    let genesis_hash = chain
+        .storage
+        .get_main_hash_by_height(0)
+        .ok()
+        .flatten()
+        .unwrap_or(Hash256::ZERO);
     let chain = Arc::new(Mutex::new(chain));
 
     let miner_address = match args.miner_address {
@@ -197,6 +218,12 @@ async fn main() {
     };
 
     let p2p = P2pState::new(args.node_id.clone(), args.p2p_addr.clone(), chain.clone());
+    let peers_state_path = args.data_dir.join("peers_state.json");
+    if let Ok(bans_loaded) = p2p.load_peer_state(&peers_state_path).await {
+        if bans_loaded > 0 {
+            info!("Loaded {bans_loaded} persisted peer ban(s) from {}", peers_state_path.display());
+        }
+    }
     p2p.clone()
         .start_listener()
         .await
@@ -213,6 +240,36 @@ async fn main() {
         });
     }
 
+    // Resolve DNS seeds, dial known peers, and periodically persist peers_state.json
+    {
+        let p = p2p.clone();
+        let dns_seeds = args.dns_seeds.clone();
+        let state_path = peers_state_path.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            if !dns_seeds.is_empty() {
+                let discovered = p.resolve_dns_seeds(&dns_seeds, 19401).await;
+                info!("DNS seed discovery added {discovered} candidate peer(s)");
+            }
+            let dialed = p.clone().dial_known_peers().await;
+            if dialed > 0 {
+                info!("Dialed {dialed} known/seed peer(s)");
+            }
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(60));
+            interval.tick().await;
+            loop {
+                interval.tick().await;
+                if !dns_seeds.is_empty() {
+                    let _ = p.resolve_dns_seeds(&dns_seeds, 19401).await;
+                }
+                let _ = p.clone().dial_known_peers().await;
+                if let Err(e) = p.save_peer_state(&state_path).await {
+                    warn!("Failed to persist peer state to {}: {e}", state_path.display());
+                }
+            }
+        });
+    }
+
     let mining_enabled = Arc::new(AtomicBool::new(args.mine));
     let signal_bits = args.signal_bit.map(|b| 1u32 << (b.min(27))).unwrap_or(0);
 
@@ -225,7 +282,12 @@ async fn main() {
         signal_bits,
         public_read_only: args.public_read_only,
         admin_token: args.admin_token.clone(),
+        preset,
     });
+    info!(
+        "Initialized Meridian preset={preset} magic=0x{:08x} genesis={genesis_hash}",
+        p2p.chain_id
+    );
 
     // Background miner loop
     if args.mine {
@@ -431,11 +493,21 @@ async fn api_info(State(st): State<Arc<AppState>>) -> Json<NodeInfoResponse> {
     let chain = st.chain.lock().unwrap();
     let tip = chain.tip_info().expect("tip info");
     let rec_fee = chain.recommended_fee_rate();
+    let genesis_hash = chain
+        .storage
+        .get_main_hash_by_height(0)
+        .ok()
+        .flatten()
+        .unwrap_or(Hash256::ZERO);
+    let network_magic = format!("0x{:08x}", chain.params.network_magic);
     Json(NodeInfoResponse {
         currency_name: CURRENCY_NAME,
         currency_ticker: CURRENCY_TICKER,
         version: env!("CARGO_PKG_VERSION"),
         node_id: st.p2p.node_id.clone(),
+        preset: st.preset,
+        network_magic,
+        genesis_hash,
         mainnet_launch_blocked: PUBLIC_MAINNET_LAUNCH_BLOCKED,
         consensus_override_possible: false,
         mining_enabled: st.mining_enabled.load(Ordering::Relaxed),

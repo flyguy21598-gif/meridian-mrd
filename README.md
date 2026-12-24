@@ -1,7 +1,7 @@
 # MERIDIAN (`MRD`) — Autonomous Global Monetary Network
 
 [![Live CI & 5-Node Validator](https://github.com/flyguy21598-gif/meridian-mrd/actions/workflows/ci.yml/badge.svg)](https://github.com/flyguy21598-gif/meridian-mrd/actions/workflows/ci.yml)
-[![Release v0.9.0-rc.1](https://img.shields.io/github/v/release/flyguy21598-gif/meridian-mrd?include_prereleases)](https://github.com/flyguy21598-gif/meridian-mrd/releases/tag/v0.9.0-rc.1)
+[![Release v0.9.0-rc.2](https://img.shields.io/github/v/release/flyguy21598-gif/meridian-mrd?include_prereleases)](https://github.com/flyguy21598-gif/meridian-mrd/releases/tag/v0.9.0-rc.2)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/flyguy21598-gif/meridian-mrd/blob/main/notebooks/Meridian_Colab_Soak_Test.ipynb)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 ![Mainnet Blocked](https://img.shields.io/badge/PUBLIC__MAINNET__LAUNCH__BLOCKED-true-orange)

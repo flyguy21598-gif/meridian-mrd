@@ -1,0 +1,16 @@
+{
+  "network": "meridian-public-testnet",
+  "preset_flag": "--public-testnet",
+  "release_min": "v0.9.0-rc.2",
+  "mainnet_launch_blocked": true,
+  "address_hrp": "tmrd",
+  "network_magic": "0x50544d52",
+  "genesis_timestamp": 1766534400,
+  "genesis_hash": "2df7d136c341197250e6596e40529d1e145c125c20d5eed761c1dcc4e6b11e8c",
+  "default_p2p_port": 19401,
+  "target_block_time_secs": 30,
+  "public_explorer_url": "https://meridian-testnet-264985319824.us-east1.run.app",
+  "dns_seeds": [],
+  "static_peers": [],
+  "how_to_add_your_seed": "Run deploy/docker-compose.seed.yml or deploy/meridian-seed.service on a host with TCP 19401 open (or a free DuckDNS/FreeDNS A record) and open a Pull Request adding your host:19401 entry to static_peers or dns_seeds."
+}

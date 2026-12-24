@@ -61,11 +61,23 @@ pub enum ConsensusError {
     HeaderSanity(String),
     #[error("orphan block rejected by pool policy: {0}")]
     OrphanRejected(String),
+    #[error("genesis block hash mismatch: expected {expected}, got {got}")]
+    GenesisMismatch { expected: Hash256, got: Hash256 },
 }
+
+/// P2P wire magic for the Meridian public testnet (`"PTMR"`), distinct from private testnet (`0x544D5244`).
+pub const PUBLIC_TESTNET_MAGIC: u32 = 0x5054_4D52;
+/// Fixed genesis timestamp for the Meridian public testnet (`2026-12-24T00:00:00Z`).
+pub const PUBLIC_TESTNET_GENESIS_TIMESTAMP: u64 = 1_766_534_400;
+/// Pinned zero-premine genesis block hash for the Meridian public testnet (`--public-testnet`).
+pub const PUBLIC_TESTNET_GENESIS_HASH_HEX: &str =
+    "2df7d136c341197250e6596e40529d1e145c125c20d5eed761c1dcc4e6b11e8c";
 
 #[derive(Debug, Clone)]
 pub struct ChainParams {
     pub network: Network,
+    /// 4-byte P2P wire magic used to isolate distinct testnets on the network layer.
+    pub network_magic: u32,
     pub target_block_time_secs: u64,
     pub lwma_window: usize,
     pub fee_window_blocks: usize,
@@ -80,6 +92,8 @@ pub struct ChainParams {
     pub allowed_pow_algos: Vec<PowAlgorithm>,
     pub pow_config: PowConfig,
     pub genesis_timestamp: u64,
+    /// Optional pinned genesis hash verified on DB creation and reopen.
+    pub expected_genesis_hash: Option<Hash256>,
     /// Maximum number of unknown-parent blocks buffered (bounded orphan pool).
     pub max_orphan_blocks: usize,
     /// Maximum total encoded bytes buffered in the orphan pool.
@@ -101,6 +115,7 @@ impl ChainParams {
     pub fn private_testnet() -> Self {
         Self {
             network: Network::Testnet,
+            network_magic: Network::Testnet.chain_id(),
             target_block_time_secs: 6,
             lwma_window: 30,
             fee_window_blocks: 30,
@@ -115,6 +130,7 @@ impl ChainParams {
             allowed_pow_algos: vec![PowAlgorithm::Hybrid],
             pow_config: PowConfig::testnet_default(),
             genesis_timestamp: 1_767_225_600, // 2026-01-01T00:00:00Z
+            expected_genesis_hash: None,
             max_orphan_blocks: 64,
             max_orphan_bytes: 8_000_000,
             orphan_max_height_ahead: 288,
@@ -123,6 +139,25 @@ impl ChainParams {
             max_aux_proof_hex_len: 2048,
             mip0001_activation_height: 0,
         }
+    }
+
+    /// Public WAN testnet preset with isolated wire magic (`0x50544D52`), 30-second target
+    /// block interval, 60-block LWMA window, 10-block coinbase maturity, and a distinct
+    /// deterministic zero-premine genesis timestamp (`2026-12-24T00:00:00Z`).
+    /// Note: `PUBLIC_MAINNET_LAUNCH_BLOCKED` remains `true`; this is strictly a non-monetary testnet.
+    pub fn public_testnet() -> Self {
+        let mut p = Self::private_testnet();
+        p.network_magic = PUBLIC_TESTNET_MAGIC;
+        p.target_block_time_secs = 30;
+        p.lwma_window = 60;
+        p.fee_window_blocks = 60;
+        p.coinbase_maturity = 10;
+        p.genesis_timestamp = PUBLIC_TESTNET_GENESIS_TIMESTAMP;
+        p.expected_genesis_hash = Some(
+            Hash256::from_hex(PUBLIC_TESTNET_GENESIS_HASH_HEX)
+                .expect("pinned public testnet genesis hash"),
+        );
+        p
     }
 
     /// Fast testnet parameters with easier PoW target for instant automated tests.

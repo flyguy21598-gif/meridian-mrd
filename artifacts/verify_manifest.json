@@ -8,28 +8,28 @@
   "errors": [],
   "files": {
     "Cargo.lock": {
-      "sha256": "97c4f33ab22ad09cf957c710756b95d136b7ab2743929dd6c2a4903d7e2c8ebc",
+      "sha256": "864bc97613d90311fe66ac99507a79028e8a3d81ce0d213cc16e2033368c0de7",
       "bytes": 56958
     },
     "target/release/meridian-node": {
-      "sha256": "d9e6b3e0007d1a1fc99b77d4dda3a8b5fe4fdd37b9dae348e7935bc97ae7962d",
-      "bytes": 6941232
+      "sha256": "4a52182eeb1449c760793e24b1d55cdcb78c60099b590ded8954ba3b763ee113",
+      "bytes": 7023144
     },
     "target/release/meridian-cli": {
-      "sha256": "27a91a9fe322cce698e1fa19d75ffa7114ddc60817fb52438ceed82f535a0669",
-      "bytes": 5258320
+      "sha256": "5908051779645ce441ce65c8c804eb4ad885772a150babed8fd30587ad9f04cb",
+      "bytes": 5258384
     },
     "target/release/meridian-lab": {
-      "sha256": "a35b34a605fa7b5e34908290908561b776e7a88f458b81bad7613e2543ec0d1a",
-      "bytes": 5092784
+      "sha256": "22b8ab6e8e365590440d3eb4f963850550ba361dc26331299bce0dc4b48bfa88",
+      "bytes": 5098176
     },
     "target/release/meridian-validator": {
-      "sha256": "5b24787df357066b1f5701382e56640f2c08c001f53516f4fdb327df18a73f6e",
-      "bytes": 5169576
+      "sha256": "a4f9a02ceabf31e62feddac2a819d49d5444d1af8c9ad49923bed9bcb0668dc7",
+      "bytes": 5169544
     },
     "target/release/meridian-audit": {
-      "sha256": "c21e92dc52fc683baf46c5e5500b8cfcc311d9c25fdb2b1ad4fd45228de77c8f",
-      "bytes": 5746688
+      "sha256": "d75922a91953a1b7d00a88389d7fbfce626a39335acae9a08995f74b556c9249",
+      "bytes": 5758976
     },
     "experiments/data/acceptance_ledger.json": {
       "sha256": "7e3e3605a02e19e00f1fdf1fe00e0c734068310792e8915746271789d3e48f55",
@@ -164,8 +164,8 @@
       "bytes": 3563
     },
     "docs/PUBLIC_TESTNET_GUIDE.md": {
-      "sha256": "102b784a392303e2af40c594b4fa52c3fd597dd4a4aa9b39770b1c9864dbfbb4",
-      "bytes": 1412
+      "sha256": "abce61136d79c74864cb98f3c325c16ad6c8b2014cab1f9586e1ff4409b18ba2",
+      "bytes": 3452
     },
     "docs/THREAT_MODEL.md": {
       "sha256": "aa5d6f7ac83c377870430a7a80d45b9910f6119a7160e60d8a4e99a6f88c4133",

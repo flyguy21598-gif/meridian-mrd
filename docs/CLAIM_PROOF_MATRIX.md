@@ -21,7 +21,7 @@ Every claim in `docs/EVIDENCE_LEDGER.md` is classified into exactly one epistemo
 | `EV-04` | Double-spend rejection in mempool and block consensus | **SUPPORTED** | `DETERMINISTIC_PROOF` | `experiments/data/evidence_ledger.json` | `4f3edd5e00283f2c` |
 | `EV-05` | Network partition survival and heaviest-work fork convergence | **SUPPORTED** | `ADVERSARIAL_BOUND` | `artifacts/replay/replay_verify.json` | `a9e07edc37b62a38` |
 | `EV-06` | Crash persistence, standalone SQLite backup restoration, clean-install sync | **SUPPORTED** | `ADVERSARIAL_BOUND` | `artifacts/wal/wal_fault.json` | `327fb4792f6d1d20` |
-| `EV-07` | Public mainnet launch blocked in software; read-only diagnostics | **SUPPORTED** | `DETERMINISTIC_PROOF` | `artifacts/guardrails/guardrails_report.json` | `e0e6fb070c9365b9` |
+| `EV-07` | Public mainnet launch blocked in software; read-only diagnostics | **SUPPORTED** | `DETERMINISTIC_PROOF` | `artifacts/guardrails/guardrails_report.json` | `1335eb90c58ab382` |
 | `EV-08` | Long-term physical ASIC-resistance of mrd-hybrid on 3nm silicon | **NOT YET TESTABLE** | `EXTERNAL_NON_PROVEN` | `experiments/data/evidence_ledger.json` | `4f3edd5e00283f2c` |
 | `EV-09` | Resistance of Nakamoto PoW to sustained >50% global hashrate | **DISPROVED** | `ADVERSARIAL_BOUND` | `experiments/data/attack_lab_report.json` | `34f0be09bbd0ba8f` |
 | `EV-10` | Readiness for public real-money mainnet & international legal recognition | **NOT YET TESTABLE** | `EXTERNAL_NON_PROVEN` | `experiments/data/evidence_ledger.json` | `4f3edd5e00283f2c` |
@@ -33,6 +33,6 @@ Every claim in `docs/EVIDENCE_LEDGER.md` is classified into exactly one epistemo
 | `AUD-05` | SQLite WAL checkpoint latency profiling & multi-seed SIGKILL crash/backup recovery | **SUPPORTED** | `ADVERSARIAL_BOUND` | `artifacts/wal/wal_fault.json` | `327fb4792f6d1d20` |
 | `AUD-06` | Hybrid PQ (Ed25519 + ML-DSA-65) witness/block/mempool/P2P bottleneck characterization | **SUPPORTED** | `ADVERSARIAL_BOUND` | `artifacts/pq/pq_stress.json` | `0c32d266c7b90c29` |
 | `AUD-07` | 100-year correlated AR(1) HybridBoundedTail stress (2,000 runs, 0 bound violations) | **SUPPORTED** | `ADVERSARIAL_BOUND` | `artifacts/monetary/monetary_stress.json` | `c039d64124dd723a` |
-| `AUD-08` | Static consensus guardrails (0 unsafe, 0 static mut, 0 env::var, locked mainnet & tail) | **SUPPORTED** | `DETERMINISTIC_PROOF` | `artifacts/guardrails/guardrails_report.json` | `e0e6fb070c9365b9` |
+| `AUD-08` | Static consensus guardrails (0 unsafe, 0 static mut, 0 env::var, locked mainnet & tail) | **SUPPORTED** | `DETERMINISTIC_PROOF` | `artifacts/guardrails/guardrails_report.json` | `1335eb90c58ab382` |
 | `AUD-09` | 24 seeded partition/eclipse/orphan-flood archives replay byte-identically & match Python oracle | **SUPPORTED** | `ADVERSARIAL_BOUND` | `artifacts/replay/replay_verify.json` | `a9e07edc37b62a38` |
 | `AUD-10` | Bit-identical --locked release builds of meridian-node and meridian-cli on this toolchain | **SUPPORTED** | `DETERMINISTIC_PROOF` | `artifacts/repro_build/repro_build_report.json` | `9ce1096dc2e81d96` |

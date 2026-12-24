@@ -1,6 +1,6 @@
 {
   "all_guardrails_passed": true,
-  "binary_sha256": "e6ccefd72cb0cc4bc18a406fadd3201d930e503fd9592a6d2f652a66977e77e2",
+  "binary_sha256": "1d4d8e60edab9a8a79964f5a3c7c2c5040604577773e77bab52e845019c594d4",
   "cli_rpc_mutation_hits": [],
   "consensus_crates_scanned": [
     "meridian-crypto",
@@ -9,7 +9,7 @@
     "meridian-core"
   ],
   "env_var_hits": [],
-  "files_scanned": 22,
+  "files_scanned": 23,
   "mainnet_lock_literal_present": true,
   "mainnet_lock_runtime_true": true,
   "static_mut_hits": [],

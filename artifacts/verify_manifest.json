@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 154,
+  "total_attested_files": 163,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -103,6 +103,10 @@
       "sha256": "33e95d46056cb58871509eb67dd21a22be3328b924c06bb8a0a109a425c08888",
       "bytes": 6042
     },
+    "docs/COLAB_SOAK_REPORT.md": {
+      "sha256": "77ba9680ef0ad0537fef7080c0579aae3a44a6d10c1873ef81bdac7f9e6214f6",
+      "bytes": 2130
+    },
     "docs/CRYPTO_AND_SECURITY.md": {
       "sha256": "a475b27dd35eb40b9679b10a4504a80d0589697e5051e8067091338dc81493e8",
       "bytes": 4455
@@ -162,6 +166,38 @@
     "docs/claims_registry.json": {
       "sha256": "4dd5d756b1bd0fc37d5449fa7cfc172c6a409eced6bfc2835e3bea701b075504",
       "bytes": 4193
+    },
+    "artifacts/colab_soak/soak_convergence.png": {
+      "sha256": "f5295fc6015cb13aae9609aa3520f28163fdfe1ad40046c7fd3caae99fd292fa",
+      "bytes": 64647
+    },
+    "artifacts/colab_soak/soak_fuzz.json": {
+      "sha256": "3b275a269516940f0a9d4523cf6a884b2bba6adc5104fb2e0fd725b173674515",
+      "bytes": 776
+    },
+    "artifacts/colab_soak/soak_guardrails.json": {
+      "sha256": "6fb318f2fbb56d225ee8d0dbbfeb205ea4cb446c288589dd983ebcbc739d9bb0",
+      "bytes": 594
+    },
+    "artifacts/colab_soak/soak_pq.json": {
+      "sha256": "4f8030f3e9094b78586490513e2819b699141760d9f9767e6c2a0924d8eeaf5d",
+      "bytes": 3153
+    },
+    "artifacts/colab_soak/soak_storm.json": {
+      "sha256": "3ca37abb86e80796bf46cb5d3586a42cc4acdf5097f8386ec53cb5067d5a0ffa",
+      "bytes": 8200
+    },
+    "artifacts/colab_soak/soak_testnet_telemetry.json": {
+      "sha256": "bbf66f274d83d1f531b50b91134818d5867306d36de767cfda190c1641c7ed0b",
+      "bytes": 20813
+    },
+    "artifacts/colab_soak/soak_wal_bench.json": {
+      "sha256": "15b811424e5a9aa284b17025eb707217d78e3b91e60e93c35fd244177fb7bffa",
+      "bytes": 4877
+    },
+    "artifacts/colab_soak/soak_wal_fault.json": {
+      "sha256": "701fe58af2077ac6834fd4319fde96eb7cd2c097b133a1979c56d1a8d29ae995",
+      "bytes": 26054
     },
     "artifacts/differential/chain_replay_oracle_report.json": {
       "sha256": "f73054df8e5d4b9f08a6b85f24f2caeb1a1de2abedc0538b690bebb91bb12f05",

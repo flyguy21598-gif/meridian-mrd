@@ -1,0 +1,32 @@
+{
+  "all_fuzz_properties_passed": true,
+  "binary_sha256": "bb248250c8bf87b173f0f5365086b1daba40692ff4b906af6112dd74c6e272c9",
+  "iterations_per_target": 50000,
+  "panics": 0,
+  "seed": 20261224,
+  "targets": {
+    "bech32m_address_decode": {
+      "iters": 50000,
+      "rejected": 50000,
+      "valid": 0
+    },
+    "block_json_and_precheck": {
+      "handled_safely": 50000,
+      "iters": 50000
+    },
+    "dynasty_vault_invariants": {
+      "early_heir_blocks_enforced": 8291,
+      "iters": 50000,
+      "sunset_blocks_enforced": 16580
+    },
+    "golay24_exact_0_to_3_flips": {
+      "exact_matches": 50000,
+      "iters": 50000
+    },
+    "p2p_read_frame_and_compact": {
+      "compact_rejected": 49941,
+      "frames_rejected": 50000,
+      "iters": 50000
+    }
+  }
+}

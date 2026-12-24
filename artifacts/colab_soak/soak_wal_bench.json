@@ -1,0 +1,187 @@
+{
+  "binary_sha256": "bb248250c8bf87b173f0f5365086b1daba40692ff4b906af6112dd74c6e272c9",
+  "churn_per_commit": 50,
+  "commits": 5000,
+  "policies": [
+    {
+      "begin_lock_wait_us": {
+        "max": 904.533,
+        "mean": 13.277455999999983,
+        "n": 5000,
+        "p50": 9.657,
+        "p95": 31.141,
+        "p99": 93.382
+      },
+      "churn_per_commit": "50 del + 51 ins",
+      "commit_only_ms": {
+        "max": 23.479961,
+        "mean": 4.635222654600006,
+        "n": 5000,
+        "p50": 4.317784,
+        "p95": 6.724281,
+        "p99": 10.043315
+      },
+      "commits": 5000,
+      "commits_per_sec": 57.85478082313861,
+      "db_bytes": 1478656,
+      "final_wal_bytes": 0,
+      "inline_checkpoint_ms": {
+        "max": 32.511186,
+        "mean": 11.310112360600028,
+        "n": 5000,
+        "p50": 11.01739,
+        "p95": 14.898614,
+        "p99": 18.865183
+      },
+      "max_wal_bytes": 0,
+      "online_vacuum_backup_bytes": 1363968,
+      "online_vacuum_backup_ms": 20.840091,
+      "policy": "InlineTruncate",
+      "reader_queries_during_bench": 126107,
+      "total_wall_s": 86.423281341,
+      "tx_total_ms": {
+        "max": 54.97685,
+        "mean": 17.283446921999946,
+        "n": 5000,
+        "p50": 16.671353,
+        "p95": 22.521272,
+        "p99": 31.079623
+      }
+    },
+    {
+      "begin_lock_wait_us": {
+        "max": 439.419,
+        "mean": 12.977528600000023,
+        "n": 5000,
+        "p50": 10.501,
+        "p95": 23.686,
+        "p99": 49.86
+      },
+      "churn_per_commit": "50 del + 51 ins",
+      "commit_only_ms": {
+        "max": 14.348647,
+        "mean": 4.24892980680001,
+        "n": 5000,
+        "p50": 4.059412,
+        "p95": 5.90512,
+        "p99": 7.733779
+      },
+      "commits": 5000,
+      "commits_per_sec": 62.12592983939452,
+      "db_bytes": 1478656,
+      "final_wal_bytes": 861112,
+      "inline_checkpoint_ms": {
+        "max": 27.144428,
+        "mean": 10.65158627920002,
+        "n": 5000,
+        "p50": 10.498625,
+        "p95": 13.851547,
+        "p99": 16.833907
+      },
+      "max_wal_bytes": 861112,
+      "online_vacuum_backup_bytes": 1363968,
+      "online_vacuum_backup_ms": 23.025585,
+      "policy": "InlinePassive",
+      "reader_queries_during_bench": 119323,
+      "total_wall_s": 80.481692796,
+      "tx_total_ms": {
+        "max": 49.920573,
+        "mean": 16.095017742799953,
+        "n": 5000,
+        "p50": 15.73392,
+        "p95": 20.670532,
+        "p99": 25.66636
+      }
+    },
+    {
+      "begin_lock_wait_us": {
+        "max": 4056.917,
+        "mean": 18.54225639999999,
+        "n": 5000,
+        "p50": 9.333,
+        "p95": 27.125,
+        "p99": 148.181
+      },
+      "churn_per_commit": "50 del + 51 ins",
+      "commit_only_ms": {
+        "max": 9.934505,
+        "mean": 1.1848177470000028,
+        "n": 5000,
+        "p50": 1.048045,
+        "p95": 2.96492,
+        "p99": 5.09666
+      },
+      "commits": 5000,
+      "commits_per_sec": 362.73543152474963,
+      "db_bytes": 1441792,
+      "final_wal_bytes": 1220360512,
+      "inline_checkpoint_ms": {
+        "max": 0.019754,
+        "mean": 0.00010773040000000251,
+        "n": 5000,
+        "p50": 0.000092,
+        "p95": 0.000126,
+        "p99": 0.000177
+      },
+      "max_wal_bytes": 1203147152,
+      "online_vacuum_backup_bytes": 1363968,
+      "online_vacuum_backup_ms": 444.95806,
+      "policy": "Background_250ms",
+      "reader_queries_during_bench": 16946,
+      "total_wall_s": 13.784151107,
+      "tx_total_ms": {
+        "max": 18.484048,
+        "mean": 2.7558287322000004,
+        "n": 5000,
+        "p50": 2.229678,
+        "p95": 6.624379,
+        "p99": 11.245132
+      }
+    },
+    {
+      "begin_lock_wait_us": {
+        "max": 259.482,
+        "mean": 8.918606000000006,
+        "n": 5000,
+        "p50": 6.721,
+        "p95": 15.512,
+        "p99": 42.24
+      },
+      "churn_per_commit": "50 del + 51 ins",
+      "commit_only_ms": {
+        "max": 43.141565,
+        "mean": 1.6646932454000005,
+        "n": 5000,
+        "p50": 0.291969,
+        "p95": 18.332228,
+        "p99": 21.886921
+      },
+      "commits": 5000,
+      "commits_per_sec": 372.85940684657095,
+      "db_bytes": 1478656,
+      "final_wal_bytes": 4581472,
+      "inline_checkpoint_ms": {
+        "max": 0.035649,
+        "mean": 0.0001024612000000006,
+        "n": 5000,
+        "p50": 0.000085,
+        "p95": 0.000116,
+        "p99": 0.000154
+      },
+      "max_wal_bytes": 4581472,
+      "online_vacuum_backup_bytes": 1363968,
+      "online_vacuum_backup_ms": 16.58128,
+      "policy": "None_Autocheckpoint",
+      "reader_queries_during_bench": 19448,
+      "total_wall_s": 13.409880261,
+      "tx_total_ms": {
+        "max": 43.956324,
+        "mean": 2.6812618445999985,
+        "n": 5000,
+        "p50": 1.243738,
+        "p95": 19.193935,
+        "p99": 23.046503
+      }
+    }
+  ]
+}

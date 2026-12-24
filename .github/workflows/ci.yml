@@ -57,6 +57,8 @@ jobs:
 
       - name: Run live 5-node independent validator (EV-01..EV-11, 20/20 acceptance criteria)
         run: |
+          mkdir -p /tmp/ci_validator_out
+          cp experiments/data/mining_lab_report.json experiments/data/simulation_suite.json experiments/data/attack_lab_report.json /tmp/ci_validator_out/
           ./target/release/meridian-validator --node-bin ./target/release/meridian-node --out-dir /tmp/ci_validator_out
           python3 -c "import json; acc=json.load(open('/tmp/ci_validator_out/acceptance_ledger.json')); assert all(a['status']=='PASS' for a in acc), acc; print('20/20 ACCEPTANCE PASS')"
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 148,
+  "total_attested_files": 151,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -12,24 +12,24 @@
       "bytes": 56925
     },
     "target/release/meridian-node": {
-      "sha256": "cb018405b0b18da1b3bf49b0dd866c2d3c54688be17c902bb29c25fbbc1f24e9",
-      "bytes": 6753856
+      "sha256": "fcb39d391f49556521b663e8bd551565ea672e96f8977a067cbcefc6305775a3",
+      "bytes": 6754384
     },
     "target/release/meridian-cli": {
       "sha256": "2a764ecb0efbbaf38f65f01a4c86fa65b0487df775e250e3be54ad45c7125e1c",
       "bytes": 5028424
     },
     "target/release/meridian-lab": {
-      "sha256": "ba7a649f7bc833a136665566919c44f62cf93dc828efc62842d1c1ae88255a6b",
-      "bytes": 4973072
+      "sha256": "f381dd41c85e561d4032f735afd47ed6fe97031ee7a1253baf11f60086c091e4",
+      "bytes": 4973016
     },
     "target/release/meridian-validator": {
-      "sha256": "39467645f707907ecad2861db89d11ee4ae02c4122fb5959e6a0a1e7b13d1453",
-      "bytes": 5064344
+      "sha256": "dbce0ab1e20f91e1c4050eb93bcfcb65330cad2d3d4741fa6c0ff0a00bbaa135",
+      "bytes": 5138832
     },
     "target/release/meridian-audit": {
-      "sha256": "d6c7eb28ecc2ecaa1e3a356f2149e06ac54ad626ae3a0ced78ba68f44fc7c31a",
-      "bytes": 5550328
+      "sha256": "198d3464c6f66ce621010ab01a02a9da603cdb985db6e176a32e5d96a692c93e",
+      "bytes": 5549448
     },
     "experiments/data/acceptance_ledger.json": {
       "sha256": "7e3e3605a02e19e00f1fdf1fe00e0c734068310792e8915746271789d3e48f55",
@@ -87,6 +87,10 @@
       "sha256": "bddba2e84405e71652443ec7a7833a5ffcaa90f71471e52b9a9f35f8094afb4f",
       "bytes": 3757
     },
+    "docs/AUDIT_HANDOFF.md": {
+      "sha256": "a7e6550aa1f3972f9ca6563ec34a67c7598c53076ffe2fb83f96083e1dac5908",
+      "bytes": 2909
+    },
     "docs/AUDIT_HARDENING_REPORT.md": {
       "sha256": "2019c0b2dad3905938bb5b1984f158003b95266fbe402630185229db19d1b2e6",
       "bytes": 9528
@@ -119,9 +123,17 @@
       "sha256": "95c44701b47d3a59c315d5123ac925509185d2c8c32eca6a2817ce853d1ac35a",
       "bytes": 4097
     },
+    "docs/MAINNET_READINESS_CHECKLIST.md": {
+      "sha256": "5e2c654ecded12f2f65b24e700ab6a8ca3ceff181dede1046bd6e18e455e6362",
+      "bytes": 3075
+    },
     "docs/MINING_PROTOCOL.md": {
       "sha256": "4254a3664065ae2d3359910f52b83d61727240fd99c109a66d11ae5a601328c3",
       "bytes": 5402
+    },
+    "docs/MIP-0001_BINARY_WITNESS_ENCODING.md": {
+      "sha256": "2d72a4d5efd243d3cb520f53229bef8473399d24284e26116052eb9222ca5237",
+      "bytes": 2792
     },
     "docs/MONETARY_POLICY.md": {
       "sha256": "16ff7dc72277e7f2027417fda9df1f8e07b68faf6ab96f476eb2cb953b1732d7",

@@ -1,1 +1,5 @@
 target/
+testnet_data/
+experiments/validator_run/
+**/__pycache__/
+*.pyc

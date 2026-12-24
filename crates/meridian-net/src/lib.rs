@@ -22,6 +22,26 @@ pub const ORPHAN_REJECTED_PENALTY: u32 = 20;
 pub const ORPHAN_IN_SYNC_PENALTY: u32 = 5;
 /// Minimum spacing between orphan-triggered catch-up requests per connection.
 pub const ORPHAN_SYNC_MIN_INTERVAL_MS: u128 = 1000;
+/// Safe wire-payload budget for a single `NetMessage::Blocks` IBD response, leaving 64 KiB
+/// headroom below `MAX_FRAME_BYTES` (4 MiB) so full Hybrid PQ blocks (~2.03 MB JSON each)
+/// never trigger `WireError::FrameTooLarge`.
+pub const MAX_BLOCKS_BATCH_WIRE_BYTES: usize = MAX_FRAME_BYTES - 65_536;
+
+/// Pack consecutive blocks into a single `NetMessage::Blocks` batch whose serialized JSON
+/// stays within `max_wire_bytes`. Always admits at least the first block if it fits individually.
+pub fn pack_blocks_for_wire(blocks: impl IntoIterator<Item = Block>, max_wire_bytes: usize) -> Vec<Block> {
+    let mut out = Vec::new();
+    let mut used = 32usize; // `{"Blocks":[]}` envelope overhead
+    for blk in blocks {
+        let est = serde_json::to_vec(&blk).map(|v| v.len() + 1).unwrap_or(usize::MAX);
+        if !out.is_empty() && used.saturating_add(est) > max_wire_bytes {
+            break;
+        }
+        used = used.saturating_add(est);
+        out.push(blk);
+    }
+    out
+}
 
 /// Socket-level peer identity used for scoring and bans. It cannot be chosen by the peer:
 /// non-loopback peers are identified by IP (ephemeral ports are free for an attacker to change);
@@ -466,9 +486,15 @@ impl P2pState {
                             }
                             let tip_h = chain.tip_meta().map(|m| m.height).unwrap_or(0);
                             let mut out = Vec::new();
+                            let mut used = 32usize;
                             let mut h = start_h;
                             while h <= tip_h && out.len() < cap {
                                 if let Ok(Some(blk)) = chain.storage.get_main_block_by_height(h) {
+                                    let est = serde_json::to_vec(&blk).map(|v| v.len() + 1).unwrap_or(usize::MAX);
+                                    if !out.is_empty() && used.saturating_add(est) > MAX_BLOCKS_BATCH_WIRE_BYTES {
+                                        break;
+                                    }
+                                    used = used.saturating_add(est);
                                     out.push(blk);
                                 }
                                 h += 1;
@@ -683,5 +709,32 @@ mod tests {
         let l1: std::net::SocketAddr = "127.0.0.1:1111".parse().unwrap();
         let l2: std::net::SocketAddr = "127.0.0.1:2222".parse().unwrap();
         assert_ne!(peer_identity(&l1), peer_identity(&l2));
+    }
+
+    #[test]
+    fn pq_ibd_batch_stays_under_max_frame_bytes() {
+        use meridian_core::{BlockHeader, Transaction};
+        use meridian_crypto::Network;
+        // Build 3 large ~1.8 MB blocks (simulating full Hybrid PQ blocks)
+        let big_memo = "A".repeat(1_800_000);
+        let mk = |h: u64| Block {
+            header: BlockHeader {
+                version: BlockHeader::BASE_VERSION,
+                height: h,
+                prev_hash: Hash256::ZERO,
+                merkle_root: Hash256::ZERO,
+                witness_root: Hash256::ZERO,
+                timestamp: 1_767_225_600 + h,
+                bits: 0x200f_ffff,
+                nonce: h,
+                pow_algo: 3,
+                aux_proof_hex: String::new(),
+            },
+            transactions: vec![Transaction::new_coinbase(Network::Testnet, h, 0, None, h, big_memo.clone())],
+        };
+        let batch = pack_blocks_for_wire([mk(1), mk(2), mk(3)], MAX_BLOCKS_BATCH_WIRE_BYTES);
+        assert_eq!(batch.len(), 2, "two 1.8 MB blocks fit under 3.93 MiB; third must paginate");
+        let wire_len = serde_json::to_vec(&NetMessage::Blocks(batch)).unwrap().len();
+        assert!(wire_len <= MAX_FRAME_BYTES, "wire_len {wire_len} must be <= {MAX_FRAME_BYTES}");
     }
 }

@@ -1,0 +1,30 @@
+name: Public Testnet Seed Node Submission
+description: Volunteer a --public-testnet P2P seed node (TCP 19401) for deploy/public-testnet-seeds.json.
+labels: ["testnet", "infrastructure"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping decentralize the Meridian public testnet!
+        Please ensure your node runs `v0.9.0-rc.2+` with `--public-testnet --public-read-only` and matches the pinned genesis hash `2df7d136c341197250e6596e40529d1e145c125c20d5eed761c1dcc4e6b11e8c`.
+  - type: input
+    id: endpoint
+    attributes:
+      label: Public P2P Endpoint (`host:19401` or DNS seed hostname)
+      placeholder: "mrd-seed1.duckdns.org:19401"
+    validations:
+      required: true
+  - type: input
+    id: region
+    attributes:
+      label: Region / Hosting Type
+      placeholder: "US-East / Oracle Always Free / Self-hosted Pi"
+    validations:
+      required: true
+  - type: textarea
+    id: info_output
+    attributes:
+      label: Output of `curl -s http://127.0.0.1:18400/api/v1/info | jq '{version, preset, network_magic, genesis_hash}'`
+      render: json
+    validations:
+      required: true

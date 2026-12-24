@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Disclosure
+    url: https://github.com/flyguy21598-gif/meridian-mrd/blob/main/SECURITY.md
+    about: Please report exploitable consensus, cryptographic, or P2P vulnerabilities privately using our security policy.
+  - name: GitHub Discussions (MIPs, Architecture & Testnet Q&A)
+    url: https://github.com/flyguy21598-gif/meridian-mrd/discussions
+    about: Propose Meridian Improvement Proposals (MIPs), discuss monetary/PoW design, or ask public testnet questions.

@@ -1,0 +1,24 @@
+name: Cryptographic / Consensus Audit Finding (Non-Exploitable or Public Review)
+description: Submit a protocol, PoW, cryptographic, or monetary-model review finding or challenge a claim in docs/CLAIM_PROOF_MATRIX.md.
+labels: ["audit", "review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Note:** If this is an actively exploitable vulnerability, please report it privately via [SECURITY.md](https://github.com/flyguy21598-gif/meridian-mrd/blob/main/SECURITY.md).
+  - type: input
+    id: claim_id
+    attributes:
+      label: Related Claim / Evidence ID (if applicable)
+      placeholder: "e.g., EV-04, AUD-03, MIP-0002"
+  - type: textarea
+    id: finding
+    attributes:
+      label: Technical Analysis / Counterexample
+      description: Reference exact file paths, line numbers, mathematical derivations, or reproduction vectors.
+    validations:
+      required: true
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Suggested Remediation or Classification Downgrade

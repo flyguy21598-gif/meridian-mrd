@@ -269,6 +269,50 @@ impl P2pState {
         Ok(())
     }
 
+    /// Resolve DNS seed hostnames via OS resolver and insert discovered `ip:port` endpoints
+    /// into `known_addrs` (respecting ban list and self-address exclusion).
+    pub async fn resolve_dns_seeds(&self, seeds: &[String], default_port: u16) -> usize {
+        let mut added = 0usize;
+        for seed in seeds {
+            let query = if seed.contains(':') {
+                seed.clone()
+            } else {
+                format!("{seed}:{default_port}")
+            };
+            if let Ok(addrs) = tokio::net::lookup_host(query).await {
+                let mut known = self.known_addrs.write().await;
+                let banned = self.banned.read().await;
+                for sa in addrs {
+                    let s = sa.to_string();
+                    let id = peer_identity(&sa);
+                    if s != self.listen_addr && !banned.contains(&id) && known.insert(s) {
+                        added += 1;
+                    }
+                }
+            }
+        }
+        added
+    }
+
+    /// Dial unconnected `known_addrs` until `MAX_OUTBOUND_PEERS` is reached (respecting `/16` diversity).
+    pub async fn dial_known_peers(self: Arc<Self>) -> usize {
+        if *self.isolated.read().await {
+            return 0;
+        }
+        let candidates: Vec<String> = self.known_addrs.read().await.iter().cloned().collect();
+        let mut dialed = 0usize;
+        for addr in candidates {
+            let out_cnt = self.peers.read().await.values().filter(|p| p.outbound).count();
+            if out_cnt >= MAX_OUTBOUND_PEERS {
+                break;
+            }
+            if self.clone().connect_peer(addr).await.is_ok() {
+                dialed += 1;
+            }
+        }
+        dialed
+    }
+
     /// Persist known peer addresses and banned socket identities to disk (survives restarts).
     pub async fn save_peer_state(&self, path: &std::path::Path) -> Result<(), std::io::Error> {
         let state = PersistedPeerState {
@@ -1007,5 +1051,13 @@ mod tests {
         assert_eq!(loaded, 1);
         assert!(p2.stats().await.banned_peers.iter().any(|b| b == "203.0.113.55"));
         let _ = std::fs::remove_file(&state_file);
+    }
+
+    #[tokio::test]
+    async fn dns_seed_resolution_populates_known_addrs() {
+        let chain = Arc::new(Mutex::new(Blockchain::open_in_memory(meridian_core::ChainParams::fast_test()).unwrap()));
+        let p = P2pState::new("dns-test".into(), "127.0.0.1:19999".into(), chain);
+        let added = p.resolve_dns_seeds(&["localhost".to_string()], 19401).await;
+        assert!(added >= 1, "localhost DNS seed must resolve at least 1 address");
     }
 }

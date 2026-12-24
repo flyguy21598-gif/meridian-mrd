@@ -46,6 +46,9 @@ jobs:
       - name: Run seeded fuzzing & property harness (5,000 iters/target)
         run: ./target/release/meridian-audit fuzz --iters 5000
 
+      - name: Run independent Go consensus verifier (3-way Rust/Python/Go parity)
+        run: (cd clients/meridian-go-verifier && go test -v ./...)
+
       - name: Run independent Python differential oracles (consensus, crypto, chain replay)
         run: |
           ./target/release/meridian-audit vectors --out /tmp/ci_rust_vectors.json

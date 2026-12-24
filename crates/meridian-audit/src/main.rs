@@ -94,6 +94,13 @@ enum Cmd {
         #[arg(long, default_value_t = 50)]
         seeds: usize,
     },
+    /// Benchmark mrd-hybrid at real Mainnet spec parameters (1 GiB DAG, 128 KiB scratchpad).
+    MainnetPowBench {
+        #[arg(long, default_value = "artifacts/pow/mainnet_1gib_bench.json")]
+        out: String,
+        #[arg(long, default_value_t = 500)]
+        evals: usize,
+    },
     /// Bit-identical mrd-hybrid reproducibility across 1/2/3/4 threads.
     PowRepro {
         #[arg(long, default_value = "artifacts/pow/pow_repro.json")]
@@ -148,6 +155,7 @@ fn main() {
         Cmd::WalFault { out, seeds } => wal::run_fault(&out, seeds),
         Cmd::PqStress { out } => pq_stress::run(&out),
         Cmd::MonetaryStress { out_json, out_csv, seeds } => monetary_stress::run(&out_json, &out_csv, seeds),
+        Cmd::MainnetPowBench { out, evals } => pow_repro::run_mainnet_1gib(&out, evals),
         Cmd::PowRepro { out, nonces } => pow_repro::run(&out, nonces),
         Cmd::Fuzz { out, iters, seed } => fuzz::run(&out, iters, seed),
         Cmd::Guardrails { out, repo_root } => guardrails::run(&out, &repo_root),

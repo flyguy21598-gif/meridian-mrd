@@ -1,0 +1,26 @@
+{
+  "binary_sha256": "c21e92dc52fc683baf46c5e5500b8cfcc311d9c25fdb2b1ad4fd45228de77c8f",
+  "dag_generation_seconds": 7.748917451,
+  "dag_size_bytes": 1073741824,
+  "dag_size_kib": 1048576,
+  "evals_per_thread": 250,
+  "hybrid_params": {
+    "compute_rounds": 16,
+    "memory_rounds": 32,
+    "scratch_kib": 128,
+    "scratch_lanes": 2048
+  },
+  "multi_thread_count": 4,
+  "multi_thread_hps": 8044.198559393439,
+  "process_rss_mib": 1026.640625,
+  "sample_nonce_0_digest": "1dc5f98f9002fac97055edd68206ca8ce717430136ec936a104b1de14ee615d0",
+  "single_thread_hps": 1688.3297836987517,
+  "verify_latency_us": {
+    "max": 1597.397,
+    "mean": 592.1862800000002,
+    "n": 250,
+    "p50": 592.08,
+    "p95": 661.871,
+    "p99": 691.691
+  }
+}

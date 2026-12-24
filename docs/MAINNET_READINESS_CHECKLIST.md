@@ -28,4 +28,4 @@ Software verification on private testnets is **necessary but NOT sufficient** fo
 
 ## 5. Legal, Regulatory & Governance Assessment
 - [ ] Jurisdictional legal review across major operating regions regarding open-source monetary protocol publication and non-custodial wallet distribution.
-- [ ] Published security disclosure policy (CVE/PGP contacts) and emergency incident response playbook that cannot override consensus rules.
+- [x] Published security disclosure policy (`SECURITY.md`) and emergency incident response playbook (`docs/INCIDENT_RESPONSE_PLAYBOOK.md`) that cannot override consensus rules.

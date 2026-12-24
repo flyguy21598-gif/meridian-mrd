@@ -84,3 +84,76 @@ pub fn run(out: &str, nonces: usize) {
         "runs": per_thread,
     }));
 }
+
+/// Benchmark mrd-hybrid at the actual Mainnet specification parameters:
+/// 1 GiB Epoch DAG (1,048,576 KiB = 16,777,216 x 64-byte nodes) + 128 KiB per-thread scratchpad
+/// (2,048 lanes), 32 memory rounds, 16 compute rounds.
+pub fn run_mainnet_1gib(out: &str, evals_per_thread: usize) {
+    use meridian_pow::HybridParams;
+    use std::time::Instant;
+
+    let seed = EpochDag::derive_seed(0, &Hash256::ZERO);
+    let dag_kib = 1_048_576usize; // 1 GiB
+    let t_dag = Instant::now();
+    let dag = Arc::new(EpochDag::generate(0, seed, dag_kib));
+    let dag_gen_s = t_dag.elapsed().as_secs_f64();
+    let rss_after_dag_mib = rss_kib() as f64 / 1024.0;
+
+    let hp = HybridParams {
+        scratch_lanes: 2048, // 128 KiB per thread
+        memory_rounds: 32,
+        compute_rounds: 16,
+    };
+    let commit = hash_domain("audit/mainnet-1gib", b"meridian-mainnet-spec-bench");
+
+    // 1-thread verify latency & H/s
+    let mut scratch = HybridScratchpad::new(hp.scratch_lanes);
+    let mut single_us = Vec::with_capacity(evals_per_thread);
+    let t1 = Instant::now();
+    let mut first_digest = Hash256::ZERO;
+    for n in 0..evals_per_thread {
+        let ts = Instant::now();
+        let d = eval_hybrid_with_scratch(&commit, n as u64, &dag, hp, &mut scratch);
+        if n == 0 {
+            first_digest = d;
+        }
+        single_us.push(ts.elapsed().as_secs_f64() * 1e6);
+    }
+    let wall_1t_s = t1.elapsed().as_secs_f64();
+    let hps_1t = evals_per_thread as f64 / wall_1t_s;
+
+    // 4-thread parallel H/s
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(4);
+    let t4 = Instant::now();
+    let mut handles = Vec::with_capacity(threads);
+    for tid in 0..threads {
+        let d_arc = dag.clone();
+        handles.push(std::thread::spawn(move || {
+            let mut sc = HybridScratchpad::new(hp.scratch_lanes);
+            let base = (tid as u64) * 1_000_000;
+            for n in 0..evals_per_thread {
+                let _ = eval_hybrid_with_scratch(&commit, base + n as u64, &d_arc, hp, &mut sc);
+            }
+        }));
+    }
+    for h in handles {
+        h.join().unwrap();
+    }
+    let wall_nt_s = t4.elapsed().as_secs_f64();
+    let hps_nt = (threads * evals_per_thread) as f64 / wall_nt_s;
+
+    write_json(out, &json!({
+        "binary_sha256": binary_sha256(),
+        "dag_size_kib": dag_kib,
+        "dag_size_bytes": dag.size_bytes(),
+        "dag_generation_seconds": dag_gen_s,
+        "process_rss_mib": rss_after_dag_mib,
+        "hybrid_params": {"scratch_lanes": hp.scratch_lanes, "scratch_kib": hp.scratch_lanes * 64 / 1024, "memory_rounds": hp.memory_rounds, "compute_rounds": hp.compute_rounds},
+        "evals_per_thread": evals_per_thread,
+        "verify_latency_us": dist(single_us),
+        "single_thread_hps": hps_1t,
+        "multi_thread_count": threads,
+        "multi_thread_hps": hps_nt,
+        "sample_nonce_0_digest": first_digest.to_hex(),
+    }));
+}

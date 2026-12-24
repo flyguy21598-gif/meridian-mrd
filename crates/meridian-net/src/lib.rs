@@ -497,7 +497,7 @@ impl P2pState {
 
         let write_task = tokio::spawn(async move {
             while let Some(msg) = rx_out.recv().await {
-                if write_frame(&mut writer, chain_id, &msg).await.is_err() {
+                if write_frame_compact(&mut writer, chain_id, &msg).await.is_err() {
                     break;
                 }
             }

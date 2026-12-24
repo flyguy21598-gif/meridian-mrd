@@ -58,6 +58,12 @@ struct Args {
     /// Optional governance signaling bit (0..=27) to set in mined blocks.
     #[arg(long)]
     signal_bit: Option<u8>,
+    /// Public explorer mode: blocks admin/wallet/mining/isolation endpoints unless `--admin-token` is provided.
+    #[arg(long, default_value_t = false)]
+    public_read_only: bool,
+    /// Optional Bearer token required for admin endpoints when `--public-read-only` is active.
+    #[arg(long)]
+    admin_token: Option<String>,
 }
 
 struct AppState {
@@ -67,6 +73,8 @@ struct AppState {
     miner_address: Address,
     pow_algo: PowAlgorithm,
     signal_bits: u32,
+    public_read_only: bool,
+    admin_token: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -215,6 +223,8 @@ async fn main() {
         miner_address: miner_address.clone(),
         pow_algo,
         signal_bits,
+        public_read_only: args.public_read_only,
+        admin_token: args.admin_token.clone(),
     });
 
     // Background miner loop
@@ -268,10 +278,20 @@ async fn main() {
         // No CORS layer: the bundled web UI is same-origin. Cross-origin browsers get no
         // Access-Control-Allow-* headers, and state-changing requests carrying a foreign
         // Origin are rejected outright (defense against drive-by CSRF on a localhost node).
+        .layer(axum::middleware::from_fn_with_state(state.clone(), public_read_only_guard))
         .layer(axum::middleware::from_fn(same_origin_guard))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind(&args.http_addr)
+    let bind_http = if args.http_addr == "127.0.0.1:18400" {
+        if let Ok(port) = std::env::var("PORT") {
+            format!("0.0.0.0:{port}")
+        } else {
+            args.http_addr.clone()
+        }
+    } else {
+        args.http_addr.clone()
+    };
+    let listener = tokio::net::TcpListener::bind(&bind_http)
         .await
         .expect("bind http addr");
     info!(
@@ -320,6 +340,43 @@ async fn mine_single_block_blocking(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+async fn public_read_only_guard(
+    State(st): State<Arc<AppState>>,
+    req: axum::http::Request<axum::body::Body>,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    if st.public_read_only {
+        let path = req.uri().path();
+        let is_admin = matches!(
+            path,
+            "/api/v1/mine/once"
+                | "/api/v1/peers/connect"
+                | "/api/v1/network/isolate"
+                | "/api/v1/admin/backup"
+                | "/api/v1/wallet/create"
+                | "/api/v1/wallet/send"
+        );
+        if is_admin {
+            let authorized = st.admin_token.as_deref().map_or(false, |tok| {
+                req.headers()
+                    .get(axum::http::header::AUTHORIZATION)
+                    .and_then(|v| v.to_str().ok())
+                    .map(|h| h == format!("Bearer {tok}"))
+                    .unwrap_or(false)
+            });
+            if !authorized {
+                return (
+                    StatusCode::FORBIDDEN,
+                    "endpoint disabled in --public-read-only mode",
+                )
+                    .into_response();
+            }
+        }
+    }
+    next.run(req).await
 }
 
 async fn same_origin_guard(

@@ -1,0 +1,1 @@
+web: ./meridian-node --node-id meridian-public-testnet-1 --data-dir /tmp/meridian_data --p2p-addr 127.0.0.1:19401 --public-read-only --mine --fast-test

@@ -3,3 +3,5 @@ testnet_data/
 experiments/validator_run/
 **/__pycache__/
 *.pyc
+deploy/cloudrun/meridian-node
+.firebaserc

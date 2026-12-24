@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 166,
+  "total_attested_files": 167,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -12,8 +12,8 @@
       "bytes": 56958
     },
     "target/release/meridian-node": {
-      "sha256": "8445a262645581f7158fba1b78e23584b2623b267465aa6d81fe73cb45b93af4",
-      "bytes": 6909328
+      "sha256": "d9e6b3e0007d1a1fc99b77d4dda3a8b5fe4fdd37b9dae348e7935bc97ae7962d",
+      "bytes": 6941232
     },
     "target/release/meridian-cli": {
       "sha256": "27a91a9fe322cce698e1fa19d75ffa7114ddc60817fb52438ceed82f535a0669",
@@ -162,6 +162,10 @@
     "docs/PRIVACY_ARCHITECTURE.md": {
       "sha256": "77697ed342c8b40a555889008694ffe9cfcbd974cef69f743b1093e44f80f971",
       "bytes": 3563
+    },
+    "docs/PUBLIC_TESTNET_GUIDE.md": {
+      "sha256": "102b784a392303e2af40c594b4fa52c3fd597dd4a4aa9b39770b1c9864dbfbb4",
+      "bytes": 1412
     },
     "docs/THREAT_MODEL.md": {
       "sha256": "aa5d6f7ac83c377870430a7a80d45b9910f6119a7160e60d8a4e99a6f88c4133",

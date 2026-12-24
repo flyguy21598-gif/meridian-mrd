@@ -1,0 +1,13 @@
+# Multi-stage Dockerfile for independent VPS / Public Testnet seed operators
+FROM rust:1.85-bookworm AS builder
+WORKDIR /src
+COPY . .
+RUN cargo build --release --locked -p meridian-node -p meridian-cli
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /src/target/release/meridian-node /usr/local/bin/meridian-node
+COPY --from=builder /src/target/release/meridian-cli /usr/local/bin/meridian-cli
+EXPOSE 18400 19401
+ENTRYPOINT ["meridian-node"]
+CMD ["--http-addr", "0.0.0.0:18400", "--p2p-addr", "0.0.0.0:19401", "--public-read-only", "--data-dir", "/var/lib/meridian"]

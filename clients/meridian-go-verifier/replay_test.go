@@ -1,0 +1,474 @@
+package verifier
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"math/big"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+)
+
+type ReplayIndex struct {
+	Cases []struct {
+		Case string `json:"case"`
+	} `json:"cases"`
+}
+
+type ReplayOutcome struct {
+	Nodes []struct {
+		TipHash         string `json:"tip_hash"`
+		CumWork         string `json:"cum_work"`
+		TotalSupplyArcs uint64 `json:"total_supply_arcs"`
+		UtxoDigest      string `json:"utxo_digest_sha256"`
+	} `json:"nodes"`
+}
+
+type BlockJSON struct {
+	Header       BlockHeaderJSON   `json:"header"`
+	Transactions []TransactionJSON `json:"transactions"`
+}
+
+type BlockHeaderJSON struct {
+	Version     uint32 `json:"version"`
+	Height      uint64 `json:"height"`
+	PrevHash    string `json:"prev_hash"`
+	MerkleRoot  string `json:"merkle_root"`
+	WitnessRoot string `json:"witness_root"`
+	Timestamp   uint64 `json:"timestamp"`
+	Bits        uint32 `json:"bits"`
+	Nonce       uint64 `json:"nonce"`
+	PowAlgo     uint8  `json:"pow_algo"`
+	AuxProofHex string `json:"aux_proof_hex"`
+}
+
+type OutPointJSON struct {
+	TxID string `json:"txid"`
+	Vout uint32 `json:"vout"`
+}
+
+type TxInputJSON struct {
+	Prevout  OutPointJSON `json:"prevout"`
+	Sequence uint32       `json:"sequence"`
+}
+
+type TxOutputJSON struct {
+	Amount    uint64 `json:"amount"`
+	Recipient string `json:"recipient"`
+}
+
+type CoinbaseWitnessJSON struct {
+	Height     uint64 `json:"height"`
+	ExtraNonce uint64 `json:"extra_nonce"`
+	Memo       string `json:"memo"`
+}
+
+type WitnessEnvelopeJSON struct {
+	Coinbase *CoinbaseWitnessJSON `json:"Coinbase,omitempty"`
+}
+
+type TransactionJSON struct {
+	Version   uint32                `json:"version"`
+	ChainID   uint32                `json:"chain_id"`
+	Inputs    []TxInputJSON         `json:"inputs"`
+	Outputs   []TxOutputJSON        `json:"outputs"`
+	LockTime  uint64                `json:"lock_time"`
+	Witnesses []WitnessEnvelopeJSON `json:"witnesses"`
+}
+
+type utxoKey struct {
+	txid string
+	vout uint32
+}
+
+type utxoEntry struct {
+	txid       string
+	vout       uint32
+	amount     uint64
+	recipient  string
+	height     uint64
+	isCoinbase bool
+}
+
+func appendU32LE(b []byte, v uint32) []byte {
+	var tmp [4]byte
+	binary.LittleEndian.PutUint32(tmp[:], v)
+	return append(b, tmp[:]...)
+}
+
+func appendU64LE(b []byte, v uint64) []byte {
+	var tmp [8]byte
+	binary.LittleEndian.PutUint64(tmp[:], v)
+	return append(b, tmp[:]...)
+}
+
+func serializeTxBase(tx *TransactionJSON) ([]byte, error) {
+	buf := make([]byte, 0, 128)
+	buf = appendU32LE(buf, tx.Version)
+	buf = appendU32LE(buf, tx.ChainID)
+	buf = appendU32LE(buf, uint32(len(tx.Inputs)))
+	for _, inp := range tx.Inputs {
+		raw, err := hex.DecodeString(inp.Prevout.TxID)
+		if err != nil || len(raw) != 32 {
+			return nil, fmt.Errorf("invalid prevout txid %q", inp.Prevout.TxID)
+		}
+		buf = append(buf, raw...)
+		buf = appendU32LE(buf, inp.Prevout.Vout)
+		buf = appendU32LE(buf, inp.Sequence)
+	}
+	buf = appendU32LE(buf, uint32(len(tx.Outputs)))
+	for _, o := range tx.Outputs {
+		buf = appendU64LE(buf, o.Amount)
+		buf = appendU32LE(buf, uint32(len(o.Recipient)))
+		buf = append(buf, []byte(o.Recipient)...)
+	}
+	buf = appendU64LE(buf, tx.LockTime)
+	if len(tx.Inputs) == 0 && len(tx.Witnesses) > 0 && tx.Witnesses[0].Coinbase != nil {
+		cb := tx.Witnesses[0].Coinbase
+		buf = appendU64LE(buf, cb.Height)
+		buf = appendU64LE(buf, cb.ExtraNonce)
+		buf = appendU32LE(buf, uint32(len(cb.Memo)))
+		buf = append(buf, []byte(cb.Memo)...)
+	}
+	return buf, nil
+}
+
+func computeTxID(tx *TransactionJSON) ([32]byte, error) {
+	base, err := serializeTxBase(tx)
+	if err != nil {
+		return [32]byte{}, err
+	}
+	return HashDomain("meridian/tx/v1", base), nil
+}
+
+func computeHeaderHash(h *BlockHeaderJSON) (string, error) {
+	prev, err := hex.DecodeString(h.PrevHash)
+	if err != nil || len(prev) != 32 {
+		return "", fmt.Errorf("invalid prev_hash")
+	}
+	mr, err := hex.DecodeString(h.MerkleRoot)
+	if err != nil || len(mr) != 32 {
+		return "", fmt.Errorf("invalid merkle_root")
+	}
+	wr, err := hex.DecodeString(h.WitnessRoot)
+	if err != nil || len(wr) != 32 {
+		return "", fmt.Errorf("invalid witness_root")
+	}
+	body := make([]byte, 0, 128)
+	body = appendU32LE(body, h.Version)
+	body = appendU64LE(body, h.Height)
+	body = append(body, prev...)
+	body = append(body, mr...)
+	body = append(body, wr...)
+	body = appendU64LE(body, h.Timestamp)
+	body = appendU32LE(body, h.Bits)
+	body = append(body, h.PowAlgo)
+	commit := HashDomain("meridian/header/pow-commit/v1", body)
+	var nonceBytes [8]byte
+	binary.LittleEndian.PutUint64(nonceBytes[:], h.Nonce)
+	full := HashDomainParts("meridian/header/hash/v1", commit[:], nonceBytes[:], []byte(h.AuxProofHex))
+	return hex.EncodeToString(full[:]), nil
+}
+
+// replayChainStrict validates Merkle roots, coinbase outputs, UTXO existence/maturity,
+// per-tx value conservation, and exact per-block coinbase subsidy + fee bounds.
+func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix string) (utxoDigest string, totalSupply uint64, subsidyBound uint64, err error) {
+	utxos := make(map[utxoKey]utxoEntry)
+	for _, b := range chain {
+		h := b.Header.Height
+		if len(b.Transactions) == 0 {
+			return "", 0, 0, fmt.Errorf("block %d has no transactions", h)
+		}
+		txids := make([][32]byte, len(b.Transactions))
+		for i := range b.Transactions {
+			id, err := computeTxID(&b.Transactions[i])
+			if err != nil {
+				return "", 0, 0, err
+			}
+			txids[i] = id
+		}
+		mr := ComputeMerkleRoot(txids)
+		if hex.EncodeToString(mr[:]) != b.Header.MerkleRoot {
+			return "", 0, 0, fmt.Errorf("block %d merkle root mismatch", h)
+		}
+
+		subsidy := ConsensusBlockSubsidy(h, 0)
+		subsidyBound += subsidy
+
+		cb := &b.Transactions[0]
+		if len(cb.Inputs) != 0 || len(cb.Witnesses) != 1 || cb.Witnesses[0].Coinbase == nil {
+			return "", 0, 0, fmt.Errorf("block %d tx 0 is not valid coinbase", h)
+		}
+		if cb.Witnesses[0].Coinbase.Height != h {
+			return "", 0, 0, fmt.Errorf("block %d coinbase height mismatch", h)
+		}
+		var cbOut uint64
+		for _, o := range cb.Outputs {
+			if o.Amount == 0 {
+				return "", 0, 0, fmt.Errorf("block %d zero-value coinbase output", h)
+			}
+			if !strings.HasPrefix(o.Recipient, hrpPrefix) {
+				return "", 0, 0, fmt.Errorf("block %d wrong-network coinbase recipient %s", h, o.Recipient)
+			}
+			cbOut += o.Amount
+		}
+
+		var blockFees uint64
+		for ti := range b.Transactions {
+			tx := &b.Transactions[ti]
+			tidHex := hex.EncodeToString(txids[ti][:])
+			if ti > 0 {
+				if len(tx.Inputs) == 0 || len(tx.Outputs) == 0 {
+					return "", 0, 0, fmt.Errorf("block %d tx %d empty inputs/outputs", h, ti)
+				}
+				var inSum uint64
+				for _, inp := range tx.Inputs {
+					k := utxoKey{txid: inp.Prevout.TxID, vout: inp.Prevout.Vout}
+					prev, ok := utxos[k]
+					if !ok {
+						return "", 0, 0, fmt.Errorf("block %d tx %d missing or double-spent input %s:%d", h, ti, k.txid, k.vout)
+					}
+					if prev.isCoinbase && h < prev.height+coinbaseMaturity {
+						return "", 0, 0, fmt.Errorf("block %d tx %d immature coinbase spend (created at %d)", h, ti, prev.height)
+					}
+					delete(utxos, k)
+					inSum += prev.amount
+				}
+				var outSum uint64
+				for _, o := range tx.Outputs {
+					if o.Amount == 0 {
+						return "", 0, 0, fmt.Errorf("block %d tx %d zero-value output", h, ti)
+					}
+					if !strings.HasPrefix(o.Recipient, hrpPrefix) {
+						return "", 0, 0, fmt.Errorf("block %d tx %d wrong-network recipient %s", h, ti, o.Recipient)
+					}
+					outSum += o.Amount
+				}
+				if inSum < outSum {
+					return "", 0, 0, fmt.Errorf("block %d tx %d inputs %d < outputs %d", h, ti, inSum, outSum)
+				}
+				blockFees += inSum - outSum
+			}
+			for vo, o := range tx.Outputs {
+				k := utxoKey{txid: tidHex, vout: uint32(vo)}
+				utxos[k] = utxoEntry{
+					txid:       tidHex,
+					vout:       uint32(vo),
+					amount:     o.Amount,
+					recipient:  o.Recipient,
+					height:     h,
+					isCoinbase: ti == 0,
+				}
+			}
+		}
+		if cbOut > subsidy+blockFees {
+			return "", 0, 0, fmt.Errorf("block %d coinbase inflation: %d > %d", h, cbOut, subsidy+blockFees)
+		}
+	}
+
+	entries := make([]utxoEntry, 0, len(utxos))
+	for _, e := range utxos {
+		entries = append(entries, e)
+		totalSupply += e.amount
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].txid != entries[j].txid {
+			return entries[i].txid < entries[j].txid
+		}
+		return entries[i].vout < entries[j].vout
+	})
+
+	rows := make([][]any, len(entries))
+	for i, e := range entries {
+		rows[i] = []any{e.txid, e.vout, e.amount, e.recipient, e.height, e.isCoinbase}
+	}
+	canonicalJSON, err := json.Marshal(rows)
+	if err != nil {
+		return "", 0, 0, err
+	}
+	sum := sha256.Sum256(canonicalJSON)
+	return hex.EncodeToString(sum[:]), totalSupply, subsidyBound, nil
+}
+
+func TestGoFullUtxoReplayParityAcrossAll24Archives(t *testing.T) {
+	replayDir := filepath.Join("..", "..", "artifacts", "replay")
+	idxRaw, err := os.ReadFile(filepath.Join(replayDir, "replay_index.json"))
+	if err != nil {
+		t.Fatalf("read replay_index.json: %v", err)
+	}
+	var idx ReplayIndex
+	if err := json.Unmarshal(idxRaw, &idx); err != nil {
+		t.Fatalf("unmarshal replay_index.json: %v", err)
+	}
+	if len(idx.Cases) != 24 {
+		t.Fatalf("expected 24 replay archives, got %d", len(idx.Cases))
+	}
+
+	for _, c := range idx.Cases {
+		cdir := filepath.Join(replayDir, c.Case)
+		blkRaw, err := os.ReadFile(filepath.Join(cdir, "blocks.json"))
+		if err != nil {
+			t.Fatalf("%s: read blocks.json: %v", c.Case, err)
+		}
+		outRaw, err := os.ReadFile(filepath.Join(cdir, "outcome.json"))
+		if err != nil {
+			t.Fatalf("%s: read outcome.json: %v", c.Case, err)
+		}
+		var blocks []BlockJSON
+		if err := json.Unmarshal(blkRaw, &blocks); err != nil {
+			t.Fatalf("%s: unmarshal blocks: %v", c.Case, err)
+		}
+		var outcome ReplayOutcome
+		if err := json.Unmarshal(outRaw, &outcome); err != nil {
+			t.Fatalf("%s: unmarshal outcome: %v", c.Case, err)
+		}
+
+		byHash := make(map[string]BlockJSON, len(blocks))
+		var genHash string
+		for _, b := range blocks {
+			bh, err := computeHeaderHash(&b.Header)
+			if err != nil {
+				t.Fatalf("%s: header hash: %v", c.Case, err)
+			}
+			byHash[bh] = b
+			if b.Header.Height == 1 {
+				if genHash == "" {
+					genHash = b.Header.PrevHash
+				} else if genHash != b.Header.PrevHash {
+					t.Fatalf("%s: multiple genesis hashes", c.Case)
+				}
+			}
+		}
+
+		work := map[string]*big.Int{genHash: BlockWorkExact(0x200fffff)}
+		for changed := true; changed; {
+			changed = false
+			for bh, b := range byHash {
+				if _, ok := work[bh]; ok {
+					continue
+				}
+				if pw, ok := work[b.Header.PrevHash]; ok {
+					work[bh] = new(big.Int).Add(pw, BlockWorkExact(b.Header.Bits))
+					changed = true
+				}
+			}
+		}
+
+		bestHash := genHash
+		for bh, w := range work {
+			if w.Cmp(work[bestHash]) > 0 {
+				bestHash = bh
+			}
+		}
+
+		var chain []BlockJSON
+		for cur := bestHash; cur != genHash; cur = byHash[cur].Header.PrevHash {
+			chain = append(chain, byHash[cur])
+		}
+		for i, j := 0, len(chain)-1; i < j; i, j = i+1, j-1 {
+			chain[i], chain[j] = chain[j], chain[i]
+		}
+
+		digest, supply, bound, err := replayChainStrict(chain, 2, "tmrd1")
+		if err != nil {
+			t.Fatalf("%s: strict UTXO replay failed: %v", c.Case, err)
+		}
+
+		rust := outcome.Nodes[0]
+		if bestHash != rust.TipHash {
+			t.Fatalf("%s: tip mismatch go=%s rust=%s", c.Case, bestHash, rust.TipHash)
+		}
+		if work[bestHash].String() != rust.CumWork {
+			t.Fatalf("%s: work mismatch go=%s rust=%s", c.Case, work[bestHash].String(), rust.CumWork)
+		}
+		if supply != rust.TotalSupplyArcs || supply > bound {
+			t.Fatalf("%s: supply mismatch go=%d rust=%d bound=%d", c.Case, supply, rust.TotalSupplyArcs, bound)
+		}
+		if digest != rust.UtxoDigest {
+			t.Fatalf("%s: utxo digest mismatch go=%s rust=%s", c.Case, digest, rust.UtxoDigest)
+		}
+	}
+}
+
+func makeSyntheticBlock(t *testing.T, height uint64, txs []TransactionJSON) BlockJSON {
+	t.Helper()
+	txids := make([][32]byte, len(txs))
+	for i := range txs {
+		id, err := computeTxID(&txs[i])
+		if err != nil {
+			t.Fatalf("txid: %v", err)
+		}
+		txids[i] = id
+	}
+	mr := ComputeMerkleRoot(txids)
+	return BlockJSON{
+		Header: BlockHeaderJSON{
+			Version:    0x20000000,
+			Height:     height,
+			PrevHash:   strings.Repeat("00", 32),
+			MerkleRoot: hex.EncodeToString(mr[:]),
+		},
+		Transactions: txs,
+	}
+}
+
+func TestGoReplayRejectsInvalidCoinbaseAndDoubleSpend(t *testing.T) {
+	goodAddr := "tmrd1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq5z9r2e"
+	wrongNetAddr := "mrd1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq9k2a7w"
+
+	cbTx := func(h uint64, outs []TxOutputJSON) TransactionJSON {
+		return TransactionJSON{
+			Version:   1,
+			ChainID:   0x544d5244,
+			Outputs:   outs,
+			Witnesses: []WitnessEnvelopeJSON{{Coinbase: &CoinbaseWitnessJSON{Height: h, Memo: "test"}}},
+		}
+	}
+
+	// 1. Zero-value coinbase output must fail
+	bZero := makeSyntheticBlock(t, 1, []TransactionJSON{cbTx(1, []TxOutputJSON{{Amount: 0, Recipient: goodAddr}})})
+	if _, _, _, err := replayChainStrict([]BlockJSON{bZero}, 2, "tmrd1"); err == nil {
+		t.Fatal("expected zero-value coinbase output to fail")
+	}
+
+	// 2. Wrong-network coinbase output must fail
+	bNet := makeSyntheticBlock(t, 1, []TransactionJSON{cbTx(1, []TxOutputJSON{{Amount: 1000, Recipient: wrongNetAddr}})})
+	if _, _, _, err := replayChainStrict([]BlockJSON{bNet}, 2, "tmrd1"); err == nil {
+		t.Fatal("expected wrong-network coinbase output to fail")
+	}
+
+	// 3. Coinbase inflation must fail
+	over := ConsensusBlockSubsidy(1, 0) + 1
+	bInf := makeSyntheticBlock(t, 1, []TransactionJSON{cbTx(1, []TxOutputJSON{{Amount: over, Recipient: goodAddr}})})
+	if _, _, _, err := replayChainStrict([]BlockJSON{bInf}, 2, "tmrd1"); err == nil {
+		t.Fatal("expected coinbase inflation to fail")
+	}
+
+	// 4. Immature coinbase spend at height 2 (maturity=2 requires height >= 3) must fail
+	cb1 := cbTx(1, []TxOutputJSON{{Amount: 1000, Recipient: goodAddr}})
+	cb1ID, _ := computeTxID(&cb1)
+	b1 := makeSyntheticBlock(t, 1, []TransactionJSON{cb1})
+	spendImmature := TransactionJSON{
+		Version: 1,
+		ChainID: 0x544d5244,
+		Inputs:  []TxInputJSON{{Prevout: OutPointJSON{TxID: hex.EncodeToString(cb1ID[:]), Vout: 0}}},
+		Outputs: []TxOutputJSON{{Amount: 900, Recipient: goodAddr}},
+	}
+	b2Imm := makeSyntheticBlock(t, 2, []TransactionJSON{cbTx(2, []TxOutputJSON{{Amount: 1000, Recipient: goodAddr}}), spendImmature})
+	if _, _, _, err := replayChainStrict([]BlockJSON{b1, b2Imm}, 2, "tmrd1"); err == nil {
+		t.Fatal("expected immature coinbase spend to fail")
+	}
+
+	// 5. Double-spend across blocks must fail
+	b2Valid := makeSyntheticBlock(t, 2, []TransactionJSON{cbTx(2, []TxOutputJSON{{Amount: 1000, Recipient: goodAddr}})})
+	b3Spend := makeSyntheticBlock(t, 3, []TransactionJSON{cbTx(3, []TxOutputJSON{{Amount: 1000, Recipient: goodAddr}}), spendImmature})
+	b4Double := makeSyntheticBlock(t, 4, []TransactionJSON{cbTx(4, []TxOutputJSON{{Amount: 1000, Recipient: goodAddr}}), spendImmature})
+	if _, _, _, err := replayChainStrict([]BlockJSON{b1, b2Valid, b3Spend, b4Double}, 2, "tmrd1"); err == nil {
+		t.Fatal("expected double-spend to fail")
+	}
+}

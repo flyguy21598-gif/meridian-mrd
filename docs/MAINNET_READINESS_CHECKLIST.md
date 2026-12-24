@@ -13,7 +13,7 @@ Software verification on private testnets is **necessary but NOT sufficient** fo
 - [x] Pre-PoW DoS checks, 2-epoch LRU DAG cache, bounded `OrphanPool`, P2P socket-identity anti-framing, token bucket, and AB-BA deadlock fix (`AUD-04`).
 - [x] Byte-bounded `NetMessage::Blocks` IBD batching under `MAX_FRAME_BYTES` (`crates/meridian-net/src/lib.rs`).
 - [x] Multi-seed `SIGKILL` WAL crash-recovery & online `VACUUM INTO` backup verification (`AUD-05`, `EV-11`).
-- [ ] Activate MIP-0001 binary witness encoding (or confirm 3.05 TPS PQ ceiling is acceptable for genesis).
+- [x] Implement MIP-0001 binary witness encoding (`tx.version == 2`, measured 5,498 B / 363 PQ tx per 2 MB block / 6.05 TPS; gated by `mip0001_activation_height`).
 - [ ] Independent second full-node implementation (in a separate language/codebase) tested for consensus parity on a long-running public incentivized testnet.
 
 ## 3. Monetary & Economic Peer Review

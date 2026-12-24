@@ -12,24 +12,24 @@
       "bytes": 56925
     },
     "target/release/meridian-node": {
-      "sha256": "fcb39d391f49556521b663e8bd551565ea672e96f8977a067cbcefc6305775a3",
-      "bytes": 6754384
+      "sha256": "acc7be989a4254b290b551134ea400fe5aaf2180b60f234533becbf70bc484bc",
+      "bytes": 6754768
     },
     "target/release/meridian-cli": {
-      "sha256": "2a764ecb0efbbaf38f65f01a4c86fa65b0487df775e250e3be54ad45c7125e1c",
+      "sha256": "0b843b5ebc7c46519bd1b036dc9e08c7988a30a7dabb48cf28cf56a0e8fbe80b",
       "bytes": 5028424
     },
     "target/release/meridian-lab": {
-      "sha256": "f381dd41c85e561d4032f735afd47ed6fe97031ee7a1253baf11f60086c091e4",
-      "bytes": 4973016
+      "sha256": "20de1efcbb4daadbe13bac96df2fdb1db7c2225190ea4a8a367fd4b0dacf9c1c",
+      "bytes": 4974240
     },
     "target/release/meridian-validator": {
-      "sha256": "dbce0ab1e20f91e1c4050eb93bcfcb65330cad2d3d4741fa6c0ff0a00bbaa135",
-      "bytes": 5138832
+      "sha256": "1dc29f19d6c0f0f4052fb2f619625811b887efedaf91115b17847e6f0cd26f75",
+      "bytes": 5139312
     },
     "target/release/meridian-audit": {
-      "sha256": "198d3464c6f66ce621010ab01a02a9da603cdb985db6e176a32e5d96a692c93e",
-      "bytes": 5549448
+      "sha256": "e6ccefd72cb0cc4bc18a406fadd3201d930e503fd9592a6d2f652a66977e77e2",
+      "bytes": 5552456
     },
     "experiments/data/acceptance_ledger.json": {
       "sha256": "7e3e3605a02e19e00f1fdf1fe00e0c734068310792e8915746271789d3e48f55",
@@ -92,7 +92,7 @@
       "bytes": 2909
     },
     "docs/AUDIT_HARDENING_REPORT.md": {
-      "sha256": "2019c0b2dad3905938bb5b1984f158003b95266fbe402630185229db19d1b2e6",
+      "sha256": "b1d09c7b718178c00af3a7c010f4756f85c2cec99412a58cda7169152de2d4fd",
       "bytes": 9528
     },
     "docs/BLOCKCHAIN_PROTOCOL.md": {
@@ -100,7 +100,7 @@
       "bytes": 4564
     },
     "docs/CLAIM_PROOF_MATRIX.md": {
-      "sha256": "93a3b15dd49462eec2539c0bc757d32da49ef8fb65b728b0e2b2dc067d9a93d5",
+      "sha256": "9f094418835332aeb72fae8b4960eae011b7d32b10d76d380519250176dceba8",
       "bytes": 6042
     },
     "docs/CRYPTO_AND_SECURITY.md": {
@@ -108,7 +108,7 @@
       "bytes": 4455
     },
     "docs/EVIDENCE_LEDGER.md": {
-      "sha256": "64c5c85d98a54361f74b524493ad27a192590b89bec3e5ee666a8e19da0c1d4a",
+      "sha256": "7a23ef5d7992cc5dd89412d5f1269dad6302cfbf4c239045d1aafe1d2507a401",
       "bytes": 9453
     },
     "docs/GLOBAL_INFRASTRUCTURE.md": {
@@ -124,16 +124,16 @@
       "bytes": 4097
     },
     "docs/MAINNET_READINESS_CHECKLIST.md": {
-      "sha256": "5e2c654ecded12f2f65b24e700ab6a8ca3ceff181dede1046bd6e18e455e6362",
-      "bytes": 3075
+      "sha256": "7e93fc5ea58706e8bb5c451f50e935bf1b819c0256adcb3d326fcd106474ad73",
+      "bytes": 3131
     },
     "docs/MINING_PROTOCOL.md": {
       "sha256": "4254a3664065ae2d3359910f52b83d61727240fd99c109a66d11ae5a601328c3",
       "bytes": 5402
     },
     "docs/MIP-0001_BINARY_WITNESS_ENCODING.md": {
-      "sha256": "2d72a4d5efd243d3cb520f53229bef8473399d24284e26116052eb9222ca5237",
-      "bytes": 2792
+      "sha256": "ccbf904d23dc3aded572fdda07433251f3e7db4db8ab8bcf294031f16b72a304",
+      "bytes": 2897
     },
     "docs/MONETARY_POLICY.md": {
       "sha256": "16ff7dc72277e7f2027417fda9df1f8e07b68faf6ab96f476eb2cb953b1732d7",
@@ -184,7 +184,7 @@
       "bytes": 40144
     },
     "artifacts/guardrails/guardrails_report.json": {
-      "sha256": "5f351728756b6eb76f84578d5570271736452c8041cbc56f5a32cc6e74be3ed8",
+      "sha256": "e0e6fb070c9365b917dbc409078d9ad5fba0cab82a1b97f129d1a9ee894a2132",
       "bytes": 594
     },
     "artifacts/monetary/monetary_stress.csv": {
@@ -200,8 +200,8 @@
       "bytes": 1552
     },
     "artifacts/pq/pq_stress.json": {
-      "sha256": "177ea6f6ab06a151dcae18c993d14d7bf8c88737a8c1f6f79849c6aa27c723db",
-      "bytes": 2969
+      "sha256": "0c32d266c7b90c2957845a2a1b4f1499ed03c2200660c240a99739cff32e31e5",
+      "bytes": 3178
     },
     "artifacts/replay/eclipse_seed_1/blocks.json": {
       "sha256": "b5fd25cb946a8f71114216c9402a617bea2bcdc5f566c92b2d1353bf42151dc6",

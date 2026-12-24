@@ -2,7 +2,7 @@
 
 - **MIP:** 0001
 - **Title:** Binary Witness Encoding for `Transaction::serialize_witnesses` and P2P Wire Format
-- **Status:** Draft (Consensus Soft/Hard Upgrade Proposal — Not Yet Activated)
+- **Status:** Implemented (`crates/meridian-core/src/types.rs`, `consensus.rs`; active at `mip0001_activation_height = 0` on private testnet)
 - **Signaling Bit:** Version bit `1` (`header.version & (1 << 1)`)
 - **Author:** Meridian Audit & Hardening Team
 
@@ -12,10 +12,10 @@ Audit benchmark `artifacts/pq/pq_stress.json` measured that `Transaction::serial
 
 | Metric | Current Hex Encoding (v1) | Proposed Binary Encoding (v2) | Improvement |
 |---|---:|---:|---:|
-| Hybrid PQ witness bytes | 10,735 B | ~5,377 B | **2.00× smaller** |
-| Hybrid PQ tx encoded size | 10,855 B | ~5,497 B | **1.97× smaller** |
-| Max Hybrid PQ txs per 2 MB block | 183 txs | ~363 txs | **+98% capacity** |
-| Max Hybrid PQ throughput (60s block) | 3.05 TPS | ~6.05 TPS | **+98% TPS** |
+| Hybrid PQ witness bytes | 10,735 B | 5,378 B (measured) | **2.00× smaller** |
+| Hybrid PQ tx encoded size | 10,855 B | 5,498 B (measured) | **1.97× smaller** |
+| Max Hybrid PQ txs per 2 MB block | 183 txs | 363 txs (measured) | **+98.4% capacity** |
+| Max Hybrid PQ throughput (60s block) | 3.05 TPS | 6.05 TPS (measured) | **+98.4% TPS** |
 
 Because `wtxid` commits directly to `serialize_witnesses()`, changing the encoding is consensus-critical and MUST be activated via a coordinated version-bit upgrade rather than silently mutated.
 

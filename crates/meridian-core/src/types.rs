@@ -99,10 +99,37 @@ impl Transaction {
         buf
     }
 
+    /// Legacy transaction version (hex witness encoding).
+    pub const VERSION_V1_HEX_WITNESS: u32 = 1;
+    /// MIP-0001 transaction version (compact raw binary witness encoding; ~2x smaller PQ witnesses).
+    pub const VERSION_V2_BINARY_WITNESS: u32 = 2;
+
     /// Canonical witness serialization.
+    /// - `version == 1`: legacy ASCII-hex witness fields (tags `0x00`, `0x01`, `0x02`).
+    /// - `version >= 2` (MIP-0001): raw binary witness fields (tags `0x10`, `0x11`, `0x12`),
+    ///   eliminating the 2.00x hex-encoding bloat on Hybrid PQ (Ed25519 + ML-DSA-65) transactions.
     pub fn serialize_witnesses(&self) -> Vec<u8> {
+        let binary = self.version >= Self::VERSION_V2_BINARY_WITNESS;
         let mut buf = Vec::with_capacity(128);
         buf.extend_from_slice(&(self.witnesses.len() as u32).to_le_bytes());
+        let push_field = |buf: &mut Vec<u8>, hex_str: &str| {
+            if binary {
+                match hex::decode(hex_str) {
+                    Ok(raw) => {
+                        buf.extend_from_slice(&(raw.len() as u32).to_le_bytes());
+                        buf.extend_from_slice(&raw);
+                    }
+                    Err(_) => {
+                        // Malformed hex falls back to raw ASCII bytes; consensus still rejects invalid hex.
+                        buf.extend_from_slice(&(hex_str.len() as u32).to_le_bytes());
+                        buf.extend_from_slice(hex_str.as_bytes());
+                    }
+                }
+            } else {
+                buf.extend_from_slice(&(hex_str.len() as u32).to_le_bytes());
+                buf.extend_from_slice(hex_str.as_bytes());
+            }
+        };
         for w in &self.witnesses {
             match w {
                 Witness::Coinbase {
@@ -110,7 +137,7 @@ impl Transaction {
                     extra_nonce,
                     memo,
                 } => {
-                    buf.push(0x00);
+                    buf.push(if binary { 0x10 } else { 0x00 });
                     buf.extend_from_slice(&height.to_le_bytes());
                     buf.extend_from_slice(&extra_nonce.to_le_bytes());
                     buf.extend_from_slice(&(memo.len() as u32).to_le_bytes());
@@ -120,11 +147,9 @@ impl Transaction {
                     pubkey_hex,
                     signature_hex,
                 } => {
-                    buf.push(0x01);
-                    buf.extend_from_slice(&(pubkey_hex.len() as u32).to_le_bytes());
-                    buf.extend_from_slice(pubkey_hex.as_bytes());
-                    buf.extend_from_slice(&(signature_hex.len() as u32).to_le_bytes());
-                    buf.extend_from_slice(signature_hex.as_bytes());
+                    buf.push(if binary { 0x11 } else { 0x01 });
+                    push_field(&mut buf, pubkey_hex);
+                    push_field(&mut buf, signature_hex);
                 }
                 Witness::HybridPq {
                     ed25519_pk_hex,
@@ -132,10 +157,9 @@ impl Transaction {
                     ed25519_sig_hex,
                     mldsa65_sig_hex,
                 } => {
-                    buf.push(0x02);
+                    buf.push(if binary { 0x12 } else { 0x02 });
                     for s in [ed25519_pk_hex, mldsa65_pk_hex, ed25519_sig_hex, mldsa65_sig_hex] {
-                        buf.extend_from_slice(&(s.len() as u32).to_le_bytes());
-                        buf.extend_from_slice(s.as_bytes());
+                        push_field(&mut buf, s);
                     }
                 }
             }

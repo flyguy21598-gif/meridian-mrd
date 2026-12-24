@@ -92,6 +92,8 @@ pub struct ChainParams {
     pub dag_cache_epochs: usize,
     /// Upper bound on the auxiliary PoW proof (hex chars) accepted in a header.
     pub max_aux_proof_hex_len: usize,
+    /// Height at which MIP-0001 (`tx.version == 2` binary witness encoding) activates.
+    pub mip0001_activation_height: u64,
 }
 
 impl ChainParams {
@@ -119,6 +121,7 @@ impl ChainParams {
             max_orphans_per_peer: 16,
             dag_cache_epochs: 2,
             max_aux_proof_hex_len: 2048,
+            mip0001_activation_height: 0,
         }
     }
 
@@ -175,7 +178,7 @@ pub fn compute_mtp(ancestor_timestamps: &[u64]) -> u64 {
 
 /// Stateless structural validation of a non-coinbase transaction.
 pub fn validate_tx_structure(tx: &Transaction, params: &ChainParams) -> Result<(), ConsensusError> {
-    if tx.version != 1 {
+    if tx.version != Transaction::VERSION_V1_HEX_WITNESS && tx.version != Transaction::VERSION_V2_BINARY_WITNESS {
         return Err(ConsensusError::TxError(format!(
             "unsupported tx version {}",
             tx.version
@@ -245,6 +248,12 @@ pub fn validate_tx_stateful(
     enforce_min_fee_rate: bool,
 ) -> Result<u64, ConsensusError> {
     validate_tx_structure(tx, params)?;
+    if tx.version == Transaction::VERSION_V2_BINARY_WITNESS && spend_height < params.mip0001_activation_height {
+        return Err(ConsensusError::TxError(format!(
+            "MIP-0001 tx version 2 not active until height {} (current {})",
+            params.mip0001_activation_height, spend_height
+        )));
+    }
     if tx.lock_time > spend_height {
         return Err(ConsensusError::TxError(format!(
             "transaction lock_time {} not yet reached at height {}",

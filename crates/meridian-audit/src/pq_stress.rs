@@ -104,6 +104,13 @@ pub fn run(out: &str) {
     let pq_wit_raw_bytes = 32 + 1952 + 64 + 3309;
     let max_ed_per_2mb = (params.max_block_bytes - 4096) / ed_enc;
     let max_pq_per_2mb = (params.max_block_bytes - 4096) / pq_enc;
+    // MIP-0001 v2 binary witness comparison
+    let mut pq_v2_sample = pq_sample.clone();
+    pq_v2_sample.version = Transaction::VERSION_V2_BINARY_WITNESS;
+    pq_v2_sample.sign_hybrid_pq(&[&pq_keys[0]]).unwrap();
+    let pq_v2_enc = pq_v2_sample.encoded_size();
+    let pq_v2_wit = pq_v2_sample.serialize_witnesses().len();
+    let max_pq_v2_per_2mb = (params.max_block_bytes - 4096) / pq_v2_enc;
 
     // 2. Mempool flood + eviction under tight byte cap (1 MB) with 400 PQ txs (~4.4 MB total)
     let mut mp_pq = Mempool::new(2048, 1_000_000);
@@ -262,6 +269,11 @@ pub fn run(out: &str) {
             "max_ed25519_txs_per_2mb_block": max_ed_per_2mb,
             "max_hybrid_pq_txs_per_2mb_block": max_pq_per_2mb,
             "max_hybrid_pq_tps_at_60s_block": max_pq_per_2mb as f64 / 60.0,
+            "mip0001_v2_hybrid_pq_encoded": pq_v2_enc,
+            "mip0001_v2_hybrid_pq_witness_binary": pq_v2_wit,
+            "mip0001_v2_size_reduction_factor": pq_enc as f64 / pq_v2_enc as f64,
+            "mip0001_v2_max_hybrid_pq_txs_per_2mb_block": max_pq_v2_per_2mb,
+            "mip0001_v2_max_hybrid_pq_tps_at_60s_block": max_pq_v2_per_2mb as f64 / 60.0,
         },
         "signing_total_ms_for_400_txs": {"ed25519": ed_sign_ms, "hybrid_pq": pq_sign_ms},
         "mempool_flood_1mb_cap": {

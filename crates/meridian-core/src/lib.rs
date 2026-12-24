@@ -250,4 +250,90 @@ mod tests {
         assert!(chain.orphan_stats().0 <= 48, "3 peers x 16 quota");
         assert_eq!(chain.dag_builds(), builds);
     }
+
+    #[test]
+    fn mip0001_v2_halves_hybrid_pq_size_and_validates_on_chain() {
+        let params = ChainParams::fast_test();
+        let mut chain = Blockchain::open_in_memory(params.clone()).unwrap();
+        let pq = HybridPqKeypair::generate().unwrap();
+        let pq_addr = meridian_crypto::Address::from_hybrid_pq_pubkeys(
+            Network::Testnet,
+            &pq.ed25519.public_key_bytes(),
+            &pq.mldsa_pk,
+        );
+        // Mine 3 blocks paying to the Hybrid PQ address so block 1 matures (maturity=2)
+        for i in 0..3 {
+            let tpl = chain
+                .build_block_template(pq_addr.clone(), PowAlgorithm::Hybrid, 0, i)
+                .unwrap();
+            let blk = mine_block(&mut chain, tpl);
+            chain.submit_block(blk).unwrap();
+        }
+        let (_, _, utxos) = chain.get_balance(&pq_addr.encode()).unwrap();
+        let spendable = utxos.into_iter().find(|u| u.height == 1).unwrap();
+        let dest = Keypair::generate().address(Network::Testnet);
+        let fee = 2 * ARCS_PER_MRD;
+
+        let mut tx_v1 = Transaction {
+            version: Transaction::VERSION_V1_HEX_WITNESS,
+            chain_id: Network::Testnet.chain_id(),
+            inputs: vec![TxInput { prevout: spendable.outpoint.clone(), sequence: 0 }],
+            outputs: vec![TxOutput { amount: spendable.output.amount - fee, recipient: dest.clone() }],
+            lock_time: 0,
+            witnesses: vec![],
+        };
+        tx_v1.sign_hybrid_pq(&[&pq]).unwrap();
+
+        let mut tx_v2 = tx_v1.clone();
+        tx_v2.version = Transaction::VERSION_V2_BINARY_WITNESS;
+        tx_v2.sign_hybrid_pq(&[&pq]).unwrap();
+
+        assert!(
+            tx_v2.encoded_size() * 100 < tx_v1.encoded_size() * 55,
+            "MIP-0001 v2 ({}) must be ~2x smaller than v1 ({})",
+            tx_v2.encoded_size(),
+            tx_v1.encoded_size()
+        );
+        assert_ne!(tx_v1.wtxid(), tx_v2.wtxid());
+
+        // Submit v2 tx to mempool and confirm it in a mined block
+        let txid = chain.submit_transaction(tx_v2).unwrap();
+        let tpl = chain
+            .build_block_template(dest.clone(), PowAlgorithm::Hybrid, 1 << 1, 99)
+            .unwrap();
+        assert!(tpl.transactions.iter().any(|t| t.txid() == txid));
+        let blk = mine_block(&mut chain, tpl);
+        let res = chain.submit_block(blk).unwrap();
+        assert!(res.is_new_tip);
+        let (dest_bal, _, _) = chain.get_balance(&dest.encode()).unwrap();
+        assert_eq!(dest_bal, spendable.output.amount - fee);
+    }
+
+    #[test]
+    fn mip0001_v2_rejected_before_activation_height() {
+        let mut params = ChainParams::fast_test();
+        params.mip0001_activation_height = 100;
+        let kp = Keypair::generate();
+        let addr = kp.address(Network::Testnet);
+        let op = OutPoint { txid: meridian_crypto::hash_domain("t", b"1"), vout: 0 };
+        let u = UtxoEntry {
+            outpoint: op.clone(),
+            output: TxOutput { amount: 10 * ARCS_PER_MRD, recipient: addr.clone() },
+            height: 1,
+            is_coinbase: false,
+        };
+        let mut tx = Transaction {
+            version: Transaction::VERSION_V2_BINARY_WITNESS,
+            chain_id: Network::Testnet.chain_id(),
+            inputs: vec![TxInput { prevout: op.clone(), sequence: 0 }],
+            outputs: vec![TxOutput { amount: 9 * ARCS_PER_MRD, recipient: addr }],
+            lock_time: 0,
+            witnesses: vec![],
+        };
+        tx.sign_ed25519(&[&kp]);
+        let lookup = |q: &OutPoint| if q == &op { Some(u.clone()) } else { None };
+        let err = validate_tx_stateful(&tx, &lookup, 10, &params, false).unwrap_err();
+        assert!(err.to_string().contains("MIP-0001"), "{err}");
+        assert!(validate_tx_stateful(&tx, &lookup, 100, &params, false).is_ok());
+    }
 }

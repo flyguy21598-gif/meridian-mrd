@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 167,
+  "total_attested_files": 168,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -174,6 +174,10 @@
     "docs/WHITEPAPER.md": {
       "sha256": "368726e743fd073a7a317f531ac2282a8f79ff2c95087c0ed2e91b2a53f55bf3",
       "bytes": 6472
+    },
+    "docs/assets/meridian-banner.jpg": {
+      "sha256": "e12199fd8a0c2bb6503d42d0b6cfbfa4805c0ec18e4c54f719bb72108a88d0b7",
+      "bytes": 506817
     },
     "docs/claims_registry.json": {
       "sha256": "4dd5d756b1bd0fc37d5449fa7cfc172c6a409eced6bfc2835e3bea701b075504",

@@ -1,3 +1,5 @@
+![Meridian (MRD) — Autonomous Rust UTXO Monetary Network](docs/assets/meridian-banner.jpg)
+
 # MERIDIAN (`MRD`) — Autonomous Global Monetary Network
 
 [![Live CI & 5-Node Validator](https://github.com/flyguy21598-gif/meridian-mrd/actions/workflows/ci.yml/badge.svg)](https://github.com/flyguy21598-gif/meridian-mrd/actions/workflows/ci.yml)

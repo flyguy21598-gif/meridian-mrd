@@ -8,6 +8,7 @@
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 ![Mainnet Blocked](https://img.shields.io/badge/PUBLIC__MAINNET__LAUNCH__BLOCKED-true-orange)
 
+**Official Website (GitHub Pages):** https://flyguy21598-gif.github.io/meridian-mrd/  
 **Live Public Testnet Explorer (Read-Only):** https://meridian-testnet-264985319824.us-east1.run.app
 
 Meridian (`MRD`) is an independently engineered, zero-premine global digital currency and UTXO blockchain written in Rust, accompanied by independent **Python** and **Go** consensus verifiers, an automated adversarial/fault-injection laboratory, and a SHA-256 attested proof bundle.

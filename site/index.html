@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meridian (MRD) — Autonomous Rust UTXO Monetary Network</title>
+  <meta name="description" content="Meridian (MRD) is an open-source, zero-premine Rust UTXO blockchain with mrd-hybrid PoW, hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 signatures, 3-way Rust/Python/Go consensus parity, and a SHA-256 attested audit bundle.">
+  <link rel="canonical" href="https://flyguy21598-gif.github.io/meridian-mrd/">
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Meridian (MRD) — Autonomous Rust UTXO Monetary Network">
+  <meta property="og:description" content="Zero-premine Rust UTXO blockchain with mrd-hybrid PoW, Ed25519 + ML-DSA-65 PQ signatures, 3-way Rust/Python/Go parity, and SHA-256 attested verification.">
+  <meta property="og:url" content="https://flyguy21598-gif.github.io/meridian-mrd/">
+  <meta property="og:image" content="https://flyguy21598-gif.github.io/meridian-mrd/meridian-banner.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Meridian (MRD) — Autonomous Rust UTXO Monetary Network">
+  <meta name="twitter:description" content="Open-source Rust UTXO blockchain with mrd-hybrid PoW, hybrid PQ signatures, and 3-way Rust/Python/Go consensus parity.">
+  <meta name="twitter:image" content="https://flyguy21598-gif.github.io/meridian-mrd/meridian-banner.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" id="brand-home">
+        <span>MERIDIAN</span>
+        <span class="brand-ticker">MRD · v0.9.0-rc.2</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#architecture">Architecture</a>
+        <a href="#testnet">Public Testnet</a>
+        <a href="#verification">Verification</a>
+        <a href="#downloads">Downloads</a>
+        <a href="https://meridian-testnet-264985319824.us-east1.run.app" target="_blank" rel="noopener">Live Explorer</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <p class="hero-eyebrow">Open-Source Monetary Infrastructure · MIT OR Apache-2.0 · Zero Premine</p>
+        <h1>Independently verifiable global monetary software, built in Rust.</h1>
+        <p class="hero-lead">
+          Meridian (<code>MRD</code>) is an original UTXO blockchain pairing a memory-and-compute Proof-of-Work
+          algorithm (<code>mrd-hybrid</code>), fee-modulated bounded-tail issuance, and hybrid
+          <strong>Ed25519 + NIST FIPS 204 ML-DSA-65</strong> post-quantum cryptography—backed by
+          independent <strong>Rust, Python, and Go</strong> consensus verifiers and a SHA-256 attested audit bundle.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" id="cta-download" href="#downloads">Download v0.9.0-rc.2</a>
+          <a class="btn btn-secondary" id="cta-explorer" href="https://meridian-testnet-264985319824.us-east1.run.app" target="_blank" rel="noopener">Open Live Testnet Explorer</a>
+          <a class="btn btn-secondary" id="cta-github" href="https://github.com/flyguy21598-gif/meridian-mrd" target="_blank" rel="noopener">Inspect Source on GitHub</a>
+          <a class="btn btn-secondary" id="cta-colab" href="https://colab.research.google.com/github/flyguy21598-gif/meridian-mrd/blob/main/notebooks/Meridian_Colab_Soak_Test.ipynb" target="_blank" rel="noopener">Run Colab Soak Test</a>
+        </div>
+
+        <div class="scope-notice" role="note">
+          <strong>Engineering Scope Boundary:</strong>
+          <code>PUBLIC_MAINNET_LAUNCH_BLOCKED = true</code> is enforced at compile time, node open, header validation,
+          and transaction submission. There is no premine, no token sale, and no real-value mainnet. Software verification
+          cannot prove 3nm ASIC resistance (<code>EV-08</code>) or legal/macroeconomic readiness (<code>EV-10</code>).
+        </div>
+
+        <figure class="hero-banner">
+          <img src="meridian-banner.jpg" alt="Meridian (MRD) — Autonomous Rust UTXO Monetary Network" width="1280" height="720">
+        </figure>
+
+        <div class="metrics-strip" aria-label="Verified engineering measurements">
+          <div class="metric-cell">
+            <p class="metric-value">3 Languages</p>
+            <p class="metric-label">Rust, Python &amp; Go consensus parity (0 mismatches)</p>
+          </div>
+          <div class="metric-cell">
+            <p class="metric-value">592 &micro;s</p>
+            <p class="metric-label">p50 PoW verify at real 1 GiB DAG / 128 KiB scratchpad</p>
+          </div>
+          <div class="metric-cell">
+            <p class="metric-value">5,498 B</p>
+            <p class="metric-label">MIP-0001 Hybrid PQ tx size (1.97&times; smaller, 3.04&times; faster verify)</p>
+          </div>
+          <div class="metric-cell">
+            <p class="metric-value">168 Files</p>
+            <p class="metric-label">SHA-256 attested in CI manifest (36/36 Rust tests pass)</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="wrap">
+        <p class="section-kicker">Protocol Architecture</p>
+        <h2>Engineered from first principles, not forked from SHA-256.</h2>
+        <p class="section-intro">
+          Every consensus-critical rule is deterministic, cross-checked against independent reference implementations,
+          and paired with measured stress tests rather than marketing claims.
+        </p>
+
+        <div class="spec-grid">
+          <article class="spec-card">
+            <h3>Original <code>mrd-hybrid</code> Proof-of-Work</h3>
+            <p>
+              Selected after benchmarking three candidate PoW designs. Combines a shared DRAM Epoch DAG, a mutable
+              per-thread L1/L2 scratchpad, 4&times;4 64-bit ARX matrix compute, and domain-separated BLAKE3-256.
+              Bit-identical across 1&ndash;4 threads with 2-epoch LRU caching and background epoch pre-warming.
+            </p>
+            <div class="spec-meta">1 GiB DAG build: 7.75 s &middot; Verify p50: 592.1 &micro;s &middot; 4-thread: 8,044 H/s</div>
+          </article>
+
+          <article class="spec-card">
+            <h3>Hybrid Bounded-Tail Monetary Policy</h3>
+            <p>
+              Zero premine and zero founder allocation. Smooth 6-month disinflation eliminates 50% halving shocks,
+              transitioning to a deterministic on-chain fee-modulated tail bounded strictly between
+              <code>0.50</code> and <code>2.00 MRD/block</code> to sustain long-term security budgets.
+            </p>
+            <div class="spec-meta">2,000 correlated 100-yr AR(1) stress runs &middot; 0 bound violations</div>
+          </article>
+
+          <article class="spec-card">
+            <h3>Post-Quantum Agility &amp; Dynasty Vaults</h3>
+            <p>
+              Supports <code>v0</code> strict Ed25519, <code>v1</code> Hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 with
+              <code>MIP-0001</code> binary witness encoding, <code>MIP-0002</code> Layer-0 Extended Binary Golay
+              <code>[24,12,8]</code> fuzzy-extractor enclave unlock, and <code>MIP-0003</code> No-Fallback Dynasty Vaults.
+            </p>
+            <div class="spec-meta">Zero raw biometrics on-chain &middot; Parallel zero-unsafe witness verification</div>
+          </article>
+
+          <article class="spec-card">
+            <h3>Hardened WAN P2P &amp; Crash-Safe Storage</h3>
+            <p>
+              Compact binary P2P framing (~2&times; smaller Hybrid PQ blocks), IPv4 <code>/16</code> outbound subnet
+              diversity, per-peer token buckets, headers-first sync, DNS seed discovery, persistent ban lists, and
+              SQLite WAL storage verified across 50 real <code>SIGKILL</code> crashes and <code>VACUUM INTO</code> snapshots.
+            </p>
+            <div class="spec-meta">32 inbound / 8 outbound caps &middot; 571/571 VACUUM INTO backups valid</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="testnet">
+      <div class="wrap">
+        <p class="section-kicker">Public Testnet Rollout</p>
+        <h2>Join or decentralize the <code>--public-testnet</code> network.</h2>
+        <p class="section-intro">
+          The public testnet enforces a literal pinned genesis hash and isolated P2P wire magic so nodes cannot
+          accidentally mix with local <code>--fast-test</code> databases or peers.
+        </p>
+
+        <table class="params-table" aria-label="Pinned public testnet parameters">
+          <tbody>
+            <tr>
+              <th scope="row">CLI Preset Flag</th>
+              <td><code>--public-testnet</code></td>
+            </tr>
+            <tr>
+              <th scope="row">P2P Wire Magic</th>
+              <td><code>0x50544d52</code> (<code>"PTMR"</code>)</td>
+            </tr>
+            <tr>
+              <th scope="row">Pinned Genesis Hash</th>
+              <td>
+                <div class="hash-cell">
+                  <span class="hash-text" id="genesis-hash-val">2df7d136c341197250e6596e40529d1e145c125c20d5eed761c1dcc4e6b11e8c</span>
+                  <button class="copy-btn" type="button" id="copy-genesis-btn" data-copy="2df7d136c341197250e6596e40529d1e145c125c20d5eed761c1dcc4e6b11e8c">Copy</button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Block Cadence &amp; Maturity</th>
+              <td><code>30 s</code> target &middot; LWMA-60 &middot; <code>10</code>-block coinbase maturity &middot; HRP <code>tmrd1...</code></td>
+            </tr>
+            <tr>
+              <th scope="row">Default P2P Port</th>
+              <td><code>19401/tcp</code> (HTTP API localhost-bound <code>127.0.0.1:18400</code> with <code>--public-read-only</code>)</td>
+            </tr>
+            <tr>
+              <th scope="row">Community Seed Registry</th>
+              <td>
+                <a href="https://github.com/flyguy21598-gif/meridian-mrd/blob/main/deploy/public-testnet-seeds.json" target="_blank" rel="noopener">deploy/public-testnet-seeds.json</a>
+                &middot;
+                <a href="https://github.com/flyguy21598-gif/meridian-mrd/issues/new?template=seed_node_submission.yml" target="_blank" rel="noopener">Volunteer a Seed Node</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="tab-bar" role="tablist" aria-label="Quick start platform selector">
+          <button class="tab-btn active" type="button" role="tab" aria-selected="true" id="tab-docker" data-platform="docker">Docker Seed</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" id="tab-linux" data-platform="linux">Linux</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" id="tab-macos" data-platform="macos">macOS (arm64)</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" id="tab-windows" data-platform="windows">Windows</button>
+        </div>
+
+        <div class="code-block-wrap">
+          <button class="copy-btn" type="button" id="copy-cmd-btn">Copy</button>
+          <pre id="quickstart-code"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="verification">
+      <div class="wrap">
+        <p class="section-kicker">Epistemic Verification &amp; Audit Bundle</p>
+        <h2>Every claim is tiered—and unproven claims stay blocked.</h2>
+        <p class="section-intro">
+          CI runs <code>scripts/verify_audit.py</code> on every commit and fails if any documented metric drifts from
+          its SHA-256 attested artifact or if an <code>EXTERNAL_NON_PROVEN</code> claim is marked verified.
+        </p>
+
+        <div class="filter-row" role="group" aria-label="Filter verification claims by tier">
+          <button class="filter-btn active" type="button" data-tier="all" id="filter-all">All Claims</button>
+          <button class="filter-btn" type="button" data-tier="DETERMINISTIC_PROOF" id="filter-det">Deterministic Proof</button>
+          <button class="filter-btn" type="button" data-tier="ADVERSARIAL_BOUND" id="filter-adv">Adversarial Bound</button>
+          <button class="filter-btn" type="button" data-tier="EXTERNAL_NON_PROVEN" id="filter-ext">External / Not Yet Proven</button>
+        </div>
+
+        <table class="audit-table" aria-label="Claim-to-proof summary">
+          <thead>
+            <tr>
+              <th>Area</th>
+              <th>Status</th>
+              <th>Tier</th>
+              <th>Evidence &amp; Limits</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            <tr data-tier="DETERMINISTIC_PROOF">
+              <td><strong>3-Way Consensus Parity</strong></td>
+              <td><span class="tag tag-ok">SUPPORTED</span></td>
+              <td><span class="tag tag-neutral">DETERMINISTIC_PROOF</span></td>
+              <td>Exact 256-bit <code>block_work</code> &amp; 320-bit LWMA match across Rust, Python oracle, and Go verifier (0 mismatches).</td>
+            </tr>
+            <tr data-tier="DETERMINISTIC_PROOF">
+              <td><strong>Hybrid PQ &amp; MIP-0001/0002/0003</strong></td>
+              <td><span class="tag tag-ok">SUPPORTED</span></td>
+              <td><span class="tag tag-neutral">DETERMINISTIC_PROOF</span></td>
+              <td>Strict Ed25519 + NIST FIPS 204 ML-DSA-65, binary witnesses (5,498 B), Golay [24,12,8] 3-bit correction, Dynasty Vaults.</td>
+            </tr>
+            <tr data-tier="DETERMINISTIC_PROOF">
+              <td><strong>Mainnet Safety Interlock</strong></td>
+              <td><span class="tag tag-ok">SUPPORTED</span></td>
+              <td><span class="tag tag-neutral">DETERMINISTIC_PROOF</span></td>
+              <td><code>PUBLIC_MAINNET_LAUNCH_BLOCKED = true</code> enforced at compile time, DB open, header validation, and CI gate.</td>
+            </tr>
+            <tr data-tier="ADVERSARIAL_BOUND">
+              <td><strong>20-Scenario Attack Lab &amp; Fuzzing</strong></td>
+              <td><span class="tag tag-ok">SUPPORTED</span></td>
+              <td><span class="tag tag-neutral">ADVERSARIAL_BOUND</span></td>
+              <td>250k seeded fuzz checks (0 panics), orphan-flood &amp; header-storm bans, 51% reorg risk quantified (Attack #1).</td>
+            </tr>
+            <tr data-tier="ADVERSARIAL_BOUND">
+              <td><strong>SQLite WAL <code>SIGKILL</code> Recovery</strong></td>
+              <td><span class="tag tag-ok">SUPPORTED</span></td>
+              <td><span class="tag tag-neutral">ADVERSARIAL_BOUND</span></td>
+              <td>50 real <code>SIGKILL</code> crashes on 2-vCPU Colab host: 25/25 WAL recoveries, 571/571 <code>VACUUM INTO</code> snapshots valid.</td>
+            </tr>
+            <tr data-tier="ADVERSARIAL_BOUND">
+              <td><strong>15-Minute Live 3-Node WAN Soak</strong></td>
+              <td><span class="tag tag-ok">SUPPORTED</span></td>
+              <td><span class="tag tag-neutral">ADVERSARIAL_BOUND</span></td>
+              <td>Archived independent Colab run: height 646, max tip skew &le; 1, 15/15 online backups verified.</td>
+            </tr>
+            <tr data-tier="EXTERNAL_NON_PROVEN">
+              <td><strong>3nm ASIC Resistance (<code>EV-08</code>)</strong></td>
+              <td><span class="tag tag-warn">NOT YET TESTABLE</span></td>
+              <td><span class="tag tag-warn">EXTERNAL_NON_PROVEN</span></td>
+              <td>Software benchmarks cannot prove custom silicon economics; requires independent hardware synthesis &amp; review.</td>
+            </tr>
+            <tr data-tier="EXTERNAL_NON_PROVEN">
+              <td><strong>Public Mainnet &amp; Legal Review (<code>EV-10</code>)</strong></td>
+              <td><span class="tag tag-warn">NOT YET TESTABLE</span></td>
+              <td><span class="tag tag-warn">EXTERNAL_NON_PROVEN</span></td>
+              <td>Blocked pending independent external cryptographic audit, economic peer review, and jurisdictional legal assessment.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="downloads">
+      <div class="wrap">
+        <p class="section-kicker">Signed Release Artifacts</p>
+        <h2>Download Meridian <code>v0.9.0-rc.2</code></h2>
+        <p class="section-intro">
+          Built reproducibly with <code>cargo build --release --locked</code> on GitHub Actions. Always verify
+          downloads against <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/SHA256SUMS.txt">SHA256SUMS.txt</a>.
+        </p>
+
+        <div class="download-grid">
+          <div class="download-card">
+            <h3>Linux</h3>
+            <span class="arch">x86_64-unknown-linux-gnu</span>
+            <div class="download-links">
+              <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/meridian-node-x86_64-unknown-linux-gnu">meridian-node</a>
+              <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/meridian-cli-x86_64-unknown-linux-gnu">meridian-cli</a>
+              <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/meridian-audit-x86_64-unknown-linux-gnu">meridian-audit</a>
+            </div>
+          </div>
+
+          <div class="download-card">
+            <h3>macOS (Apple Silicon)</h3>
+            <span class="arch">aarch64-apple-darwin</span>
+            <div class="download-links">
+              <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/meridian-node-aarch64-apple-darwin">meridian-node</a>
+              <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/meridian-cli-aarch64-apple-darwin">meridian-cli</a>
+              <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/meridian-audit-aarch64-apple-darwin">meridian-audit</a>
+            </div>
+          </div>
+
+          <div class="download-card">
+            <h3>Windows</h3>
+            <span class="arch">x86_64-pc-windows-msvc</span>
+            <div class="download-links">
+              <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/meridian-node-x86_64-pc-windows-msvc.exe">meridian-node.exe</a>
+              <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/meridian-cli-x86_64-pc-windows-msvc.exe">meridian-cli.exe</a>
+              <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2/meridian-audit-x86_64-pc-windows-msvc.exe">meridian-audit.exe</a>
+            </div>
+          </div>
+        </div>
+
+        <p style="font-size: 0.92rem; color: var(--ink-muted); margin: 0;">
+          Full release notes &amp; per-target checksums:
+          <a href="https://github.com/flyguy21598-gif/meridian-mrd/releases/tag/v0.9.0-rc.2" target="_blank" rel="noopener">github.com/flyguy21598-gif/meridian-mrd/releases/tag/v0.9.0-rc.2</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div>Meridian (<code>MRD</code>) &middot; Dual-licensed MIT OR Apache-2.0 &middot; Testnet Release Candidate</div>
+      <div class="footer-links">
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd/blob/main/docs/CLAIM_PROOF_MATRIX.md" target="_blank" rel="noopener">Claim Matrix</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd/blob/main/docs/AUDIT_HARDENING_REPORT.md" target="_blank" rel="noopener">Audit Report</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd/blob/main/docs/PUBLIC_TESTNET_GUIDE.md" target="_blank" rel="noopener">Testnet Guide</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd/blob/main/SECURITY.md" target="_blank" rel="noopener">Security Policy</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd/issues/1" target="_blank" rel="noopener">Community Hub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

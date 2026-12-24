@@ -1,4 +1,4 @@
-use meridian_crypto::{
+use meridian_crypto::{DynastyVaultPolicy, 
     compute_merkle_root, hash_domain, hash_domain_parts, Address, Hash256, HybridPqKeypair,
     Keypair, Network,
 };
@@ -42,6 +42,12 @@ pub enum Witness {
         mldsa65_pk_hex: String,
         ed25519_sig_hex: String,
         mldsa65_sig_hex: String,
+    },
+    /// MIP-0003 No-Fallback Dynasty Vault spend witness (Primary or M-of-N HeirThreshold).
+    DynastyVault {
+        policy: DynastyVaultPolicy,
+        primary_sig_hex: Option<String>,
+        heir_sigs: Vec<(u8, String)>,
     },
 }
 
@@ -160,6 +166,26 @@ impl Transaction {
                     buf.push(if binary { 0x12 } else { 0x02 });
                     for s in [ed25519_pk_hex, mldsa65_pk_hex, ed25519_sig_hex, mldsa65_sig_hex] {
                         push_field(&mut buf, s);
+                    }
+                }
+                Witness::DynastyVault {
+                    policy,
+                    primary_sig_hex,
+                    heir_sigs,
+                } => {
+                    buf.push(if binary { 0x13 } else { 0x03 });
+                    buf.extend_from_slice(policy.policy_commitment().as_bytes());
+                    match primary_sig_hex {
+                        Some(sig) => {
+                            buf.push(1);
+                            push_field(&mut buf, sig);
+                        }
+                        None => buf.push(0),
+                    }
+                    buf.extend_from_slice(&(heir_sigs.len() as u32).to_le_bytes());
+                    for (idx, sig) in heir_sigs {
+                        buf.push(*idx);
+                        push_field(&mut buf, sig);
                     }
                 }
             }

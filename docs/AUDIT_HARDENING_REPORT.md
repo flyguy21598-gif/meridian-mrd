@@ -61,9 +61,9 @@ Workload: 1000 commits × (50 UTXO deletes + 51 inserts) with concurrent reader 
 
 ### C. Hybrid PQ (Ed25519 + ML-DSA-65) Mempool & Sync Bottlenecks (`artifacts/pq/pq_stress.json`)
 - **Witness Hex Inflation Bottleneck:** `serialize_witnesses()` encodes ML-DSA-65 pk+sig as ASCII hex (`10735 B` vs `5357 B` raw = **2.00×** overhead). A single Hybrid PQ tx is **10855 B** (**33.4×** larger than Ed25519's `325 B`), capping a 2 MB block at **183 PQ txs** (**3.05 tx/s** at 60s spacing) vs `6141` Ed25519 txs.
-- **P2P Frame Limit Bottleneck:** One full PQ block is `2029744 B` (`12.14 ms` loopback vs `1.10 ms` for Ed25519), fitting under `MAX_FRAME_BYTES` (4 MiB) individually, **but multi-block `NetMessage::Blocks(256)` IBD batches of full PQ blocks will exceed 4 MiB** unless byte-bounded (recommended MIP).
-- **Verification Batching:** Full 183-tx PQ block validation takes `94.33 ms` sequentially (vs `14.10 ms` Ed25519); 4-thread parallel batching reduces tx verification from `90.08 ms` to `44.60 ms` (**2.02×** speedup).
-- **Mempool Eviction & DoS:** Under a 400-tx PQ flood into a 1 MB mempool cap, `insert` + eviction stays fast (`p50=5.0 µs`, `p99=35.1 µs`). Missing-UTXO rejection (`2.94 µs`) precedes ML-DSA-65 verification (`487.17 µs`), giving a **230×** cheap-reject ratio against forged-input spam.
+- **P2P Frame Limit Bottleneck:** One full PQ block is `2029744 B` (`8.64 ms` loopback vs `1.21 ms` for Ed25519), fitting under `MAX_FRAME_BYTES` (4 MiB) individually, **but multi-block `NetMessage::Blocks(256)` IBD batches of full PQ blocks will exceed 4 MiB** unless byte-bounded (recommended MIP).
+- **Verification Batching:** Full 183-tx PQ block validation takes `34.38 ms` sequentially (vs `7.54 ms` Ed25519); 4-thread parallel batching reduces tx verification from `91.81 ms` to `29.31 ms` (**3.13×** speedup).
+- **Mempool Eviction & DoS:** Under a 400-tx PQ flood into a 1 MB mempool cap, `insert` + eviction stays fast (`p50=5.1 µs`, `p99=33.7 µs`). Missing-UTXO rejection (`2.57 µs`) precedes ML-DSA-65 verification (`502.11 µs`), giving a **230×** cheap-reject ratio against forged-input spam.
 
 ### D. Monetary Tail Sensitivity & Guardrails (`artifacts/monetary/monetary_stress.json`, `artifacts/guardrails/guardrails_report.json`)
 - **2000** correlated 100-year AR(1) (`φ=0.7`) stress runs across 40 `(ρ, fee_mult, base_loss)` cells × 50 seeds using live `consensus_block_subsidy`:

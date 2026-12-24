@@ -1,0 +1,74 @@
+name: Meridian (MRD) Live CI, Differential Oracles & Multi-Node Validator
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  verify-and-live-testnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Meridian
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Install Python oracle dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install cryptography dilithium-py argon2-cffi blake3
+
+      - name: Build release workspace (--locked)
+        run: cargo build --workspace --release --locked
+
+      - name: Run all Rust unit & integration tests
+        run: cargo test --workspace --release --locked
+
+      - name: Run static consensus guardrails & PoW thread-reproducibility
+        run: |
+          ./target/release/meridian-audit guardrails
+          ./target/release/meridian-audit pow-repro --nonces 4096
+
+      - name: Run seeded fuzzing & property harness (5,000 iters/target)
+        run: ./target/release/meridian-audit fuzz --iters 5000
+
+      - name: Run independent Python differential oracles (consensus, crypto, chain replay)
+        run: |
+          ./target/release/meridian-audit vectors --out /tmp/ci_rust_vectors.json
+          python3 scripts/oracle/diff_vectors.py /tmp/ci_rust_vectors.json /tmp/ci_diff.json
+          ./target/release/meridian-audit crypto-vectors --out /tmp/ci_crypto.json
+          python3 scripts/oracle/diff_crypto_and_chain.py crypto /tmp/ci_crypto.json ./target/release/meridian-audit /tmp/ci_crypto_diff.json
+          ./target/release/meridian-audit replay-verify --out /tmp/ci_replay_verify.json
+          python3 scripts/oracle/diff_crypto_and_chain.py replay artifacts/replay /tmp/ci_chain_diff.json
+
+      - name: Run live 5-node independent validator (EV-01..EV-11, 20/20 acceptance criteria)
+        run: |
+          ./target/release/meridian-validator --node-bin ./target/release/meridian-node --out-dir /tmp/ci_validator_out
+          python3 -c "import json; acc=json.load(open('/tmp/ci_validator_out/acceptance_ledger.json')); assert all(a['status']=='PASS' for a in acc), acc; print('20/20 ACCEPTANCE PASS')"
+
+      - name: Run live 3-node private testnet smoke test (mining, sync, backup, CSRF guard)
+        run: |
+          bash scripts/testnet_up.sh
+          sleep 6
+          curl -sf http://127.0.0.1:18401/api/v1/info | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['mainnet_launch_blocked'] is True; assert d['tip']['height'] > 0; print('Node 1 height:', d['tip']['height'])"
+          curl -sf -X POST http://127.0.0.1:18401/api/v1/admin/backup | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['bytes'] > 0; print('Backup bytes:', d['bytes'])"
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Origin: https://evil.example" http://127.0.0.1:18401/api/v1/mine/once)
+          test "$STATUS" = "403"
+          bash scripts/testnet_down.sh
+
+      - name: Enforce attested audit manifest & claim-to-proof gates
+        run: python3 scripts/verify_audit.py

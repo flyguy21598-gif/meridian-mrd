@@ -1,7 +1,7 @@
 use crate::types::{Block, BlockHeader, OutPoint, Transaction, UtxoEntry, Witness};
 use meridian_crypto::{
     verify_ed25519_strict, verify_hybrid_pq, Address, AddressVersion, Hash256, HybridPqSignature,
-    Network,
+    Network, VaultSpendAuth,
 };
 use meridian_monetary::{consensus_block_subsidy, MIN_FEE_RATE_ARCS_PER_BYTE};
 use meridian_pow::{
@@ -275,7 +275,7 @@ pub fn validate_tx_stateful(
                 utxo.height, params.coinbase_maturity
             )));
         }
-        verify_input_witness(tx, idx, &utxo.output.recipient, &tx.witnesses[idx])?;
+        verify_input_witness(tx, idx, spend_height, &utxo.output.recipient, &tx.witnesses[idx])?;
         total_in = total_in
             .checked_add(utxo.output.amount)
             .ok_or_else(|| ConsensusError::TxError("input sum overflow".into()))?;
@@ -307,6 +307,7 @@ pub fn validate_tx_stateful(
 fn verify_input_witness(
     tx: &Transaction,
     input_idx: usize,
+    spend_height: u64,
     expected_addr: &Address,
     witness: &Witness,
 ) -> Result<(), ConsensusError> {
@@ -372,6 +373,52 @@ fn verify_input_witness(
             };
             verify_hybrid_pq(&ed_pk, &pq_pk, sighash.as_bytes(), &hsig)
                 .map_err(|e| ConsensusError::TxError(format!("hybrid PQ verify failed: {e}")))?;
+            Ok(())
+        }
+        (
+            AddressVersion::V2DynastyVault,
+            Witness::DynastyVault {
+                policy,
+                primary_sig_hex,
+                heir_sigs,
+            },
+        ) => {
+            let derived = Address::from_dynasty_vault_policy(expected_addr.network, policy);
+            if &derived != expected_addr {
+                return Err(ConsensusError::TxError(
+                    "dynasty vault policy does not match UTXO recipient address".into(),
+                ));
+            }
+            let auth = match primary_sig_hex {
+                Some(sig_hex) => {
+                    if !heir_sigs.is_empty() {
+                        return Err(ConsensusError::TxError(
+                            "dynasty vault witness cannot mix primary and heir signatures".into(),
+                        ));
+                    }
+                    let sig_bytes = hex::decode(sig_hex)
+                        .map_err(|_| ConsensusError::TxError("invalid vault primary sig hex".into()))?;
+                    let sig: [u8; 64] = sig_bytes
+                        .try_into()
+                        .map_err(|_| ConsensusError::TxError("vault primary sig must be 64 bytes".into()))?;
+                    VaultSpendAuth::Primary { signature: sig }
+                }
+                None => {
+                    let mut parsed = Vec::with_capacity(heir_sigs.len());
+                    for (idx, sig_hex) in heir_sigs {
+                        let sig_bytes = hex::decode(sig_hex)
+                            .map_err(|_| ConsensusError::TxError("invalid vault heir sig hex".into()))?;
+                        let sig: [u8; 64] = sig_bytes
+                            .try_into()
+                            .map_err(|_| ConsensusError::TxError("vault heir sig must be 64 bytes".into()))?;
+                        parsed.push((*idx, sig));
+                    }
+                    VaultSpendAuth::HeirThreshold { signers: parsed }
+                }
+            };
+            policy
+                .verify_spend(spend_height, &sighash, &auth)
+                .map_err(|e| ConsensusError::TxError(format!("dynasty vault verify failed: {e}")))?;
             Ok(())
         }
         _ => Err(ConsensusError::TxError(
@@ -567,36 +614,74 @@ pub fn validate_block_body(
         }
     }
 
-    // Validate all non-coinbase transactions, tracking intra-block UTXO creation/spending
+    // Pass 1: Fast structural, UTXO-overlay, double-spend, maturity, and value-conservation checks.
+    // Collects `(tx_idx, input_idx, expected_addr)` tasks for parallel cryptographic verification.
     let mut spent_in_block: HashSet<OutPoint> = HashSet::new();
     let mut created_in_block: HashMap<OutPoint, UtxoEntry> = HashMap::new();
+    let mut sig_tasks: Vec<(usize, usize, Address)> = Vec::new();
     let mut total_fees: u64 = 0;
 
     for (idx, tx) in block.transactions.iter().enumerate().skip(1) {
         if tx.is_coinbase() {
             return Err(ConsensusError::ExtraCoinbase(idx));
         }
-        // Check intra-block double spends first
-        for inp in &tx.inputs {
+        validate_tx_structure(tx, params)?;
+        if tx.version == Transaction::VERSION_V2_BINARY_WITNESS
+            && block.header.height < params.mip0001_activation_height
+        {
+            return Err(ConsensusError::TxError(format!(
+                "MIP-0001 tx version 2 not active until height {} (current {})",
+                params.mip0001_activation_height, block.header.height
+            )));
+        }
+        if tx.lock_time > block.header.height {
+            return Err(ConsensusError::TxError(format!(
+                "transaction lock_time {} not yet reached at height {}",
+                tx.lock_time, block.header.height
+            )));
+        }
+
+        let mut total_in: u64 = 0;
+        for (in_idx, inp) in tx.inputs.iter().enumerate() {
             if spent_in_block.contains(&inp.prevout) {
                 return Err(ConsensusError::TxError(format!(
                     "intra-block double spend of {}:{}",
                     inp.prevout.txid, inp.prevout.vout
                 )));
             }
+            let utxo = if let Some(created) = created_in_block.get(&inp.prevout) {
+                created.clone()
+            } else {
+                utxo_lookup(&inp.prevout).ok_or_else(|| {
+                    ConsensusError::TxError(format!(
+                        "missing or already-spent input {}:{}",
+                        inp.prevout.txid, inp.prevout.vout
+                    ))
+                })?
+            };
+            if utxo.is_coinbase && block.header.height < utxo.height + params.coinbase_maturity {
+                return Err(ConsensusError::TxError(format!(
+                    "immature coinbase output at height {} (requires {} confirmations)",
+                    utxo.height, params.coinbase_maturity
+                )));
+            }
+            total_in = total_in
+                .checked_add(utxo.output.amount)
+                .ok_or_else(|| ConsensusError::TxError("input sum overflow".into()))?;
+            sig_tasks.push((idx, in_idx, utxo.output.recipient));
         }
 
-        let overlay_lookup = |op: &OutPoint| -> Option<UtxoEntry> {
-            if spent_in_block.contains(op) {
-                return None;
-            }
-            if let Some(created) = created_in_block.get(op) {
-                return Some(created.clone());
-            }
-            utxo_lookup(op)
-        };
-
-        let fee = validate_tx_stateful(tx, &overlay_lookup, block.header.height, params, false)?;
+        let total_out: u64 = tx
+            .outputs
+            .iter()
+            .try_fold(0u64, |acc, o| acc.checked_add(o.amount))
+            .ok_or_else(|| ConsensusError::TxError("output sum overflow".into()))?;
+        if total_in < total_out {
+            return Err(ConsensusError::TxError(format!(
+                "insufficient input value: inputs={total_in} < outputs={total_out}"
+            )));
+        }
+        let fee = total_in - total_out;
         total_fees = total_fees
             .checked_add(fee)
             .ok_or_else(|| ConsensusError::TxError("total block fees overflow".into()))?;
@@ -622,7 +707,7 @@ pub fn validate_block_body(
         }
     }
 
-    // Validate coinbase total output <= deterministic subsidy + total fees
+    // Validate coinbase total output <= deterministic subsidy + total fees BEFORE parallel sigs
     let subsidy = consensus_block_subsidy(block.header.height, trailing_avg_fees_arcs);
     let max_allowed = subsidy
         .checked_add(total_fees)
@@ -637,6 +722,52 @@ pub fn validate_block_body(
             actual: actual_cb_out,
             max_allowed,
         });
+    }
+
+    // Pass 2: Cryptographic witness verification (parallelized across up to 4 threads for >= 4 inputs).
+    let spend_height = block.header.height;
+    let txs = &block.transactions;
+    if sig_tasks.len() < 4 {
+        for (tx_idx, in_idx, expected_addr) in &sig_tasks {
+            let tx = &txs[*tx_idx];
+            verify_input_witness(tx, *in_idx, spend_height, expected_addr, &tx.witnesses[*in_idx])?;
+        }
+    } else {
+        let threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(4)
+            .clamp(2, 4);
+        let chunk_sz = (sig_tasks.len() + threads - 1) / threads;
+        let first_err: Option<ConsensusError> = std::thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(threads);
+            for chunk in sig_tasks.chunks(chunk_sz) {
+                handles.push(scope.spawn(move || -> Result<(), ConsensusError> {
+                    for (tx_idx, in_idx, expected_addr) in chunk {
+                        let tx = &txs[*tx_idx];
+                        verify_input_witness(
+                            tx,
+                            *in_idx,
+                            spend_height,
+                            expected_addr,
+                            &tx.witnesses[*in_idx],
+                        )?;
+                    }
+                    Ok(())
+                }));
+            }
+            let mut err = None;
+            for h in handles {
+                if let Err(e) = h.join().unwrap() {
+                    if err.is_none() {
+                        err = Some(e);
+                    }
+                }
+            }
+            err
+        });
+        if let Some(e) = first_err {
+            return Err(e);
+        }
     }
 
     Ok(total_fees)

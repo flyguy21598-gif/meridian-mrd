@@ -1,6 +1,6 @@
 pub mod protocol;
 
-pub use protocol::{read_frame, write_frame, NetMessage, WireError, MAX_FRAME_BYTES, PROTOCOL_VERSION};
+pub use protocol::{compact_decode_json, compact_encode_json, read_frame, write_frame, write_frame_compact, NetMessage, WireError, MAX_FRAME_BYTES, PROTOCOL_VERSION, PROTOCOL_VERSION_COMPACT};
 
 use meridian_core::{Block, Blockchain, Transaction};
 use meridian_crypto::Hash256;
@@ -736,5 +736,40 @@ mod tests {
         assert_eq!(batch.len(), 2, "two 1.8 MB blocks fit under 3.93 MiB; third must paginate");
         let wire_len = serde_json::to_vec(&NetMessage::Blocks(batch)).unwrap().len();
         assert!(wire_len <= MAX_FRAME_BYTES, "wire_len {wire_len} must be <= {MAX_FRAME_BYTES}");
+    }
+
+    #[tokio::test]
+    async fn compact_binary_frame_halves_pq_wire_size_and_roundtrips() {
+        use meridian_core::{Transaction, TxInput, TxOutput, OutPoint};
+        use meridian_crypto::{HybridPqKeypair, Network};
+        let kp = HybridPqKeypair::generate().unwrap();
+        let addr = meridian_crypto::Address::from_hybrid_pq_pubkeys(
+            Network::Testnet,
+            &kp.ed25519.public_key_bytes(),
+            &kp.mldsa_pk,
+        );
+        let mut tx = Transaction {
+            version: Transaction::VERSION_V2_BINARY_WITNESS,
+            chain_id: Network::Testnet.chain_id(),
+            inputs: vec![TxInput { prevout: OutPoint { txid: Hash256::ZERO, vout: 0 }, sequence: 0 }],
+            outputs: vec![TxOutput { amount: 1000, recipient: addr }],
+            lock_time: 0,
+            witnesses: vec![],
+        };
+        tx.sign_hybrid_pq(&[&kp]).unwrap();
+        let msg = NetMessage::NewTx(tx.clone());
+        let json_len = serde_json::to_vec(&msg).unwrap().len();
+        let mut buf: Vec<u8> = Vec::new();
+        let compact_len = write_frame_compact(&mut buf, Network::Testnet.chain_id(), &msg).await.unwrap();
+        assert!(compact_len * 100 < json_len * 55, "compact {compact_len} should be ~2x smaller than json {json_len}");
+        let mut cursor = std::io::Cursor::new(buf);
+        let decoded = read_frame(&mut cursor, Network::Testnet.chain_id()).await.unwrap();
+        match decoded {
+            NetMessage::NewTx(dt) => {
+                assert_eq!(dt.txid(), tx.txid());
+                assert_eq!(dt.wtxid(), tx.wtxid());
+            }
+            _ => panic!("expected NewTx"),
+        }
     }
 }

@@ -1,33 +1,33 @@
 {
   "adversarial_rejection_us": {
     "missing_utxo": {
-      "max": 156.55700000000002,
-      "mean": 2.9431259999999977,
+      "max": 33.644,
+      "mean": 2.566859999999999,
       "n": 500,
-      "p50": 2.258,
-      "p95": 2.3609999999999998,
-      "p99": 11.838000000000001
+      "p50": 2.3939999999999997,
+      "p95": 2.4650000000000003,
+      "p99": 3.962
     },
     "tampered_mldsa65_sig": {
-      "max": 804.762,
-      "mean": 487.17123500000025,
+      "max": 873.073,
+      "mean": 502.113605,
       "n": 200,
-      "p50": 480.961,
-      "p95": 546.551,
-      "p99": 756.796
+      "p50": 485.97499999999997,
+      "p95": 606.35,
+      "p99": 666.716
     }
   },
-  "binary_sha256": "e6ccefd72cb0cc4bc18a406fadd3201d930e503fd9592a6d2f652a66977e77e2",
+  "binary_sha256": "cfe8419619923b1a330154d6167830406e912d8a4eab7e56700fd86f648947c7",
   "block_validation_and_p2p": {
     "ed25519_block_encoded_bytes": 59776,
     "ed25519_block_json_bytes": 95409,
-    "ed25519_block_validate_ms": 14.103014,
-    "ed25519_loopback_p2p_ms": 1.09719,
+    "ed25519_block_validate_ms": 7.541948,
+    "ed25519_loopback_p2p_ms": 1.210715,
     "ed25519_loopback_p2p_wire_bytes": 95434,
     "hybrid_pq_block_encoded_bytes": 1986766,
     "hybrid_pq_block_json_bytes": 2029719,
-    "hybrid_pq_block_validate_ms": 94.328659,
-    "hybrid_pq_loopback_p2p_ms": 12.135016,
+    "hybrid_pq_block_validate_ms": 34.377638000000005,
+    "hybrid_pq_loopback_p2p_ms": 8.641065999999999,
     "hybrid_pq_loopback_p2p_wire_bytes": 2029744,
     "pq_block_exceeds_json_4mib_frame": false,
     "tx_count_compared": 183,
@@ -43,12 +43,12 @@
     "final_bytes": 998660,
     "final_txs": 92,
     "insert_and_evict_us": {
-      "max": 80.613,
-      "mean": 7.6240175000000034,
+      "max": 130.881,
+      "mean": 7.6184100000000035,
       "n": 400,
-      "p50": 5.029,
-      "p95": 16.093,
-      "p99": 35.134
+      "p50": 5.088,
+      "p95": 16.2,
+      "p99": 33.716
     },
     "rejected_low_feerate": 157,
     "submitted": 400
@@ -59,8 +59,8 @@
     "txs_each": 400
   },
   "signing_total_ms_for_400_txs": {
-    "ed25519": 12.233895,
-    "hybrid_pq": 478.881677
+    "ed25519": 11.992213,
+    "hybrid_pq": 521.056609
   },
   "tx_sizes_bytes": {
     "ed25519_encoded": 325,
@@ -82,9 +82,9 @@
     "size_ratio_pq_to_ed": 33.4
   },
   "verification_batching": {
-    "parallel_4_threads_ms": 44.604056,
-    "sequential_ms": 90.079612,
-    "speedup_4t": 2.0195385818724647,
+    "parallel_4_threads_ms": 29.308546,
+    "sequential_ms": 91.810399,
+    "speedup_4t": 3.132547039351594,
     "tx_count": 183
   }
 }

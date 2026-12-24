@@ -1,6 +1,6 @@
 {
   "all_guardrails_passed": true,
-  "binary_sha256": "b1d317ffef9e231df2c0fec92ec0cff7d8a006a904f9c440528c7f8cd29ad945",
+  "binary_sha256": "cfe8419619923b1a330154d6167830406e912d8a4eab7e56700fd86f648947c7",
   "cli_rpc_mutation_hits": [],
   "consensus_crates_scanned": [
     "meridian-crypto",

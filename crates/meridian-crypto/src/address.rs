@@ -60,6 +60,8 @@ pub enum AddressVersion {
     V0Ed25519 = 0,
     /// Version 1: Hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 public key hash (20 bytes).
     V1HybridPq = 1,
+    /// Version 2: MIP-0003 No-Fallback Dynasty Vault policy commitment (20 bytes).
+    V2DynastyVault = 2,
 }
 
 impl AddressVersion {
@@ -67,6 +69,7 @@ impl AddressVersion {
         match v {
             0 => Ok(Self::V0Ed25519),
             1 => Ok(Self::V1HybridPq),
+            2 => Ok(Self::V2DynastyVault),
             other => Err(AddressError::UnsupportedVersion(other)),
         }
     }
@@ -106,6 +109,20 @@ impl Address {
         Self {
             network,
             version: AddressVersion::V1HybridPq,
+            hash160,
+        }
+    }
+
+    pub fn from_dynasty_vault_policy(
+        network: Network,
+        policy: &crate::dynasty_vault::DynastyVaultPolicy,
+    ) -> Self {
+        let digest = policy.policy_commitment();
+        let mut hash160 = [0u8; 20];
+        hash160.copy_from_slice(&digest.0[..20]);
+        Self {
+            network,
+            version: AddressVersion::V2DynastyVault,
             hash160,
         }
     }

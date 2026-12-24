@@ -2,7 +2,8 @@ use clap::{Parser, Subcommand};
 use meridian_core::{Transaction, TxInput, TxOutput, UtxoEntry};
 use meridian_crypto::{
     decode_recovery_token, encode_recovery_token, verify_merkle_proof, Address, EncryptedKeystore,
-    Hash256, KdfParams, MerkleProof, Network,
+    DynastyVaultPolicy, EncryptedDeviceSecretBackup, FuzzyEnclaveVault, Hash256,
+    HybridPqKeypair, KdfParams, MerkleProof, Network, FEATURE_VECTOR_BYTES,
 };
 use meridian_monetary::{format_mrd, ARCS_PER_MRD};
 use std::path::PathBuf;
@@ -69,6 +70,43 @@ enum Cmd {
     },
     /// Query node status and chain tip.
     Info,
+    /// Generate a v1 Hybrid Post-Quantum (Ed25519 + ML-DSA-65) keypair and Bech32m address.
+    PqKeygen {
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Create a MIP-0003 No-Fallback Dynasty Vault policy JSON and v2 Bech32m vault address.
+    VaultCreate {
+        #[arg(long)]
+        primary_pk_hex: String,
+        #[arg(long = "heir-pk-hex", required = true)]
+        heir_pk_hex: Vec<String>,
+        #[arg(long)]
+        threshold: u8,
+        #[arg(long)]
+        liveness_expiry: u64,
+        #[arg(long)]
+        hard_sunset: Option<u64>,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Enroll a MIP-0002 Layer-0 Golay [24,12,8] FuzzyEnclaveVault + passphrase-encrypted DeviceSecret backup.
+    FuzzyEnroll {
+        /// 66-byte (132 hex char) local feature reading.
+        #[arg(long)]
+        reading_hex: String,
+        /// 32-byte (64 hex char) hardware-bound device secret.
+        #[arg(long)]
+        device_secret_hex: String,
+        /// 32-byte (64 hex char) master seed to protect.
+        #[arg(long)]
+        master_seed_hex: String,
+        /// Passphrase to seal the EncryptedDeviceSecretBackup (Scenario B recovery).
+        #[arg(long)]
+        backup_passphrase: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
 }
 
 #[tokio::main]
@@ -252,6 +290,59 @@ async fn main() {
                 .await
                 .expect("json");
             println!("{}", serde_json::to_string_pretty(&resp).unwrap());
+        }
+        Cmd::PqKeygen { out } => {
+            let kp = HybridPqKeypair::generate().expect("generate hybrid pq keypair");
+            let ed_pk = kp.ed25519.public_key_bytes();
+            let addr = Address::from_hybrid_pq_pubkeys(Network::Testnet, &ed_pk, &kp.mldsa_pk);
+            let doc = serde_json::json!({
+                "address": addr.encode(),
+                "ed25519_pk_hex": hex::encode(ed_pk),
+                "ed25519_sk_hex": hex::encode(kp.ed25519.secret_bytes()),
+                "mldsa65_pk_hex": hex::encode(&kp.mldsa_pk),
+                "mldsa65_sk_hex": hex::encode(&kp.mldsa_sk),
+            });
+            if let Some(p) = out.parent() { let _ = std::fs::create_dir_all(p); }
+            std::fs::write(&out, serde_json::to_string_pretty(&doc).unwrap()).expect("write pq key");
+            println!("Hybrid PQ Keypair written: {}", out.display());
+            println!("v1 Hybrid PQ Address: {}", addr.encode());
+        }
+        Cmd::VaultCreate { primary_pk_hex, heir_pk_hex, threshold, liveness_expiry, hard_sunset, out } => {
+            let primary_pubkey: [u8; 32] = hex::decode(&primary_pk_hex).expect("hex").try_into().expect("32-byte pk");
+            let heir_pubkeys: Vec<[u8; 32]> = heir_pk_hex
+                .iter()
+                .map(|h| hex::decode(h).expect("hex").try_into().expect("32-byte heir pk"))
+                .collect();
+            let policy = DynastyVaultPolicy {
+                primary_pubkey,
+                heir_pubkeys,
+                heir_threshold: threshold,
+                liveness_expiry_height: liveness_expiry,
+                hard_sunset_height: hard_sunset,
+            };
+            policy.validate().expect("invalid dynasty vault policy");
+            let addr = Address::from_dynasty_vault_policy(Network::Testnet, &policy);
+            let doc = serde_json::json!({
+                "vault_address": addr.encode(),
+                "policy_commitment": policy.policy_commitment().to_hex(),
+                "policy": policy,
+            });
+            if let Some(p) = out.parent() { let _ = std::fs::create_dir_all(p); }
+            std::fs::write(&out, serde_json::to_string_pretty(&doc).unwrap()).expect("write vault");
+            println!("Dynasty Vault created: {}", out.display());
+            println!("v2 Vault Address: {}", addr.encode());
+            println!("Policy Commitment: {}", policy.policy_commitment().to_hex());
+        }
+        Cmd::FuzzyEnroll { reading_hex, device_secret_hex, master_seed_hex, backup_passphrase, out } => {
+            let reading: [u8; FEATURE_VECTOR_BYTES] = hex::decode(&reading_hex).expect("hex").try_into().expect("66-byte reading");
+            let dev: [u8; 32] = hex::decode(&device_secret_hex).expect("hex").try_into().expect("32-byte device secret");
+            let seed: [u8; 32] = hex::decode(&master_seed_hex).expect("hex").try_into().expect("32-byte master seed");
+            let vault = FuzzyEnclaveVault::enroll(&reading, &dev, &seed, KdfParams::default(), 0).expect("enroll vault");
+            let backup = EncryptedDeviceSecretBackup::seal(&dev, &backup_passphrase, KdfParams::default()).expect("seal backup");
+            let doc = serde_json::json!({ "fuzzy_vault": vault, "device_secret_backup": backup });
+            if let Some(p) = out.parent() { let _ = std::fs::create_dir_all(p); }
+            std::fs::write(&out, serde_json::to_string_pretty(&doc).unwrap()).expect("write fuzzy vault");
+            println!("MIP-0002 FuzzyEnclaveVault + DeviceSecretBackup written: {}", out.display());
         }
     }
 }

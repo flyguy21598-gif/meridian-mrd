@@ -1,6 +1,7 @@
 //! meridian-audit: deterministic vector export, stress, fault, and replay harnesses.
 mod common;
 mod crypto_diff;
+mod fuzz;
 mod guardrails;
 mod monetary_stress;
 mod pow_repro;
@@ -100,6 +101,15 @@ enum Cmd {
         #[arg(long, default_value_t = 4096)]
         nonces: usize,
     },
+    /// Deterministic seeded fuzzing & property-testing harness across parsers, framing, Golay, and DynastyVault.
+    Fuzz {
+        #[arg(long, default_value = "artifacts/fuzz/fuzz_report.json")]
+        out: String,
+        #[arg(long, default_value_t = 5000)]
+        iters: usize,
+        #[arg(long, default_value_t = 20261224)]
+        seed: u64,
+    },
     /// Static source-code guardrail audit across consensus crates.
     Guardrails {
         #[arg(long, default_value = "artifacts/guardrails/guardrails_report.json")]
@@ -139,6 +149,7 @@ fn main() {
         Cmd::PqStress { out } => pq_stress::run(&out),
         Cmd::MonetaryStress { out_json, out_csv, seeds } => monetary_stress::run(&out_json, &out_csv, seeds),
         Cmd::PowRepro { out, nonces } => pow_repro::run(&out, nonces),
+        Cmd::Fuzz { out, iters, seed } => fuzz::run(&out, iters, seed),
         Cmd::Guardrails { out, repo_root } => guardrails::run(&out, &repo_root),
         Cmd::ReplayRecord { dir, seeds } => replay::run_record(&dir, seeds),
         Cmd::ReplayVerify { dir, out } => replay::run_verify(&dir, &out),

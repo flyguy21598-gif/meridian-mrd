@@ -336,4 +336,104 @@ mod tests {
         assert!(err.to_string().contains("MIP-0001"), "{err}");
         assert!(validate_tx_stateful(&tx, &lookup, 100, &params, false).is_ok());
     }
+
+    #[test]
+    fn mip0003_dynasty_vault_full_on_chain_lifecycle() {
+        let params = ChainParams::fast_test();
+        let mut chain = Blockchain::open_in_memory(params.clone()).unwrap();
+        let primary = Keypair::generate();
+        let heir1 = Keypair::generate();
+        let heir2 = Keypair::generate();
+        let heir3 = Keypair::generate();
+        let dest = Keypair::generate().address(Network::Testnet);
+
+        let policy = meridian_crypto::DynastyVaultPolicy {
+            primary_pubkey: primary.public_key_bytes(),
+            heir_pubkeys: vec![
+                heir1.public_key_bytes(),
+                heir2.public_key_bytes(),
+                heir3.public_key_bytes(),
+            ],
+            heir_threshold: 2,
+            liveness_expiry_height: 5,
+            hard_sunset_height: Some(8),
+        };
+        let vault_addr = meridian_crypto::Address::from_dynasty_vault_policy(Network::Testnet, &policy);
+        assert!(vault_addr.encode().starts_with("tmrd1"));
+
+        // Mine 3 blocks paying to the Dynasty Vault address (block 1 coinbase matures at height 3)
+        for i in 0..3 {
+            let tpl = chain.build_block_template(vault_addr.clone(), PowAlgorithm::Hybrid, 0, i).unwrap();
+            let blk = mine_block(&mut chain, tpl);
+            chain.submit_block(blk).unwrap();
+        }
+        let (_, _, utxos) = chain.get_balance(&vault_addr.encode()).unwrap();
+        let u1 = utxos.iter().find(|u| u.height == 1).unwrap().clone();
+        let u2 = utxos.iter().find(|u| u.height == 2).unwrap().clone();
+        let fee = ARCS_PER_MRD;
+
+        // At height 4 (< liveness_expiry=5): Heirs MUST be rejected on-chain
+        let mut heir_early = Transaction {
+            version: Transaction::VERSION_V2_BINARY_WITNESS,
+            chain_id: Network::Testnet.chain_id(),
+            inputs: vec![TxInput { prevout: u1.outpoint.clone(), sequence: 0 }],
+            outputs: vec![TxOutput { amount: u1.output.amount - fee, recipient: dest.clone() }],
+            lock_time: 0,
+            witnesses: vec![],
+        };
+        let sh_early = heir_early.sighash(0);
+        heir_early.witnesses.push(Witness::DynastyVault {
+            policy: policy.clone(),
+            primary_sig_hex: None,
+            heir_sigs: vec![
+                (0, hex::encode(heir1.sign(sh_early.as_bytes()))),
+                (1, hex::encode(heir2.sign(sh_early.as_bytes()))),
+            ],
+        });
+        assert!(chain.submit_transaction(heir_early).is_err(), "heirs must be blocked before liveness expiry");
+
+        // At height 4: Primary key succeeds and confirms in block 4
+        let mut primary_tx = Transaction {
+            version: Transaction::VERSION_V2_BINARY_WITNESS,
+            chain_id: Network::Testnet.chain_id(),
+            inputs: vec![TxInput { prevout: u1.outpoint.clone(), sequence: 0 }],
+            outputs: vec![TxOutput { amount: u1.output.amount - fee, recipient: dest.clone() }],
+            lock_time: 0,
+            witnesses: vec![],
+        };
+        let sh_p = primary_tx.sighash(0);
+        primary_tx.witnesses.push(Witness::DynastyVault {
+            policy: policy.clone(),
+            primary_sig_hex: Some(hex::encode(primary.sign(sh_p.as_bytes()))),
+            heir_sigs: vec![],
+        });
+        chain.submit_transaction(primary_tx).unwrap();
+        let tpl4 = chain.build_block_template(dest.clone(), PowAlgorithm::Hybrid, 0, 4).unwrap();
+        let blk4 = mine_block(&mut chain, tpl4);
+        chain.submit_block(blk4).unwrap(); // now at height 4; next tx targets height 5 == liveness_expiry!
+
+        // At height 5 (== liveness_expiry): 2-of-3 Heirs succeed and confirm in block 5!
+        let mut heir_ok = Transaction {
+            version: Transaction::VERSION_V2_BINARY_WITNESS,
+            chain_id: Network::Testnet.chain_id(),
+            inputs: vec![TxInput { prevout: u2.outpoint.clone(), sequence: 0 }],
+            outputs: vec![TxOutput { amount: u2.output.amount - fee, recipient: dest.clone() }],
+            lock_time: 0,
+            witnesses: vec![],
+        };
+        let sh_h = heir_ok.sighash(0);
+        heir_ok.witnesses.push(Witness::DynastyVault {
+            policy: policy.clone(),
+            primary_sig_hex: None,
+            heir_sigs: vec![
+                (0, hex::encode(heir1.sign(sh_h.as_bytes()))),
+                (2, hex::encode(heir3.sign(sh_h.as_bytes()))),
+            ],
+        });
+        chain.submit_transaction(heir_ok).unwrap();
+        let tpl5 = chain.build_block_template(dest.clone(), PowAlgorithm::Hybrid, 0, 5).unwrap();
+        let blk5 = mine_block(&mut chain, tpl5);
+        chain.submit_block(blk5).unwrap();
+        assert_eq!(chain.tip_meta().unwrap().height, 5);
+    }
 }

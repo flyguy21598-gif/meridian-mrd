@@ -244,25 +244,60 @@ def check_replay_archives(replay_dir, out_path):
             chain.append(by_hash[cur])
             cur = by_hash[cur]["header"]["prev_hash"]
         chain.reverse()
-        # Replay UTXOs and check conservation against subsidy
+        # Replay UTXOs and strictly enforce per-block conservation, input existence, maturity, and output sanity
         utxos = {}
         total_subsidy_bound = 0
+        strict_rules_ok = True
         for b in chain:
             h = b["header"]["height"]
-            total_subsidy_bound += O.subsidy(h, 0)
-            for ti, tx in enumerate(b["transactions"]):
+            subsidy = O.subsidy(h, 0)
+            total_subsidy_bound += subsidy
+            txs = b["transactions"]
+            if not txs:
+                strict_rules_ok = False
+                break
+            cb = txs[0]
+            cb_out = 0
+            for vo, o in enumerate(cb["outputs"]):
+                if o["amount"] <= 0 or not o["recipient"].startswith("tmrd1"):
+                    strict_rules_ok = False
+                cb_out += o["amount"]
+            block_fees = 0
+            for ti, tx in enumerate(txs):
                 tid = txid(tx)
-                for inp in tx["inputs"]:
-                    utxos.pop((inp["prevout"]["txid"], inp["prevout"]["vout"]), None)
+                if ti > 0:
+                    in_sum = 0
+                    for inp in tx["inputs"]:
+                        key = (inp["prevout"]["txid"], inp["prevout"]["vout"])
+                        if key not in utxos:
+                            strict_rules_ok = False
+                            continue
+                        prev = utxos.pop(key)
+                        # fast_test coinbase_maturity = 2
+                        if prev[5] and h < prev[4] + 2:
+                            strict_rules_ok = False
+                        in_sum += prev[2]
+                    out_sum = 0
+                    for o in tx["outputs"]:
+                        if o["amount"] <= 0 or not o["recipient"].startswith("tmrd1"):
+                            strict_rules_ok = False
+                        out_sum += o["amount"]
+                    if in_sum < out_sum:
+                        strict_rules_ok = False
+                    else:
+                        block_fees += in_sum - out_sum
                 for vo, o in enumerate(tx["outputs"]):
                     utxos[(tid, vo)] = (tid, vo, o["amount"], o["recipient"], h, ti == 0)
+            if cb_out > subsidy + block_fees:
+                strict_rules_ok = False
         canonical = sorted(utxos.values(), key=lambda x: (x[0], x[1]))
         canonical_json = json.dumps([[x[0], x[1], x[2], x[3], x[4], x[5]] for x in canonical], separators=(",", ":")).encode()
         py_utxo_digest = hashlib.sha256(canonical_json).hexdigest()
         py_supply = sum(x[2] for x in canonical)
         rust_node0 = outcome["nodes"][0]
         ok = (
-            best_h == rust_node0["tip_hash"]
+            strict_rules_ok
+            and best_h == rust_node0["tip_hash"]
             and str(work[best_h]) == rust_node0["cum_work"]
             and py_supply == rust_node0["total_supply_arcs"]
             and py_supply <= total_subsidy_bound
@@ -271,6 +306,7 @@ def check_replay_archives(replay_dir, out_path):
         results.append({
             "case": name, "tip_match": best_h == rust_node0["tip_hash"],
             "work_match": str(work[best_h]) == rust_node0["cum_work"],
+            "strict_utxo_and_coinbase_rules": strict_rules_ok,
             "supply_conserved": py_supply == rust_node0["total_supply_arcs"] and py_supply <= total_subsidy_bound,
             "utxo_digest_match": py_utxo_digest == rust_node0["utxo_digest_sha256"],
             "all_ok": ok,

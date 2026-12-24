@@ -861,5 +861,138 @@ mod public_testnet_tests {
         let _ = std::fs::remove_file(tmp.with_extension("sqlite-wal"));
         let _ = std::fs::remove_file(tmp.with_extension("sqlite-shm"));
     }
+
+    #[test]
+    fn coinbase_rejects_zero_value_and_wrong_network_outputs() {
+        use crate::types::{TxOutput, Witness};
+        let params = ChainParams::fast_test();
+        let kp = meridian_crypto::Keypair::generate();
+        let good_addr = kp.address(Network::Testnet);
+        let wrong_net_addr = kp.address(Network::MainnetSpec);
+
+        let make_block = |outputs: Vec<TxOutput>| -> Block {
+            let cb = Transaction {
+                version: Transaction::VERSION_V1_HEX_WITNESS,
+                chain_id: params.network.chain_id(),
+                inputs: Vec::new(),
+                outputs,
+                lock_time: 0,
+                witnesses: vec![Witness::Coinbase {
+                    height: 1,
+                    extra_nonce: 0,
+                    memo: "test".into(),
+                }],
+            };
+            let txs = vec![cb];
+            let (merkle_root, witness_root) = Block::compute_roots(&txs);
+            Block {
+                header: BlockHeader {
+                    version: BlockHeader::BASE_VERSION,
+                    height: 1,
+                    prev_hash: Hash256::ZERO,
+                    merkle_root,
+                    witness_root,
+                    timestamp: params.genesis_timestamp + 2,
+                    bits: params.initial_bits,
+                    nonce: 0,
+                    pow_algo: PowAlgorithm::Hybrid as u8,
+                    aux_proof_hex: String::new(),
+                },
+                transactions: txs,
+            }
+        };
+
+        // 1. Zero-value coinbase output must be rejected
+        let blk_zero = make_block(vec![
+            TxOutput { amount: 1_000, recipient: good_addr.clone() },
+            TxOutput { amount: 0, recipient: good_addr.clone() },
+        ]);
+        let err_zero = validate_block_body(&blk_zero, &|_| None, 0, &params)
+            .expect_err("zero-value coinbase output must fail");
+        assert!(err_zero.to_string().contains("zero-value coinbase output"), "got {err_zero}");
+
+        // 2. Wrong-network coinbase output (mrd1... on testnet) must be rejected
+        let blk_net = make_block(vec![TxOutput {
+            amount: 1_000,
+            recipient: wrong_net_addr,
+        }]);
+        let err_net = validate_block_body(&blk_net, &|_| None, 0, &params)
+            .expect_err("wrong-network coinbase output must fail");
+        assert!(err_net.to_string().contains("different network"), "got {err_net}");
+    }
+
+    #[test]
+    fn parallel_pass2_rejects_bad_signature_with_early_exit() {
+        use crate::types::{TxInput, TxOutput};
+        let params = ChainParams::fast_test();
+        let kp = meridian_crypto::Keypair::generate();
+        let addr = kp.address(Network::Testnet);
+
+        // Build 6 valid UTXOs and 6 spend transactions (triggers >= 4 parallel Pass 2 path).
+        let mut utxos = HashMap::new();
+        let mut txs = vec![Transaction::new_coinbase(
+            params.network,
+            10,
+            1_000,
+            Some(addr.clone()),
+            0,
+            "cb",
+        )];
+        for i in 0..6u32 {
+            let op = OutPoint {
+                txid: meridian_crypto::hash_domain("test/utxo", &i.to_le_bytes()),
+                vout: 0,
+            };
+            utxos.insert(
+                op.clone(),
+                UtxoEntry {
+                    outpoint: op.clone(),
+                    output: TxOutput {
+                        amount: 100_000,
+                        recipient: addr.clone(),
+                    },
+                    height: 1,
+                    is_coinbase: false,
+                },
+            );
+            let mut tx = Transaction {
+                version: Transaction::VERSION_V1_HEX_WITNESS,
+                chain_id: params.network.chain_id(),
+                inputs: vec![TxInput { prevout: op, sequence: 0 }],
+                outputs: vec![TxOutput { amount: 90_000, recipient: addr.clone() }],
+                lock_time: 0,
+                witnesses: Vec::new(),
+            };
+            tx.sign_ed25519(&[&kp]);
+            // Corrupt signature on tx #2 to force Pass 2 parallel rejection + abort flag
+            if i == 2 {
+                if let crate::types::Witness::Ed25519 { signature_hex, .. } = &mut tx.witnesses[0] {
+                    let mut b = hex::decode(signature_hex.as_str()).unwrap();
+                    b[0] ^= 0xff;
+                    *signature_hex = hex::encode(b);
+                }
+            }
+            txs.push(tx);
+        }
+        let (merkle_root, witness_root) = Block::compute_roots(&txs);
+        let blk = Block {
+            header: BlockHeader {
+                version: BlockHeader::BASE_VERSION,
+                height: 10,
+                prev_hash: Hash256::ZERO,
+                merkle_root,
+                witness_root,
+                timestamp: params.genesis_timestamp + 20,
+                bits: params.initial_bits,
+                nonce: 0,
+                pow_algo: PowAlgorithm::Hybrid as u8,
+                aux_proof_hex: String::new(),
+            },
+            transactions: txs,
+        };
+        let err = validate_block_body(&blk, &|op| utxos.get(op).cloned(), 0, &params)
+            .expect_err("corrupted signature in parallel Pass 2 must fail");
+        assert!(err.to_string().contains("signature") || err.to_string().contains("Ed25519"), "got {err}");
+    }
 }
 

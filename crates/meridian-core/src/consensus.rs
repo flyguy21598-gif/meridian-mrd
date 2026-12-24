@@ -637,8 +637,35 @@ pub fn validate_block_body(
     if !cb.is_coinbase() {
         return Err(ConsensusError::MissingCoinbase);
     }
+    if cb.version != Transaction::VERSION_V1_HEX_WITNESS
+        && cb.version != Transaction::VERSION_V2_BINARY_WITNESS
+    {
+        return Err(ConsensusError::TxError(format!(
+            "unsupported coinbase tx version {}",
+            cb.version
+        )));
+    }
     if cb.chain_id != params.network.chain_id() {
         return Err(ConsensusError::TxError("coinbase chain_id mismatch".into()));
+    }
+    let cb_size = cb.encoded_size();
+    if cb_size > params.max_tx_bytes {
+        return Err(ConsensusError::TxError(format!(
+            "coinbase size {cb_size} exceeds max {}",
+            params.max_tx_bytes
+        )));
+    }
+    for out in &cb.outputs {
+        if out.amount == 0 {
+            return Err(ConsensusError::TxError(
+                "zero-value coinbase output forbidden".into(),
+            ));
+        }
+        if out.recipient.network != params.network {
+            return Err(ConsensusError::TxError(
+                "coinbase output address belongs to different network".into(),
+            ));
+        }
     }
     if let Witness::Coinbase { height, .. } = &cb.witnesses[0] {
         if *height != block.header.height {
@@ -773,19 +800,27 @@ pub fn validate_block_body(
             .unwrap_or(4)
             .clamp(2, 4);
         let chunk_sz = (sig_tasks.len() + threads - 1) / threads;
+        let abort = std::sync::atomic::AtomicBool::new(false);
         let first_err: Option<ConsensusError> = std::thread::scope(|scope| {
             let mut handles = Vec::with_capacity(threads);
+            let abort_ref = &abort;
             for chunk in sig_tasks.chunks(chunk_sz) {
                 handles.push(scope.spawn(move || -> Result<(), ConsensusError> {
                     for (tx_idx, in_idx, expected_addr) in chunk {
+                        if abort_ref.load(std::sync::atomic::Ordering::Relaxed) {
+                            break;
+                        }
                         let tx = &txs[*tx_idx];
-                        verify_input_witness(
+                        if let Err(e) = verify_input_witness(
                             tx,
                             *in_idx,
                             spend_height,
                             expected_addr,
                             &tx.witnesses[*in_idx],
-                        )?;
+                        ) {
+                            abort_ref.store(true, std::sync::atomic::Ordering::Relaxed);
+                            return Err(e);
+                        }
                     }
                     Ok(())
                 }));

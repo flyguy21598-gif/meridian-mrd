@@ -603,6 +603,44 @@ async fn main() {
         evidence: "Blocked intentionally pending independent third-party cryptographic audit, economic peer review, and jurisdictional legal assessment.".into(),
     });
 
+    // EV-11: Online VACUUM INTO backup RPC + same-origin CSRF/CORS guard + finality warning RPC
+    let online_bak_resp = client
+        .post(format!("{}/api/v1/admin/backup", node1.http_url))
+        .send()
+        .await
+        .expect("call admin backup");
+    let online_bak_ok = online_bak_resp.status().is_success();
+    let online_bak_json: serde_json::Value = online_bak_resp.json().await.unwrap_or_default();
+    let online_bak_path = online_bak_json["path"].as_str().unwrap_or("");
+    let online_bak_sha = online_bak_json["sha256"].as_str().unwrap_or("");
+    let online_bak_exists = !online_bak_path.is_empty() && std::path::Path::new(online_bak_path).exists();
+    let csrf_resp = client
+        .post(format!("{}/api/v1/mine/once", node1.http_url))
+        .header("Origin", "https://evil.example")
+        .send()
+        .await
+        .expect("cross-origin probe");
+    let csrf_blocked = csrf_resp.status() == reqwest::StatusCode::FORBIDDEN
+        && csrf_resp.headers().get("access-control-allow-origin").is_none();
+    let finality_warn_ok = info1_final["finality_warning"]
+        .as_str()
+        .map(|w| w.contains(">50%") && w.contains("Attack #1"))
+        .unwrap_or(false)
+        && info1_final["reorg_risk_at_6_confirmations"].is_array();
+    evidence.push(EvidenceEntry {
+        claim_id: "EV-11".into(),
+        claim: "Online VACUUM INTO backup RPC, same-origin CSRF/CORS guard, and >50% finality risk RPC warning".into(),
+        classification: if online_bak_ok && online_bak_exists && csrf_blocked && finality_warn_ok {
+            "SUPPORTED".into()
+        } else {
+            "DISPROVED".into()
+        },
+        evidence: format!(
+            "online_backup_ok={online_bak_ok}, exists={online_bak_exists}, sha256_prefix={}, csrf_403_no_cors={csrf_blocked}, finality_warning_present={finality_warn_ok}",
+            &online_bak_sha[..online_bak_sha.len().min(16)]
+        ),
+    });
+
     // Cleanly stop managed nodes
     node1.kill();
     node2_restarted.kill();

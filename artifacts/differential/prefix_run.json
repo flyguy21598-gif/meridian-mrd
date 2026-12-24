@@ -1,0 +1,85 @@
+{
+  "hash_domain_parts_xof": {
+    "checked": 3,
+    "mismatches": 0,
+    "examples": []
+  },
+  "merkle": {
+    "checked": 14,
+    "mismatches": 0,
+    "examples": []
+  },
+  "bits_to_target": {
+    "checked": 49,
+    "mismatches": 0,
+    "examples": []
+  },
+  "target_to_bits_roundtrip": {
+    "checked": 49,
+    "mismatches": 0,
+    "examples": []
+  },
+  "block_work_exact": {
+    "checked": 49,
+    "mismatches": 43,
+    "examples": [
+      {
+        "bits": "0x1d00ffff",
+        "rust": "4294967296",
+        "oracle": "4295032833"
+      },
+      {
+        "bits": "0x1c00ffff",
+        "rust": "1099511627776",
+        "oracle": "1099528405248"
+      },
+      {
+        "bits": "0x1b04864c",
+        "rust": "61572651155456",
+        "oracle": "62209952899966"
+      },
+      {
+        "bits": "0x1900ffff",
+        "rust": "9223372036854775808",
+        "oracle": "18447025552981295105"
+      },
+      {
+        "bits": "0x1a00ffff",
+        "rust": "72057594037927936",
+        "oracle": "72058693566333184"
+      },
+      {
+        "bits": "0x1800ffff",
+        "rust": "9223372036854775808",
+        "oracle": "4722438541563211546880"
+      }
+    ]
+  },
+  "lwma_exact": {
+    "checked": 24,
+    "mismatches": 2,
+    "examples": [
+      {
+        "id": "c4_10",
+        "rust": "0x1a00b00e",
+        "oracle": "0x1a00b035"
+      },
+      {
+        "id": "c4_32",
+        "rust": "0x1a00a63f",
+        "oracle": "0x1a00a6db"
+      }
+    ]
+  },
+  "subsidy": {
+    "checked": 102,
+    "mismatches": 0,
+    "examples": []
+  },
+  "hybrid_pow_digests": {
+    "checked": 7,
+    "mismatches": 0,
+    "examples": []
+  },
+  "_total_mismatches": 45
+}

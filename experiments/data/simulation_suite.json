@@ -9507,11 +9507,11 @@
       "seed": 2037,
       "parameters": "shock=steady_1x,lwma_window=15",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 60.19834710743802,
+      "metric_primary_val": 60.231404958677686,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 54.86958540235769,
+      "metric_secondary_val": 54.820783947071995,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 0.33057851239669606,
+      "metric_tertiary_val": 0.38567493112947676,
       "status": "COMPLETED"
     },
     {
@@ -9520,11 +9520,11 @@
       "seed": 2038,
       "parameters": "shock=steady_1x,lwma_window=30",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 56.00826446280992,
+      "metric_primary_val": 55.94214876033058,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 59.252157036827235,
+      "metric_secondary_val": 58.64775048290551,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 6.652892561983468,
+      "metric_tertiary_val": 6.76308539944903,
       "status": "COMPLETED"
     },
     {
@@ -9533,11 +9533,11 @@
       "seed": 2039,
       "parameters": "shock=steady_1x,lwma_window=60",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 59.52066115702479,
+      "metric_primary_val": 59.59504132231405,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 61.86256417126487,
+      "metric_secondary_val": 61.708536252984445,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 0.7988980716253499,
+      "metric_tertiary_val": 0.6749311294765785,
       "status": "COMPLETED"
     },
     {
@@ -9546,11 +9546,11 @@
       "seed": 2040,
       "parameters": "shock=steady_1x,lwma_window=120",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 55.21487603305785,
+      "metric_primary_val": 55.22314049586777,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 50.622930585039136,
+      "metric_secondary_val": 50.45618139908087,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 7.975206611570253,
+      "metric_tertiary_val": 7.961432506887054,
       "status": "COMPLETED"
     },
     {
@@ -9559,11 +9559,11 @@
       "seed": 2041,
       "parameters": "shock=surge_2x,lwma_window=15",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 58.14049586776859,
+      "metric_primary_val": 58.099173553719005,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 57.34761421325618,
+      "metric_secondary_val": 57.32831428841857,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 3.0991735537190124,
+      "metric_tertiary_val": 3.1680440771349914,
       "status": "COMPLETED"
     },
     {
@@ -9572,11 +9572,11 @@
       "seed": 2042,
       "parameters": "shock=surge_2x,lwma_window=30",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 63.54545454545455,
+      "metric_primary_val": 63.46280991735537,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 58.21447946889769,
+      "metric_secondary_val": 58.204688874526234,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 5.909090909090911,
+      "metric_tertiary_val": 5.771349862258954,
       "status": "COMPLETED"
     },
     {
@@ -9585,11 +9585,11 @@
       "seed": 2043,
       "parameters": "shock=surge_2x,lwma_window=60",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 58.256198347107436,
+      "metric_primary_val": 58.17355371900826,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 57.27669956291268,
+      "metric_secondary_val": 57.407011073813386,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 2.906336088154274,
+      "metric_tertiary_val": 3.0440771349862317,
       "status": "COMPLETED"
     },
     {
@@ -9598,11 +9598,11 @@
       "seed": 2044,
       "parameters": "shock=surge_2x,lwma_window=120",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 49.32231404958678,
+      "metric_primary_val": 49.04132231404959,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 43.79237544038105,
+      "metric_secondary_val": 43.616547904941385,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 17.7961432506887,
+      "metric_tertiary_val": 18.264462809917354,
       "status": "COMPLETED"
     },
     {
@@ -9611,11 +9611,11 @@
       "seed": 2045,
       "parameters": "shock=surge_5x,lwma_window=15",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 58.32231404958678,
+      "metric_primary_val": 58.31404958677686,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 49.15655793516876,
+      "metric_secondary_val": 49.10808336919581,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 2.7961432506887007,
+      "metric_tertiary_val": 2.809917355371899,
       "status": "COMPLETED"
     },
     {
@@ -9624,11 +9624,11 @@
       "seed": 2046,
       "parameters": "shock=surge_5x,lwma_window=30",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 53.900826446280995,
+      "metric_primary_val": 53.82644628099174,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 57.64287387360119,
+      "metric_secondary_val": 57.56816695057058,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 10.165289256198342,
+      "metric_tertiary_val": 10.289256198347102,
       "status": "COMPLETED"
     },
     {
@@ -9637,11 +9637,11 @@
       "seed": 2047,
       "parameters": "shock=surge_5x,lwma_window=60",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 44.446280991735534,
+      "metric_primary_val": 44.02479338842975,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 46.86219474252495,
+      "metric_secondary_val": 46.49597206582245,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 25.92286501377411,
+      "metric_tertiary_val": 26.625344352617088,
       "status": "COMPLETED"
     },
     {
@@ -9650,11 +9650,11 @@
       "seed": 2048,
       "parameters": "shock=surge_5x,lwma_window=120",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 37.14876033057851,
+      "metric_primary_val": 36.81818181818182,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 37.18585467243449,
+      "metric_secondary_val": 36.87279899580616,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 38.08539944903581,
+      "metric_tertiary_val": 38.63636363636363,
       "status": "COMPLETED"
     },
     {
@@ -9663,11 +9663,11 @@
       "seed": 2049,
       "parameters": "shock=drop_0.5x,lwma_window=15",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 59.04132231404959,
+      "metric_primary_val": 59.17355371900826,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 53.22296724985921,
+      "metric_secondary_val": 53.635081292213215,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 1.597796143250688,
+      "metric_tertiary_val": 1.377410468319565,
       "status": "COMPLETED"
     },
     {
@@ -9676,11 +9676,11 @@
       "seed": 2050,
       "parameters": "shock=drop_0.5x,lwma_window=30",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 60.107438016528924,
+      "metric_primary_val": 59.90909090909091,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 60.37168643651017,
+      "metric_secondary_val": 59.57466320398102,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 0.17906336088154026,
+      "metric_tertiary_val": 0.15151515151515582,
       "status": "COMPLETED"
     },
     {
@@ -9689,11 +9689,11 @@
       "seed": 2051,
       "parameters": "shock=drop_0.5x,lwma_window=60",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 65.97520661157024,
+      "metric_primary_val": 66.49586776859505,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 66.04662300285517,
+      "metric_secondary_val": 66.59314286876344,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 9.958677685950406,
+      "metric_tertiary_val": 10.826446280991746,
       "status": "COMPLETED"
     },
     {
@@ -9702,11 +9702,11 @@
       "seed": 2052,
       "parameters": "shock=drop_0.5x,lwma_window=120",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 68.23140495867769,
+      "metric_primary_val": 68.87603305785125,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 63.274263347417346,
+      "metric_secondary_val": 63.82278800366598,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 13.71900826446281,
+      "metric_tertiary_val": 14.793388429752074,
       "status": "COMPLETED"
     },
     {
@@ -9715,11 +9715,11 @@
       "seed": 2053,
       "parameters": "shock=drop_0.2x,lwma_window=15",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 61.32231404958678,
+      "metric_primary_val": 61.30578512396694,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 61.545684822455335,
+      "metric_secondary_val": 58.190033933457784,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 2.2038567493112993,
+      "metric_tertiary_val": 2.176308539944903,
       "status": "COMPLETED"
     },
     {
@@ -9728,11 +9728,11 @@
       "seed": 2054,
       "parameters": "shock=drop_0.2x,lwma_window=30",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 63.09090909090909,
+      "metric_primary_val": 64.09917355371901,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 60.56319696355437,
+      "metric_secondary_val": 59.62754992502031,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 5.151515151515156,
+      "metric_tertiary_val": 6.8319559228650215,
       "status": "COMPLETED"
     },
     {
@@ -9741,11 +9741,11 @@
       "seed": 2055,
       "parameters": "shock=drop_0.2x,lwma_window=60",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 71.98347107438016,
+      "metric_primary_val": 75.57851239669421,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 66.45274011614102,
+      "metric_secondary_val": 70.98431348842786,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 19.972451790633603,
+      "metric_tertiary_val": 25.96418732782368,
       "status": "COMPLETED"
     },
     {
@@ -9754,11 +9754,11 @@
       "seed": 2056,
       "parameters": "shock=drop_0.2x,lwma_window=120",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 89.3305785123967,
+      "metric_primary_val": 92.6198347107438,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 95.93794382284091,
+      "metric_secondary_val": 97.43438192002844,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 48.884297520661164,
+      "metric_tertiary_val": 54.366391184573004,
       "status": "COMPLETED"
     },
     {
@@ -9767,11 +9767,11 @@
       "seed": 2057,
       "parameters": "shock=oscillating,lwma_window=15",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 68.7603305785124,
+      "metric_primary_val": 68.82644628099173,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 88.3834643666135,
+      "metric_secondary_val": 87.74659963141141,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 14.600550964187326,
+      "metric_tertiary_val": 14.710743801652887,
       "status": "COMPLETED"
     },
     {
@@ -9780,11 +9780,11 @@
       "seed": 2058,
       "parameters": "shock=oscillating,lwma_window=30",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 68.05785123966942,
+      "metric_primary_val": 68.17355371900827,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 94.18438900673993,
+      "metric_secondary_val": 93.92081047050858,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 13.429752066115697,
+      "metric_tertiary_val": 13.622589531680445,
       "status": "COMPLETED"
     },
     {
@@ -9793,11 +9793,11 @@
       "seed": 2059,
       "parameters": "shock=oscillating,lwma_window=60",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 67.99173553719008,
+      "metric_primary_val": 68.37190082644628,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 96.04178634889648,
+      "metric_secondary_val": 97.23874786559882,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 13.319559228650135,
+      "metric_tertiary_val": 13.95316804407713,
       "status": "COMPLETED"
     },
     {
@@ -9806,11 +9806,11 @@
       "seed": 2060,
       "parameters": "shock=oscillating,lwma_window=120",
       "metric_primary_name": "mean_block_time_s",
-      "metric_primary_val": 74.83471074380165,
+      "metric_primary_val": 75.0909090909091,
       "metric_secondary_name": "stddev_block_time_s",
-      "metric_secondary_val": 86.58167186305823,
+      "metric_secondary_val": 86.20348787789305,
       "metric_tertiary_name": "target_error_pct",
-      "metric_tertiary_val": 24.724517906336086,
+      "metric_tertiary_val": 25.15151515151516,
       "status": "COMPLETED"
     },
     {

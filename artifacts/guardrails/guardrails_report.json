@@ -1,0 +1,23 @@
+{
+  "all_guardrails_passed": true,
+  "binary_sha256": "0cf965f27c43efa3c83f53fb77c1141aba7829082375317bfb74c6cf68b79411",
+  "cli_rpc_mutation_hits": [],
+  "consensus_crates_scanned": [
+    "meridian-crypto",
+    "meridian-pow",
+    "meridian-monetary",
+    "meridian-core"
+  ],
+  "env_var_hits": [],
+  "files_scanned": 22,
+  "mainnet_lock_literal_present": true,
+  "mainnet_lock_runtime_true": true,
+  "static_mut_hits": [],
+  "tail_constants_single_def_and_pinned": true,
+  "tail_values_arcs": {
+    "max": 200000000,
+    "min": 50000000,
+    "target_fee": 150000000
+  },
+  "unsafe_hits": []
+}

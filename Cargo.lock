@@ -969,6 +969,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "meridian-audit"
+version = "0.9.0-rc.1"
+dependencies = [
+ "clap",
+ "hex",
+ "meridian-core",
+ "meridian-crypto",
+ "meridian-monetary",
+ "meridian-net",
+ "meridian-pow",
+ "rand 0.8.8",
+ "rand_chacha",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+]
+
+[[package]]
 name = "meridian-cli"
 version = "0.9.0-rc.1"
 dependencies = [
@@ -1067,8 +1087,8 @@ dependencies = [
  "meridian-pow",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
- "tower-http",
  "tracing",
  "tracing-subscriber",
 ]

@@ -6,12 +6,69 @@ use meridian_core::{Block, Blockchain, Transaction};
 use meridian_crypto::Hash256;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, RwLock};
 use tracing::{debug, info, warn};
 
 pub const BAN_THRESHOLD: u32 = 100;
+/// Per-connection message token bucket: burst capacity and sustained refill rate.
+pub const BUCKET_CAPACITY: f64 = 200.0;
+pub const BUCKET_REFILL_PER_SEC: f64 = 50.0;
+pub const BUCKET_EXCEEDED_PENALTY: u32 = 10;
+pub const ORPHAN_REJECTED_PENALTY: u32 = 20;
+pub const ORPHAN_IN_SYNC_PENALTY: u32 = 5;
+/// Minimum spacing between orphan-triggered catch-up requests per connection.
+pub const ORPHAN_SYNC_MIN_INTERVAL_MS: u128 = 1000;
+
+/// Socket-level peer identity used for scoring and bans. It cannot be chosen by the peer:
+/// non-loopback peers are identified by IP (ephemeral ports are free for an attacker to change);
+/// loopback peers by full `ip:port` so local multi-node testnets stay distinguishable.
+/// The self-declared handshake `listen_addr` is NEVER used for scoring (anti-framing).
+pub fn peer_identity(sock: &std::net::SocketAddr) -> String {
+    if sock.ip().is_loopback() {
+        sock.to_string()
+    } else {
+        sock.ip().to_string()
+    }
+}
+
+fn identity_of_addr_str(addr: &str) -> String {
+    match addr.parse::<std::net::SocketAddr>() {
+        Ok(sa) => peer_identity(&sa),
+        Err(_) => addr.to_string(),
+    }
+}
+
+/// Classic token bucket (monotonic clock).
+pub struct TokenBucket {
+    tokens: f64,
+    last: Instant,
+    capacity: f64,
+    refill: f64,
+}
+
+impl TokenBucket {
+    pub fn new(capacity: f64, refill_per_sec: f64) -> Self {
+        Self { tokens: capacity, last: Instant::now(), capacity, refill: refill_per_sec }
+    }
+    pub fn take(&mut self) -> bool {
+        self.take_at(Instant::now())
+    }
+    pub fn take_at(&mut self, now: Instant) -> bool {
+        let dt = now.saturating_duration_since(self.last).as_secs_f64();
+        self.last = now;
+        self.tokens = (self.tokens + dt * self.refill).min(self.capacity);
+        if self.tokens >= 1.0 {
+            self.tokens -= 1.0;
+            true
+        } else {
+            false
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PeerSnapshot {
@@ -33,9 +90,18 @@ pub struct NetworkStats {
     pub blocks_received: u64,
     pub txs_received: u64,
     pub invalid_messages_rejected: u64,
+    #[serde(default)]
+    pub bans_total: u64,
+    #[serde(default)]
+    pub throttle_events: u64,
+    #[serde(default)]
+    pub orphan_syncs_suppressed: u64,
 }
 
 struct ActivePeer {
+    /// Socket identity (scoring key).
+    key: String,
+    /// Self-declared listen address (metadata only; never used for scoring or bans).
     addr: String,
     node_id: String,
     tip_height: u64,
@@ -55,6 +121,9 @@ pub struct P2pState {
     blocks_received: RwLock<u64>,
     txs_received: RwLock<u64>,
     invalid_rejected: RwLock<u64>,
+    bans_total: AtomicU64,
+    throttle_events: AtomicU64,
+    orphan_syncs_suppressed: AtomicU64,
 }
 
 impl P2pState {
@@ -77,6 +146,9 @@ impl P2pState {
             blocks_received: RwLock::new(0),
             txs_received: RwLock::new(0),
             invalid_rejected: RwLock::new(0),
+            bans_total: AtomicU64::new(0),
+            throttle_events: AtomicU64::new(0),
+            orphan_syncs_suppressed: AtomicU64::new(0),
         })
     }
 
@@ -88,7 +160,7 @@ impl P2pState {
             loop {
                 match listener.accept().await {
                     Ok((stream, peer_sock)) => {
-                        let peer_key = peer_sock.to_string();
+                        let peer_key = peer_identity(&peer_sock);
                         let state = self.clone();
                         tokio::spawn(async move {
                             state.handle_connection(stream, peer_key, false).await;
@@ -109,22 +181,26 @@ impl P2pState {
         if addr == self.listen_addr {
             return Ok(());
         }
-        if self.banned.read().await.contains(&addr) {
+        if self.banned.read().await.contains(&identity_of_addr_str(&addr)) {
             return Err(format!("peer {addr} is banned"));
         }
         if *self.isolated.read().await {
             return Err("node is currently network-isolated".into());
         }
-        if self.peers.read().await.contains_key(&addr) {
+        if self.peers.read().await.values().any(|p| p.addr == addr) {
             return Ok(());
         }
         let stream = TcpStream::connect(&addr)
             .await
             .map_err(|e| format!("failed to dial {addr}: {e}"))?;
         self.known_addrs.write().await.insert(addr.clone());
+        let key = stream
+            .peer_addr()
+            .map(|sa| peer_identity(&sa))
+            .unwrap_or_else(|_| identity_of_addr_str(&addr));
         let state = self.clone();
         tokio::spawn(async move {
-            state.handle_connection(stream, addr, true).await;
+            state.handle_connection(stream, key, true).await;
         });
         Ok(())
     }
@@ -151,7 +227,7 @@ impl P2pState {
                 addr: p.addr.clone(),
                 node_id: p.node_id.clone(),
                 tip_height: p.tip_height,
-                misbehavior_score: *scores_map.get(&p.addr).unwrap_or(&0),
+                misbehavior_score: *scores_map.get(&p.key).unwrap_or(&0),
                 connected: true,
             })
             .collect::<Vec<_>>();
@@ -165,6 +241,9 @@ impl P2pState {
             blocks_received: *self.blocks_received.read().await,
             txs_received: *self.txs_received.read().await,
             invalid_messages_rejected: *self.invalid_rejected.read().await,
+            bans_total: self.bans_total.load(Ordering::Relaxed),
+            throttle_events: self.throttle_events.load(Ordering::Relaxed),
+            orphan_syncs_suppressed: self.orphan_syncs_suppressed.load(Ordering::Relaxed),
         }
     }
 
@@ -207,14 +286,19 @@ impl P2pState {
 
     async fn penalize_peer(&self, peer_key: &str, points: u32, reason: &str) -> bool {
         *self.invalid_rejected.write().await += 1;
-        let mut scores = self.scores.write().await;
-        let entry = scores.entry(peer_key.to_string()).or_insert(0);
-        *entry = entry.saturating_add(points);
+        let new_score = {
+            let mut scores = self.scores.write().await;
+            let entry = scores.entry(peer_key.to_string()).or_insert(0);
+            *entry = entry.saturating_add(points);
+            *entry
+        };
         warn!(
-            "Penalized peer {peer_key} (+{points} -> {entry}/{BAN_THRESHOLD}): {reason}"
+            "Penalized peer {peer_key} (+{points} -> {new_score}/{BAN_THRESHOLD}): {reason}"
         );
-        if *entry >= BAN_THRESHOLD {
-            self.banned.write().await.insert(peer_key.to_string());
+        if new_score >= BAN_THRESHOLD {
+            if self.banned.write().await.insert(peer_key.to_string()) {
+                self.bans_total.fetch_add(1, Ordering::Relaxed);
+            }
             self.peers.write().await.remove(peer_key);
             return true;
         }
@@ -278,14 +362,27 @@ impl P2pState {
             }
         });
 
-        let mut registered_key = peer_key.clone();
+        let registered_key = peer_key.clone();
+        let mut bucket = TokenBucket::new(BUCKET_CAPACITY, BUCKET_REFILL_PER_SEC);
+        let mut last_orphan_sync: Option<Instant> = None;
 
         loop {
             if *self.isolated.read().await {
                 break;
             }
             match read_frame(&mut reader, chain_id).await {
-                Ok(msg) => match msg {
+                Ok(msg) => {
+                    if !bucket.take() {
+                        self.throttle_events.fetch_add(1, Ordering::Relaxed);
+                        if self
+                            .penalize_peer(&registered_key, BUCKET_EXCEEDED_PENALTY, "message rate limit exceeded")
+                            .await
+                        {
+                            break;
+                        }
+                        continue;
+                    }
+                    match msg {
                     NetMessage::Handshake {
                         protocol_version,
                         chain_id: remote_cid,
@@ -308,13 +405,13 @@ impl P2pState {
                             break; // Connected to self
                         }
                         if !listen_addr.is_empty() {
-                            registered_key = listen_addr.clone();
                             self.known_addrs.write().await.insert(listen_addr.clone());
                         }
                         self.peers.write().await.insert(
                             registered_key.clone(),
                             ActivePeer {
-                                addr: registered_key.clone(),
+                                key: registered_key.clone(),
+                                addr: listen_addr.clone(),
                                 node_id,
                                 tip_height,
                                 tx_out: tx_out.clone(),
@@ -386,7 +483,11 @@ impl P2pState {
                         let mut progressed = false;
                         for blk in blocks {
                             *self.blocks_received.write().await += 1;
-                            let res = self.chain.lock().unwrap().submit_block(blk);
+                            let res = self.chain.lock().unwrap().submit_block_from(
+                                blk,
+                                meridian_core::Blockchain::now_unix_secs(),
+                                Some(&registered_key),
+                            );
                             match res {
                                 Ok(acc) => {
                                     progressed = true;
@@ -396,6 +497,31 @@ impl P2pState {
                                     }
                                 }
                                 Err(meridian_core::ChainError::DuplicateBlock(_)) => {}
+                                Err(meridian_core::ChainError::Consensus(
+                                    meridian_core::ConsensusError::UnknownParent(_),
+                                )) => {
+                                    // A contiguous sync batch never yields an unknown parent.
+                                    if self
+                                        .penalize_peer(
+                                            &registered_key,
+                                            ORPHAN_IN_SYNC_PENALTY,
+                                            "unknown-parent block inside sync batch",
+                                        )
+                                        .await
+                                    {
+                                        break;
+                                    }
+                                }
+                                Err(meridian_core::ChainError::Consensus(
+                                    meridian_core::ConsensusError::OrphanRejected(r),
+                                )) => {
+                                    if self
+                                        .penalize_peer(&registered_key, ORPHAN_REJECTED_PENALTY, &r)
+                                        .await
+                                    {
+                                        break;
+                                    }
+                                }
                                 Err(e) => {
                                     if self
                                         .penalize_peer(
@@ -421,7 +547,11 @@ impl P2pState {
                     NetMessage::NewBlock(blk) => {
                         *self.blocks_received.write().await += 1;
                         let height = blk.header.height;
-                        let res = self.chain.lock().unwrap().submit_block(blk.clone());
+                        let res = self.chain.lock().unwrap().submit_block_from(
+                            blk.clone(),
+                            meridian_core::Blockchain::now_unix_secs(),
+                            Some(&registered_key),
+                        );
                         match res {
                             Ok(acc) => {
                                 debug!(
@@ -443,11 +573,29 @@ impl P2pState {
                             Err(meridian_core::ChainError::Consensus(
                                 meridian_core::ConsensusError::UnknownParent(_),
                             )) => {
-                                // Missing ancestor: request catch-up sync!
-                                let _ = tx_out.send(NetMessage::GetBlocksFrom {
-                                    locator_hashes: self.build_block_locators(),
-                                    max_blocks: 256,
+                                // Missing ancestor (buffered as orphan): request catch-up, rate-limited.
+                                let due = last_orphan_sync.map_or(true, |t| {
+                                    t.elapsed().as_millis() >= ORPHAN_SYNC_MIN_INTERVAL_MS
                                 });
+                                if due {
+                                    last_orphan_sync = Some(Instant::now());
+                                    let _ = tx_out.send(NetMessage::GetBlocksFrom {
+                                        locator_hashes: self.build_block_locators(),
+                                        max_blocks: 256,
+                                    });
+                                } else {
+                                    self.orphan_syncs_suppressed.fetch_add(1, Ordering::Relaxed);
+                                }
+                            }
+                            Err(meridian_core::ChainError::Consensus(
+                                meridian_core::ConsensusError::OrphanRejected(r),
+                            )) => {
+                                if self
+                                    .penalize_peer(&registered_key, ORPHAN_REJECTED_PENALTY, &r)
+                                    .await
+                                {
+                                    break;
+                                }
                             }
                             Err(e) => {
                                 if self
@@ -495,7 +643,8 @@ impl P2pState {
                         let _ = tx_out.send(NetMessage::Pong(n));
                     }
                     NetMessage::Pong(_) => {}
-                },
+                    }
+                }
                 Err(WireError::Io(_)) => break,
                 Err(e) => {
                     self.penalize_peer(&registered_key, BAN_THRESHOLD, &format!("wire error: {e}"))
@@ -507,5 +656,32 @@ impl P2pState {
 
         self.peers.write().await.remove(&registered_key);
         write_task.abort();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn token_bucket_bursts_then_throttles_then_refills() {
+        let t0 = Instant::now();
+        let mut b = TokenBucket::new(200.0, 50.0);
+        b.last = t0;
+        let ok = (0..300).filter(|_| b.take_at(t0)).count();
+        assert_eq!(ok, 200);
+        assert!(!b.take_at(t0));
+        assert!(b.take_at(t0 + Duration::from_millis(100))); // 5 tokens refilled
+    }
+
+    #[test]
+    fn identity_ignores_ephemeral_port_for_remote_ips_only() {
+        let a: std::net::SocketAddr = "203.0.113.9:1111".parse().unwrap();
+        let b: std::net::SocketAddr = "203.0.113.9:2222".parse().unwrap();
+        assert_eq!(peer_identity(&a), peer_identity(&b));
+        let l1: std::net::SocketAddr = "127.0.0.1:1111".parse().unwrap();
+        let l2: std::net::SocketAddr = "127.0.0.1:2222".parse().unwrap();
+        assert_ne!(peer_identity(&l1), peer_identity(&l2));
     }
 }

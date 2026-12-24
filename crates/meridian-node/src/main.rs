@@ -23,7 +23,6 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use tower_http::cors::CorsLayer;
 use tracing::{info, warn};
 
 #[derive(Parser, Debug)]
@@ -83,6 +82,10 @@ struct NodeInfoResponse {
     pow_algorithm: &'static str,
     recommended_fee_rate: u64,
     tip: ChainTipInfo,
+    /// Probabilistic-finality disclaimer (>50% hashrate attacker defeats any confirmation depth; Attack #1).
+    finality_warning: &'static str,
+    /// `[attacker_hashrate_share, reorg_success_probability]` at 6 confirmations (Nakamoto §11 model).
+    reorg_risk_at_6_confirmations: Vec<(f64, f64)>,
 }
 
 #[derive(Serialize)]
@@ -261,7 +264,11 @@ async fn main() {
         .route("/api/v1/wallet/create", post(api_wallet_create))
         .route("/api/v1/wallet/send", post(api_wallet_send))
         .route("/api/v1/merchant/invoice", post(api_merchant_invoice))
-        .layer(CorsLayer::permissive())
+        .route("/api/v1/admin/backup", post(api_backup))
+        // No CORS layer: the bundled web UI is same-origin. Cross-origin browsers get no
+        // Access-Control-Allow-* headers, and state-changing requests carrying a foreign
+        // Origin are rejected outright (defense against drive-by CSRF on a localhost node).
+        .layer(axum::middleware::from_fn(same_origin_guard))
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(&args.http_addr)
@@ -315,6 +322,54 @@ async fn mine_single_block_blocking(
     .map_err(|e| e.to_string())?
 }
 
+async fn same_origin_guard(
+    req: axum::http::Request<axum::body::Body>,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let safe = matches!(*req.method(), axum::http::Method::GET | axum::http::Method::HEAD);
+    if !safe {
+        if let Some(origin) = req.headers().get(axum::http::header::ORIGIN) {
+            let host = req
+                .headers()
+                .get(axum::http::header::HOST)
+                .and_then(|h| h.to_str().ok())
+                .unwrap_or("");
+            let o = origin.to_str().unwrap_or("");
+            let authority = o.split("://").nth(1).unwrap_or(o);
+            if authority != host {
+                return (StatusCode::FORBIDDEN, "cross-origin state-changing request refused").into_response();
+            }
+        }
+    }
+    next.run(req).await
+}
+
+/// Consistent online backup (`VACUUM INTO` + atomic rename) written only under `<data_dir>/backups/`.
+async fn api_backup(State(st): State<Arc<AppState>>) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    use sha2::{Digest, Sha256};
+    let ts = Blockchain::now_unix_secs();
+    let (path, height) = {
+        let chain = st.chain.lock().unwrap();
+        let base = chain
+            .storage
+            .db_path()
+            .and_then(|p| p.parent())
+            .ok_or((StatusCode::BAD_REQUEST, "in-memory node has no backup directory".to_string()))?
+            .join("backups");
+        let path = base.join(format!("{ts}.sqlite"));
+        chain.storage.backup_to(&path).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+        (path, chain.tip_meta().map(|m| m.height).unwrap_or(0))
+    };
+    let bytes = std::fs::read(&path).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    Ok(Json(serde_json::json!({
+        "path": path.to_string_lossy(),
+        "bytes": bytes.len(),
+        "sha256": hex::encode(Sha256::digest(&bytes)),
+        "tip_height_at_snapshot_or_later": height,
+    })))
+}
+
 async fn api_info(State(st): State<Arc<AppState>>) -> Json<NodeInfoResponse> {
     let chain = st.chain.lock().unwrap();
     let tip = chain.tip_info().expect("tip info");
@@ -331,6 +386,8 @@ async fn api_info(State(st): State<Arc<AppState>>) -> Json<NodeInfoResponse> {
         pow_algorithm: st.pow_algo.name(),
         recommended_fee_rate: rec_fee,
         tip,
+        finality_warning: meridian_core::finality::FINALITY_WARNING,
+        reorg_risk_at_6_confirmations: meridian_core::finality::risk_table(6),
     })
 }
 
@@ -419,7 +476,10 @@ async fn api_tx(
             "status": "mempool",
             "confirmations": 0,
             "fee_arcs": entry.fee,
-            "transaction": entry.tx
+            "transaction": entry.tx,
+            "finality_warning": meridian_core::finality::FINALITY_WARNING,
+            "reorg_risk": meridian_core::finality::risk_table(0)
+                .iter().map(|(q, p)| serde_json::json!({"attacker_share": q, "reorg_probability": p})).collect::<Vec<_>>()
         })));
     }
     if let Ok(Some((confs, loc))) = chain.get_confirmations(&txid) {
@@ -431,7 +491,10 @@ async fn api_tx(
                     "block_height": loc.block_height,
                     "block_hash": loc.block_hash,
                     "tx_index": loc.tx_index,
-                    "transaction": tx
+                    "transaction": tx,
+                    "finality_warning": meridian_core::finality::FINALITY_WARNING,
+                    "reorg_risk": meridian_core::finality::risk_table(confs)
+                        .iter().map(|(q, p)| serde_json::json!({"attacker_share": q, "reorg_probability": p})).collect::<Vec<_>>()
                 })));
             }
         }

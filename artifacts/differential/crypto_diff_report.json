@@ -1,0 +1,110 @@
+{
+  "ed25519_rust_to_py": [
+    {
+      "id": "valid",
+      "rust_accepts": true,
+      "py_accepts": true,
+      "status": "EXACT_MATCH"
+    },
+    {
+      "id": "bad_msg",
+      "rust_accepts": false,
+      "py_accepts": false,
+      "status": "EXACT_MATCH"
+    },
+    {
+      "id": "flipped_sig",
+      "rust_accepts": false,
+      "py_accepts": false,
+      "status": "EXACT_MATCH"
+    },
+    {
+      "id": "non_canonical_S_plus_L",
+      "rust_accepts": false,
+      "py_accepts": false,
+      "status": "EXACT_MATCH"
+    },
+    {
+      "id": "small_order_pubkey",
+      "rust_accepts": false,
+      "py_accepts": false,
+      "status": "EXACT_MATCH"
+    }
+  ],
+  "mldsa65_rust_to_py": [
+    {
+      "id": "valid",
+      "rust_accepts": true,
+      "py_accepts": true,
+      "exact_match": true
+    },
+    {
+      "id": "valid_sig_wrong_ctx_py",
+      "py_accepts": false,
+      "exact_match": true
+    },
+    {
+      "id": "tampered_mldsa_sig",
+      "rust_accepts": false,
+      "py_accepts": false,
+      "exact_match": true
+    },
+    {
+      "id": "truncated_mldsa_sig",
+      "rust_accepts": false,
+      "py_accepts": false,
+      "exact_match": true
+    }
+  ],
+  "addresses": {
+    "v0_testnet_match": true,
+    "v0_mainnet_match": true,
+    "v1_testnet_match": true
+  },
+  "keystore_rust_to_py": {
+    "seed_match": true,
+    "active_index_match": true,
+    "wrong_passphrase_rejected": true
+  },
+  "foreign_py_to_rust": {
+    "all_matched": true,
+    "ed25519": [
+      {
+        "expected": true,
+        "id": "py_valid",
+        "match": true,
+        "rust_accepts": true
+      },
+      {
+        "expected": false,
+        "id": "py_tampered",
+        "match": true,
+        "rust_accepts": false
+      }
+    ],
+    "hybrid_pq": [
+      {
+        "expected": true,
+        "id": "py_pq_valid",
+        "match": true,
+        "rust_accepts": true
+      },
+      {
+        "expected": false,
+        "id": "py_pq_wrong_ctx",
+        "match": true,
+        "rust_accepts": false
+      },
+      {
+        "expected": false,
+        "id": "py_pq_tampered",
+        "match": true,
+        "rust_accepts": false
+      }
+    ]
+  },
+  "keystore_py_to_rust": {
+    "rust_decrypted_py_keystore": true
+  },
+  "all_passed": true
+}

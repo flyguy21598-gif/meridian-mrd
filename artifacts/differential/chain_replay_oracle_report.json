@@ -1,0 +1,198 @@
+{
+  "cases_checked": 24,
+  "all_passed": true,
+  "results": [
+    {
+      "case": "partition_seed_1",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "partition_seed_2",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "partition_seed_3",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "partition_seed_4",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "partition_seed_5",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "partition_seed_6",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "partition_seed_7",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "partition_seed_8",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "eclipse_seed_1",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "eclipse_seed_2",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "eclipse_seed_3",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "eclipse_seed_4",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "eclipse_seed_5",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "eclipse_seed_6",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "eclipse_seed_7",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "eclipse_seed_8",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "orphan_flood_seed_1",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "orphan_flood_seed_2",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "orphan_flood_seed_3",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "orphan_flood_seed_4",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "orphan_flood_seed_5",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "orphan_flood_seed_6",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "orphan_flood_seed_7",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    },
+    {
+      "case": "orphan_flood_seed_8",
+      "tip_match": true,
+      "work_match": true,
+      "supply_conserved": true,
+      "utxo_digest_match": true,
+      "all_ok": true
+    }
+  ]
+}

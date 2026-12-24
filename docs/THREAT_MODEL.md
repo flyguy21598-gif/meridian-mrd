@@ -47,3 +47,10 @@ All **20 required attack scenarios** were executed directly against live `meridi
 3. **Pool Template Decentralization:** Integration of miner-side block-template negotiation (Stratum v2) to mitigate mining pool censorship.
 
 ![Attack & Defense Lab Summary](../experiments/graphs/attack_defense_summary.png)
+
+## Audit Hardening Addendum
+
+- **>50% Hashrate Reorg & Finality Risk (Attack #1):** Explicitly surfaced in `/api/v1/info`, `/api/v1/tx/:txid`, and `crates/meridian-core/src/finality.rs` (Nakamoto §11 Poisson catch-up formula). Confirmations reduce reorg probability only for attackers strictly below 50% of global hashrate (`q < 0.5`); for `q >= 0.5`, catch-up probability is 1.
+- **Pre-PoW DoS & Orphan Floods:** `submit_block_inner` executes context-free pre-checks, parent lookup, bounded `OrphanPool` (64 blocks, 8 MB, 16/peer, height ≤ tip+288, FIFO eviction), and header context (height/MTP/LWMA) before touching the 2-epoch LRU DAG cache or evaluating `mrd-hybrid` PoW.
+- **P2P Peer Framing & Lock-Order Deadlock:** Peer scoring and bans key on socket identity (IP for remote peers, `ip:port` on loopback) rather than self-declared handshake `listen_addr`; per-connection token bucket (200 burst, 50/s refill) and 1s orphan-sync throttling limit amplification; AB-BA lock ordering between `stats()` and `penalize_peer()` was eliminated.
+- **SQLite WAL Raw-File Backup Hazard:** Under `CheckpointPolicy::Background`, raw single-file copies without `-wal`/`-shm` failed 5/10 `SIGKILL` trials (up to 55 commits of lag), while `VACUUM INTO` snapshots passed 138/138 (100%). Default remains `InlineTruncate` (10/10 raw copy); operators using `Background` must use `POST /api/v1/admin/backup`.

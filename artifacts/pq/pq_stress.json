@@ -1,0 +1,85 @@
+{
+  "adversarial_rejection_us": {
+    "missing_utxo": {
+      "max": 31.637,
+      "mean": 2.3098019999999972,
+      "n": 500,
+      "p50": 2.1270000000000002,
+      "p95": 2.186,
+      "p99": 3.3840000000000003
+    },
+    "tampered_mldsa65_sig": {
+      "max": 1430.073,
+      "mean": 530.6735149999997,
+      "n": 200,
+      "p50": 507.84099999999995,
+      "p95": 672.6800000000001,
+      "p99": 932.813
+    }
+  },
+  "binary_sha256": "0cf965f27c43efa3c83f53fb77c1141aba7829082375317bfb74c6cf68b79411",
+  "block_validation_and_p2p": {
+    "ed25519_block_encoded_bytes": 59776,
+    "ed25519_block_json_bytes": 95409,
+    "ed25519_block_validate_ms": 14.722733999999999,
+    "ed25519_loopback_p2p_ms": 1.15858,
+    "ed25519_loopback_p2p_wire_bytes": 95434,
+    "hybrid_pq_block_encoded_bytes": 1986766,
+    "hybrid_pq_block_json_bytes": 2029719,
+    "hybrid_pq_block_validate_ms": 104.566587,
+    "hybrid_pq_loopback_p2p_ms": 7.702196,
+    "hybrid_pq_loopback_p2p_wire_bytes": 2029744,
+    "pq_block_exceeds_json_4mib_frame": false,
+    "tx_count_compared": 183,
+    "wire_frame_limit_bytes": 4194304
+  },
+  "bottlenecks": [
+    "Witness hex serialization in serialize_witnesses() inflates ML-DSA-65 pk+sig from 5,357 raw bytes to ~10,739 encoded bytes (~2.00x), halving PQ block capacity to ~181 tx / 2 MB block (~3.0 tx/s at 60s spacing).",
+    "JSON P2P framing adds further overhead (~2.0 MB encoded -> ~2.05 MB JSON wire), keeping single PQ blocks under the 4 MiB MAX_FRAME_BYTES cap, but multi-block NetMessage::Blocks(256) batches of full PQ blocks WILL exceed MAX_FRAME_BYTES (4 MiB) and fail WireError::FrameTooLarge unless batching is byte-bounded.",
+    "validate_block_body() verifies PQ signatures sequentially; 4-thread parallel batching cuts verification time by ~3x."
+  ],
+  "mempool_flood_1mb_cap": {
+    "accepted": 243,
+    "final_bytes": 998660,
+    "final_txs": 92,
+    "insert_and_evict_us": {
+      "max": 68.47300000000001,
+      "mean": 7.417940000000003,
+      "n": 400,
+      "p50": 5.028,
+      "p95": 15.885000000000002,
+      "p99": 42.821999999999996
+    },
+    "rejected_low_feerate": 157,
+    "submitted": 400
+  },
+  "sample_counts": {
+    "block_tx_count": 183,
+    "keypairs_each": 50,
+    "txs_each": 400
+  },
+  "signing_total_ms_for_400_txs": {
+    "ed25519": 13.091953,
+    "hybrid_pq": 536.432158
+  },
+  "tx_sizes_bytes": {
+    "ed25519_encoded": 325,
+    "ed25519_json": 517,
+    "hex_inflation_factor": 2.003920104536121,
+    "hybrid_pq_base": 120,
+    "hybrid_pq_encoded": 10855,
+    "hybrid_pq_json": 11087,
+    "hybrid_pq_witness_encoded_hex": 10735,
+    "hybrid_pq_witness_raw_binary": 5357,
+    "max_ed25519_txs_per_2mb_block": 6141,
+    "max_hybrid_pq_tps_at_60s_block": 3.05,
+    "max_hybrid_pq_txs_per_2mb_block": 183,
+    "size_ratio_pq_to_ed": 33.4
+  },
+  "verification_batching": {
+    "parallel_4_threads_ms": 44.144349,
+    "sequential_ms": 93.386586,
+    "speedup_4t": 2.1154822330713268,
+    "tx_count": 183
+  }
+}

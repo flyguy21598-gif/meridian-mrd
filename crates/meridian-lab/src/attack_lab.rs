@@ -840,7 +840,12 @@ pub async fn run_attack_lab(out_dir: &Path) -> AttackLabReport {
         }
         tokio::time::sleep(std::time::Duration::from_millis(120)).await;
         let stats = node.stats().await;
-        let banned = stats.banned_peers.iter().any(|p| p == "127.0.0.1:59999");
+        // Stricter than before: ban must hit the attacker's real socket identity (loopback => ip:port),
+        // must NOT hit the attacker-claimed handshake address (anti-framing), and the peer must be dropped.
+        let attacker_sock = stream.local_addr().unwrap().to_string();
+        let sock_banned = stats.banned_peers.iter().any(|p| *p == attacker_sock);
+        let claimed_banned = stats.banned_peers.iter().any(|p| p == "127.0.0.1:59999");
+        let banned = sock_banned && !claimed_banned && stats.connected_peers == 0;
 
         results.push(AttackTestResult {
             id: 20,
@@ -848,8 +853,8 @@ pub async fn run_attack_lab(out_dir: &Path) -> AttackLabReport {
             category: "Network".into(),
             attacker_capability: "Connected peer streaming forged blocks after valid handshake".into(),
             outcome: if banned { "DETECTED_AND_REJECTED" } else { "PARTIAL_VULNERABILITY" }.into(),
-            measured_evidence: format!("invalid_rejected={}, peer_auto_banned={banned}, connected_peers={}", stats.invalid_messages_rejected, stats.connected_peers),
-            limitation_or_caveat: "Peer bans operate on IP/endpoint identity; attackers with rotating IPs can reconnect until rate-limited.".into(),
+            measured_evidence: format!("invalid_rejected={}, attacker_socket_banned={sock_banned}, claimed_listen_addr_banned={claimed_banned} (must be false), bans_total={}, connected_peers={}", stats.invalid_messages_rejected, stats.bans_total, stats.connected_peers),
+            limitation_or_caveat: "Bans key on socket identity (IP for remote peers, ip:port on loopback), never on the self-declared listen address. Attackers with rotating IPs or many source addresses (Sybil) can still reconnect; per-connection token buckets and bounded orphan pools limit, but do not eliminate, that cost.".into(),
         });
     }
 

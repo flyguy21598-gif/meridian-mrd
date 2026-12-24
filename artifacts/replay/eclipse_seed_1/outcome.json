@@ -1,0 +1,47 @@
+{
+  "scenario": "eclipse",
+  "seed": 1,
+  "delivery_codes": [
+    "OK:h=1:tip=true:reorg=false:orphans=0",
+    "OK:h=1:tip=true:reorg=false:orphans=0",
+    "OK:h=2:tip=true:reorg=false:orphans=0",
+    "OK:h=3:tip=true:reorg=false:orphans=0",
+    "OK:h=4:tip=true:reorg=false:orphans=0",
+    "OK:h=5:tip=true:reorg=false:orphans=0",
+    "OK:h=6:tip=true:reorg=false:orphans=0",
+    "OK:h=7:tip=true:reorg=false:orphans=0",
+    "OK:h=2:tip=true:reorg=false:orphans=0",
+    "OK:h=3:tip=true:reorg=false:orphans=0",
+    "OK:h=2:tip=false:reorg=false:orphans=0",
+    "OK:h=3:tip=false:reorg=false:orphans=0",
+    "OK:h=4:tip=true:reorg=true:orphans=0",
+    "OK:h=5:tip=true:reorg=false:orphans=0",
+    "OK:h=6:tip=true:reorg=false:orphans=0",
+    "OK:h=7:tip=true:reorg=false:orphans=0"
+  ],
+  "nodes": [
+    {
+      "node": 0,
+      "tip_hash": "4bd76337be9bc60ed779a365bdc2055f884438c2fb47241b2afe20674beee156",
+      "tip_height": 7,
+      "cum_work": "128",
+      "utxo_count": 7,
+      "total_supply_arcs": 35000000000,
+      "utxo_digest_sha256": "ed310af75f03039c9d8a0b4eaa20dfc659f3480be638dcec17cbe84290fb371e",
+      "orphan_pool_len": 0,
+      "reorg_count": 0
+    },
+    {
+      "node": 1,
+      "tip_hash": "4bd76337be9bc60ed779a365bdc2055f884438c2fb47241b2afe20674beee156",
+      "tip_height": 7,
+      "cum_work": "128",
+      "utxo_count": 7,
+      "total_supply_arcs": 35000000000,
+      "utxo_digest_sha256": "ed310af75f03039c9d8a0b4eaa20dfc659f3480be638dcec17cbe84290fb371e",
+      "orphan_pool_len": 0,
+      "reorg_count": 1
+    }
+  ],
+  "all_nodes_converged": true
+}

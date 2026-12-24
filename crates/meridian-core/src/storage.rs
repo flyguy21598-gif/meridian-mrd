@@ -1,7 +1,11 @@
 use crate::types::{Block, BlockUndo, OutPoint, TxOutput, UtxoEntry};
 use meridian_crypto::{Address, Hash256};
 use rusqlite::{params, Connection, OptionalExtension};
-use std::path::Path;
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -34,27 +38,157 @@ pub struct TxLocation {
     pub tx_index: usize,
 }
 
+/// WAL checkpoint strategy. Measured trade-offs are in `docs/AUDIT_HARDENING_REPORT.md`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CheckpointPolicy {
+    /// `COMMIT; PRAGMA wal_checkpoint(TRUNCATE)` on the writer's critical path (original behaviour).
+    /// Keeps the main DB file current, so a raw single-file copy is valid between commits.
+    InlineTruncate,
+    /// `COMMIT; PRAGMA wal_checkpoint(PASSIVE)` inline: never blocks on readers, never truncates.
+    InlinePassive,
+    /// Plain COMMIT; a separate thread/connection runs PASSIVE checkpoints every `interval_ms`.
+    /// Writer latency is decoupled from checkpoint I/O; main file lags the WAL by up to the interval.
+    Background { interval_ms: u64 },
+    /// Plain COMMIT, SQLite's autocheckpoint (1000 pages) only.
+    None,
+}
+
+/// Per-transaction timing sample (nanoseconds), recorded when `enable_timing(true)`.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TxTiming {
+    /// Time spent acquiring the write lock (`BEGIN IMMEDIATE`), i.e. writer contention.
+    pub begin_wait_ns: u64,
+    /// Time inside the transaction body.
+    pub body_ns: u64,
+    /// `COMMIT` only.
+    pub commit_ns: u64,
+    /// Inline checkpoint only (0 for non-inline policies).
+    pub checkpoint_ns: u64,
+}
+
 /// Persistent ACID SQLite store for blocks, UTXOs, undo logs, and transaction index.
 pub struct Storage {
     conn: Connection,
+    path: Option<PathBuf>,
+    policy: CheckpointPolicy,
+    timing: RefCell<Option<Vec<TxTiming>>>,
+    bg_stop: Option<Arc<AtomicBool>>,
+}
+
+impl Drop for Storage {
+    fn drop(&mut self) {
+        if let Some(f) = &self.bg_stop {
+            f.store(true, Ordering::Relaxed);
+        }
+    }
 }
 
 impl Storage {
     pub fn open(path: &Path) -> Result<Self, StorageError> {
+        Self::open_with_policy(path, CheckpointPolicy::InlineTruncate)
+    }
+
+    pub fn open_with_policy(path: &Path, policy: CheckpointPolicy) -> Result<Self, StorageError> {
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
         let conn = Connection::open(path)?;
+        conn.busy_timeout(Duration::from_millis(5000))?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
-        let store = Self { conn };
+        if !matches!(policy, CheckpointPolicy::None) {
+            // We drive checkpoints ourselves (inline or background).
+            conn.pragma_update(None, "wal_autocheckpoint", 0)?;
+        }
+        let mut store = Self {
+            conn,
+            path: Some(path.to_path_buf()),
+            policy,
+            timing: RefCell::new(None),
+            bg_stop: None,
+        };
         store.init_schema()?;
+        if let CheckpointPolicy::Background { interval_ms } = policy {
+            let stop = Arc::new(AtomicBool::new(false));
+            let flag = stop.clone();
+            let p = path.to_path_buf();
+            std::thread::spawn(move || {
+                let Ok(c) = Connection::open(&p) else { return };
+                let _ = c.busy_timeout(Duration::from_millis(5000));
+                while !flag.load(Ordering::Relaxed) {
+                    std::thread::sleep(Duration::from_millis(interval_ms));
+                    let _ = c.execute_batch("PRAGMA wal_checkpoint(PASSIVE);");
+                }
+            });
+            store.bg_stop = Some(stop);
+        }
         Ok(store)
+    }
+
+    pub fn checkpoint_policy(&self) -> CheckpointPolicy {
+        self.policy
+    }
+
+    /// Start/stop collecting per-transaction timing samples.
+    pub fn enable_timing(&self, on: bool) {
+        *self.timing.borrow_mut() = if on { Some(Vec::new()) } else { None };
+    }
+
+    pub fn take_timings(&self) -> Vec<TxTiming> {
+        self.timing.borrow_mut().as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
+    /// Consistent online snapshot: `VACUUM INTO` a temp file in the destination directory, then an
+    /// atomic rename. The result is a single self-contained SQLite file reflecting exactly one
+    /// committed state, independent of WAL checkpoint position. Never overwrites a non-backup path.
+    pub fn backup_to(&self, dest: &Path) -> Result<(), StorageError> {
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| StorageError::Corrupt(e.to_string()))?;
+        }
+        let tmp = dest.with_extension("sqlite.partial");
+        let _ = std::fs::remove_file(&tmp);
+        let tmp_s = tmp.to_string_lossy().replace('\'', "''");
+        self.conn.execute_batch(&format!("VACUUM INTO '{tmp_s}'"))?;
+        std::fs::rename(&tmp, dest).map_err(|e| StorageError::Corrupt(e.to_string()))?;
+        Ok(())
+    }
+
+    /// Path of the database file (None for in-memory).
+    pub fn db_path(&self) -> Option<&Path> {
+        self.path.as_deref()
+    }
+
+    /// Every UTXO as `(txid, vout, amount, address, height, is_coinbase)`, ordered deterministically.
+    pub fn all_utxos(&self) -> Result<Vec<(String, u32, u64, String, u64, bool)>, StorageError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT txid, vout, amount, address, height, is_coinbase FROM utxos ORDER BY txid, vout",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)? as u32,
+                r.get::<_, i64>(2)? as u64,
+                r.get::<_, String>(3)?,
+                r.get::<_, i64>(4)? as u64,
+                r.get::<_, i64>(5)? != 0,
+            ))
+        })?;
+        let mut v = Vec::new();
+        for r in rows {
+            v.push(r?);
+        }
+        Ok(v)
     }
 
     pub fn open_in_memory() -> Result<Self, StorageError> {
         let conn = Connection::open_in_memory()?;
-        let store = Self { conn };
+        let store = Self {
+            conn,
+            path: None,
+            policy: CheckpointPolicy::None,
+            timing: RefCell::new(None),
+            bg_stop: None,
+        };
         store.init_schema()?;
         Ok(store)
     }
@@ -456,20 +590,44 @@ impl Storage {
         Ok(cnt as usize)
     }
 
-    /// Execute a closure inside a SQLite SAVEPOINT transaction for atomic block connect/reorg.
+    /// Execute a closure inside one atomic SQLite write transaction (block connect / reorg).
     pub fn with_transaction<F, T, E>(&self, f: F) -> Result<T, E>
     where
         F: FnOnce() -> Result<T, E>,
         E: From<StorageError>,
     {
+        let t0 = Instant::now();
         self.conn
             .execute_batch("BEGIN IMMEDIATE")
             .map_err(StorageError::from)?;
+        let t1 = Instant::now();
         match f() {
             Ok(v) => {
-                self.conn
-                    .execute_batch("COMMIT; PRAGMA wal_checkpoint(TRUNCATE);")
-                    .map_err(StorageError::from)?;
+                let t2 = Instant::now();
+                self.conn.execute_batch("COMMIT").map_err(StorageError::from)?;
+                let t3 = Instant::now();
+                match self.policy {
+                    CheckpointPolicy::InlineTruncate => {
+                        self.conn
+                            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+                            .map_err(StorageError::from)?;
+                    }
+                    CheckpointPolicy::InlinePassive => {
+                        self.conn
+                            .execute_batch("PRAGMA wal_checkpoint(PASSIVE);")
+                            .map_err(StorageError::from)?;
+                    }
+                    _ => {}
+                }
+                let t4 = Instant::now();
+                if let Some(log) = self.timing.borrow_mut().as_mut() {
+                    log.push(TxTiming {
+                        begin_wait_ns: (t1 - t0).as_nanos() as u64,
+                        body_ns: (t2 - t1).as_nanos() as u64,
+                        commit_ns: (t3 - t2).as_nanos() as u64,
+                        checkpoint_ns: (t4 - t3).as_nanos() as u64,
+                    });
+                }
                 Ok(v)
             }
             Err(e) => {

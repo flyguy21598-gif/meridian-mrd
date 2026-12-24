@@ -1,17 +1,20 @@
 pub mod chain;
 pub mod consensus;
+pub mod finality;
 pub mod mempool;
+pub mod orphans;
 pub mod storage;
 pub mod types;
 
 pub use chain::{BlockAcceptResult, Blockchain, ChainError, ChainTipInfo, GovernanceSignalingReport};
 pub use consensus::{
-    build_genesis_block, compute_mtp, validate_block_body, validate_block_header,
+    build_genesis_block, compute_mtp, validate_block_body, validate_block_header, validate_block_precheck,
+    validate_header_context, validate_header_pow,
     validate_tx_stateful, validate_tx_structure, ChainParams, ConsensusError,
     PUBLIC_MAINNET_LAUNCH_BLOCKED,
 };
 pub use mempool::{Mempool, MempoolEntry};
-pub use storage::{Storage, StorageError, StoredBlockMeta, TxLocation};
+pub use storage::{CheckpointPolicy, TxTiming, Storage, StorageError, StoredBlockMeta, TxLocation};
 pub use types::{Block, BlockHeader, BlockUndo, OutPoint, Transaction, TxInput, TxOutput, UtxoEntry, Witness};
 
 #[cfg(test)]
@@ -166,5 +169,85 @@ mod tests {
         // Verify governance signaling bit 2 was recorded
         let gov = chain.get_governance_signaling(10).unwrap();
         assert_eq!(gov.bit_counts.get(&2).map(|x| x.0), Some(1));
+    }
+
+    fn mine_chain(chain: &mut Blockchain, n: u64) -> Vec<Block> {
+        let addr = Keypair::generate().address(Network::Testnet);
+        let mut out = Vec::new();
+        for i in 0..n {
+            let tpl = chain
+                .build_block_template(addr.clone(), PowAlgorithm::Hybrid, 0, i)
+                .unwrap();
+            let blk = mine_block(chain, tpl);
+            chain.submit_block(blk.clone()).unwrap();
+            out.push(blk);
+        }
+        out
+    }
+
+    #[test]
+    fn mainnet_spec_is_refused_at_open() {
+        let mut p = ChainParams::fast_test();
+        p.network = Network::MainnetSpec;
+        assert!(PUBLIC_MAINNET_LAUNCH_BLOCKED);
+        let err = Blockchain::open_in_memory(p).err().expect("must refuse");
+        assert!(err.to_string().contains("blocked"), "{err}");
+    }
+
+    #[test]
+    fn far_future_height_never_triggers_dag_build_and_cache_is_bounded() {
+        let mut chain = Blockchain::open_in_memory(ChainParams::fast_test()).unwrap();
+        let blocks = mine_chain(&mut chain, 2);
+        let builds = chain.dag_builds();
+        // (a) known parent, absurd height: rejected by the cheap height check before any DAG work
+        let mut bad = blocks[1].clone();
+        bad.header.height = 5_000_000;
+        bad.header.prev_hash = blocks[1].hash();
+        assert!(chain.submit_block(bad).is_err());
+        // (b) unknown parent, absurd height: refused by the orphan height window
+        let mut bad2 = blocks[1].clone();
+        bad2.header.height = 5_000_000;
+        bad2.header.prev_hash = meridian_crypto::hash_domain("x", b"nowhere");
+        let e = chain.submit_block(bad2).unwrap_err();
+        assert!(e.to_string().contains("ahead of tip"), "{e}");
+        assert_eq!(chain.dag_builds(), builds, "no DAG may be built for garbage headers");
+        assert!(chain.dag_cache_len() <= chain.params.dag_cache_epochs);
+        assert_eq!(chain.orphan_stats().0, 0);
+    }
+
+    #[test]
+    fn orphans_are_buffered_then_connected_when_parent_arrives() {
+        let mut a = Blockchain::open_in_memory(ChainParams::fast_test()).unwrap();
+        let blocks = mine_chain(&mut a, 3);
+        let mut b = Blockchain::open_in_memory(ChainParams::fast_test()).unwrap();
+        assert!(b.submit_block(blocks[2].clone()).is_err());
+        assert!(b.submit_block(blocks[1].clone()).is_err());
+        assert_eq!(b.orphan_stats().0, 2);
+        let r = b.submit_block(blocks[0].clone()).unwrap();
+        assert_eq!(r.orphans_connected, 2);
+        assert_eq!(b.tip_meta().unwrap().height, 3);
+        assert_eq!(b.orphan_stats().0, 0);
+    }
+
+    #[test]
+    fn orphan_flood_is_bounded() {
+        let mut chain = Blockchain::open_in_memory(ChainParams::fast_test()).unwrap();
+        let blocks = mine_chain(&mut chain, 2);
+        let builds = chain.dag_builds();
+        let mut rejected = 0;
+        for i in 0..500u32 {
+            let mut o = blocks[1].clone();
+            o.header.prev_hash = meridian_crypto::hash_domain("flood", &i.to_le_bytes());
+            o.header.height = 3;
+            let peer = format!("peer{}", i % 3);
+            if chain.submit_block_from(o, Blockchain::now_unix_secs(), Some(&peer)).is_err() {
+                rejected += 1;
+            }
+            let (n, bytes, _, _) = chain.orphan_stats();
+            assert!(n <= chain.params.max_orphan_blocks && bytes <= chain.params.max_orphan_bytes);
+        }
+        assert_eq!(rejected, 500); // all return an error (UnknownParent / quota)
+        assert!(chain.orphan_stats().0 <= 48, "3 peers x 16 quota");
+        assert_eq!(chain.dag_builds(), builds);
     }
 }

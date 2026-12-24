@@ -1,0 +1,52 @@
+{
+  "all_thread_counts_identical": true,
+  "binary_sha256": "0cf965f27c43efa3c83f53fb77c1141aba7829082375317bfb74c6cf68b79411",
+  "commit_hex": "e9e78895e2714406a8a29a917022b0e2b1b32da0c15ac6c0343a021e5baef6a2",
+  "dag_size_kib": 512,
+  "nonces_tested": 4096,
+  "reference_1t_sha256": "bce3920afd49e687a7e9770b4ebf7b243889e5e3b3bf5f2d50dd94a32060caca",
+  "runs": [
+    {
+      "bit_identical": true,
+      "digest_sha256": "bce3920afd49e687a7e9770b4ebf7b243889e5e3b3bf5f2d50dd94a32060caca",
+      "mismatches_vs_1t": 0,
+      "nonces": 4096,
+      "threads": 1
+    },
+    {
+      "bit_identical": true,
+      "digest_sha256": "bce3920afd49e687a7e9770b4ebf7b243889e5e3b3bf5f2d50dd94a32060caca",
+      "mismatches_vs_1t": 0,
+      "nonces": 4096,
+      "threads": 2
+    },
+    {
+      "bit_identical": true,
+      "digest_sha256": "bce3920afd49e687a7e9770b4ebf7b243889e5e3b3bf5f2d50dd94a32060caca",
+      "mismatches_vs_1t": 0,
+      "nonces": 4096,
+      "threads": 3
+    },
+    {
+      "bit_identical": true,
+      "digest_sha256": "bce3920afd49e687a7e9770b4ebf7b243889e5e3b3bf5f2d50dd94a32060caca",
+      "mismatches_vs_1t": 0,
+      "nonces": 4096,
+      "threads": 4
+    }
+  ],
+  "sample_digests": [
+    {
+      "digest": "4206c93bcafdd05bf18f5816df2275bed0d2783fb7998969456cbc90f3a6e3d9",
+      "nonce": 0
+    },
+    {
+      "digest": "3b10bdee0c2c3ca3fa9a826006beeddf17087d70b7caf4c93a981055f8ee811e",
+      "nonce": 1
+    },
+    {
+      "digest": "0ef423ecee6dce912cd411b06972bfb5f1d26fddce02164815dc1d8c8c841525",
+      "nonce": 4095
+    }
+  ]
+}

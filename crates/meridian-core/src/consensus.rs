@@ -57,6 +57,10 @@ pub enum ConsensusError {
     TxError(String),
     #[error("incompatible protocol version: 0x{0:08x}")]
     IncompatibleProtocolVersion(u32),
+    #[error("header sanity check failed: {0}")]
+    HeaderSanity(String),
+    #[error("orphan block rejected by pool policy: {0}")]
+    OrphanRejected(String),
 }
 
 #[derive(Debug, Clone)]
@@ -76,6 +80,18 @@ pub struct ChainParams {
     pub allowed_pow_algos: Vec<PowAlgorithm>,
     pub pow_config: PowConfig,
     pub genesis_timestamp: u64,
+    /// Maximum number of unknown-parent blocks buffered (bounded orphan pool).
+    pub max_orphan_blocks: usize,
+    /// Maximum total encoded bytes buffered in the orphan pool.
+    pub max_orphan_bytes: usize,
+    /// Orphans whose height exceeds `tip + this` are refused outright.
+    pub orphan_max_height_ahead: u64,
+    /// Maximum orphans retained per announcing peer.
+    pub max_orphans_per_peer: usize,
+    /// Number of epoch DAGs kept in the LRU cache (each is `pow_config.dag_size_kib`).
+    pub dag_cache_epochs: usize,
+    /// Upper bound on the auxiliary PoW proof (hex chars) accepted in a header.
+    pub max_aux_proof_hex_len: usize,
 }
 
 impl ChainParams {
@@ -97,6 +113,12 @@ impl ChainParams {
             allowed_pow_algos: vec![PowAlgorithm::Hybrid],
             pow_config: PowConfig::testnet_default(),
             genesis_timestamp: 1_767_225_600, // 2026-01-01T00:00:00Z
+            max_orphan_blocks: 64,
+            max_orphan_bytes: 8_000_000,
+            orphan_max_height_ahead: 288,
+            max_orphans_per_peer: 16,
+            dag_cache_epochs: 2,
+            max_aux_proof_hex_len: 2048,
         }
     }
 
@@ -349,13 +371,54 @@ fn verify_input_witness(
     }
 }
 
-/// Validate a block header against its parent, recent ancestor timestamps/bits, and epoch DAG.
-pub fn validate_block_header(
+/// Context-free, O(1)-ish pre-PoW sanity checks. Nothing here touches chain state, a DAG, or PoW,
+/// so garbage can be rejected at near-zero cost before any expensive work is spent.
+pub fn validate_block_precheck(block: &Block, params: &ChainParams) -> Result<(), ConsensusError> {
+    if params.network == Network::MainnetSpec && PUBLIC_MAINNET_LAUNCH_BLOCKED {
+        return Err(ConsensusError::MainnetLaunchBlocked);
+    }
+    let h = &block.header;
+    if (h.version & 0xe000_0000) != 0x2000_0000 {
+        return Err(ConsensusError::IncompatibleProtocolVersion(h.version));
+    }
+    if h.height == 0 {
+        return Err(ConsensusError::HeaderSanity("non-genesis block claims height 0".into()));
+    }
+    let algo = PowAlgorithm::from_u8(h.pow_algo)
+        .map_err(|_| ConsensusError::DisallowedPowAlgo(h.pow_algo))?;
+    if !params.allowed_pow_algos.contains(&algo) {
+        return Err(ConsensusError::DisallowedPowAlgo(h.pow_algo));
+    }
+    // Claimed target must be non-zero and no easier than the network's floor difficulty.
+    let t = meridian_pow::bits_to_target(h.bits);
+    if t == [0u8; 32] || t > meridian_pow::bits_to_target(params.max_bits) {
+        return Err(ConsensusError::HeaderSanity(format!(
+            "bits 0x{:08x} outside permitted target range",
+            h.bits
+        )));
+    }
+    if h.aux_proof_hex.len() > params.max_aux_proof_hex_len {
+        return Err(ConsensusError::InvalidAuxProof);
+    }
+    if block.transactions.is_empty() {
+        return Err(ConsensusError::EmptyBlock);
+    }
+    if block.transactions.len() > params.max_block_txs {
+        return Err(ConsensusError::TooManyTransactions(block.transactions.len()));
+    }
+    if !block.transactions[0].is_coinbase() {
+        return Err(ConsensusError::MissingCoinbase);
+    }
+    Ok(())
+}
+
+/// Header validation that needs the parent chain but NOT the PoW DAG:
+/// version, height linkage, algo, MTP/drift timestamps and exact LWMA difficulty.
+pub fn validate_header_context(
     header: &BlockHeader,
     parent: &BlockHeader,
     recent_headers: &[(u64, u32)],
     now_unix_secs: u64,
-    dag: &EpochDag,
     params: &ChainParams,
 ) -> Result<(), ConsensusError> {
     if params.network == Network::MainnetSpec && PUBLIC_MAINNET_LAUNCH_BLOCKED {
@@ -409,8 +472,17 @@ pub fn validate_block_header(
             got: header.bits,
         });
     }
+    Ok(())
+}
 
-    // Verify Proof-of-Work
+/// Proof-of-work verification only (the single expensive header step).
+pub fn validate_header_pow(
+    header: &BlockHeader,
+    dag: &EpochDag,
+    params: &ChainParams,
+) -> Result<(), ConsensusError> {
+    let algo = PowAlgorithm::from_u8(header.pow_algo)
+        .map_err(|_| ConsensusError::DisallowedPowAlgo(header.pow_algo))?;
     let aux_bytes = header
         .aux_proof_bytes()
         .map_err(|_| ConsensusError::InvalidAuxProof)?;
@@ -425,8 +497,21 @@ pub fn validate_block_header(
         &params.pow_config,
     )
     .map_err(|e| ConsensusError::InvalidPow(e.to_string()))?;
-
     Ok(())
+}
+
+/// Validate a block header against its parent, recent ancestor timestamps/bits, and epoch DAG.
+/// Cheap context checks run first; PoW is evaluated last.
+pub fn validate_block_header(
+    header: &BlockHeader,
+    parent: &BlockHeader,
+    recent_headers: &[(u64, u32)],
+    now_unix_secs: u64,
+    dag: &EpochDag,
+    params: &ChainParams,
+) -> Result<(), ConsensusError> {
+    validate_header_context(header, parent, recent_headers, now_unix_secs, params)?;
+    validate_header_pow(header, dag, params)
 }
 
 /// Validate a block's transactions, Merkle/Witness roots, UTXO spends, and exact monetary issuance.

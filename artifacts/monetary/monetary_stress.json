@@ -1,0 +1,702 @@
+{
+  "ar1_phi": 0.7,
+  "binary_sha256": "0cf965f27c43efa3c83f53fb77c1141aba7829082375317bfb74c6cf68b79411",
+  "cells": [
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.634276626279706,
+      "min_security_budget_after_y25_pct_p5": 0.4384502979952289,
+      "rho": -0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 193946633.41097453,
+      "y100_fixed_security_budget_pct_p50": 0.027885293296527894,
+      "y100_security_budget_pct": {
+        "p5": 0.4384502979952289,
+        "p50": 0.4398944310265881,
+        "p95": 0.4412704621100297
+      },
+      "y100_total_supply_mrd_p50": 239034039.676056
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.6325133167086227,
+      "min_security_budget_after_y25_pct_p5": 0.43870930464749264,
+      "rho": -0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 108450565.09667818,
+      "y100_fixed_security_budget_pct_p50": 0.025755280336384998,
+      "y100_security_budget_pct": {
+        "p5": 0.43870930464749264,
+        "p50": 0.43984315133184915,
+        "p95": 0.4415742370488267
+      },
+      "y100_total_supply_mrd_p50": 239009317.646436
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.6251267801746485,
+      "min_security_budget_after_y25_pct_p5": 0.44358034298688065,
+      "rho": -0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 191590220.40010965,
+      "y100_fixed_security_budget_pct_p50": 0.05223972712759164,
+      "y100_security_budget_pct": {
+        "p5": 0.44358034298688065,
+        "p50": 0.4465894291479309,
+        "p95": 0.4497699582233494
+      },
+      "y100_total_supply_mrd_p50": 235407412.844964
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.6232417031717101,
+      "min_security_budget_after_y25_pct_p5": 0.44389778704720106,
+      "rho": -0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 104751389.3000635,
+      "y100_fixed_security_budget_pct_p50": 0.048818328470357206,
+      "y100_security_budget_pct": {
+        "p5": 0.44389778704720106,
+        "p50": 0.44660303145485036,
+        "p95": 0.44977875527912803
+      },
+      "y100_total_supply_mrd_p50": 235567073.163852
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.566380420695958,
+      "min_security_budget_after_y25_pct_p5": 0.4896102936577247,
+      "rho": -0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 166379450.3232737,
+      "y100_fixed_security_budget_pct_p50": 0.23018517090624188,
+      "y100_security_budget_pct": {
+        "p5": 0.4896102936577247,
+        "p50": 0.5055876688205445,
+        "p95": 0.5670925343252833
+      },
+      "y100_total_supply_mrd_p50": 208532093.0877
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.5756080192520471,
+      "min_security_budget_after_y25_pct_p5": 0.4923700015344385,
+      "rho": -0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 90109025.13092303,
+      "y100_fixed_security_budget_pct_p50": 0.267261890493818,
+      "y100_security_budget_pct": {
+        "p5": 0.4923700015344385,
+        "p50": 0.5077166829701335,
+        "p95": 0.5272860125961376
+      },
+      "y100_total_supply_mrd_p50": 208221340.704912
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.5152809382843071,
+      "min_security_budget_after_y25_pct_p5": 0.5345405015284471,
+      "rho": -0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 149999003.8080937,
+      "y100_fixed_security_budget_pct_p50": 0.49922337993361054,
+      "y100_security_budget_pct": {
+        "p5": 0.5362895993025405,
+        "p50": 0.5662032046755295,
+        "p95": 0.9052376141966485
+      },
+      "y100_total_supply_mrd_p50": 189680867.269524
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.5357576843114757,
+      "min_security_budget_after_y25_pct_p5": 0.5379569889140648,
+      "rho": -0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 77693846.70835707,
+      "y100_fixed_security_budget_pct_p50": 0.497456919000801,
+      "y100_security_budget_pct": {
+        "p5": 0.5404417563834188,
+        "p50": 0.5750036248002313,
+        "p95": 1.1652059075326588
+      },
+      "y100_total_supply_mrd_p50": 190009439.069112
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.6293954804828313,
+      "min_security_budget_after_y25_pct_p5": 0.4388082715657185,
+      "rho": -0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 193184659.32518288,
+      "y100_fixed_security_budget_pct_p50": 0.02318118734285439,
+      "y100_security_budget_pct": {
+        "p5": 0.4388082715657185,
+        "p50": 0.4398026649136927,
+        "p95": 0.44117801843536136
+      },
+      "y100_total_supply_mrd_p50": 239016836.364948
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.6314168618435991,
+      "min_security_budget_after_y25_pct_p5": 0.4386575207254392,
+      "rho": -0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 106769008.14846212,
+      "y100_fixed_security_budget_pct_p50": 0.0266350660025308,
+      "y100_security_budget_pct": {
+        "p5": 0.4386575207254392,
+        "p50": 0.4398913185206032,
+        "p95": 0.44152493137668264
+      },
+      "y100_total_supply_mrd_p50": 239041334.596716
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.6192913780835103,
+      "min_security_budget_after_y25_pct_p5": 0.4440606569151315,
+      "rho": -0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 191988207.77376667,
+      "y100_fixed_security_budget_pct_p50": 0.04387710249885607,
+      "y100_security_budget_pct": {
+        "p5": 0.4440606569151315,
+        "p50": 0.4461561308081962,
+        "p95": 0.44911711401530996
+      },
+      "y100_total_supply_mrd_p50": 235676961.007596
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.6280182360127339,
+      "min_security_budget_after_y25_pct_p5": 0.44454147418107753,
+      "rho": -0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 106770968.56122819,
+      "y100_fixed_security_budget_pct_p50": 0.04570335863616132,
+      "y100_security_budget_pct": {
+        "p5": 0.44454147418107753,
+        "p50": 0.44682783149013106,
+        "p95": 0.44978581951597657
+      },
+      "y100_total_supply_mrd_p50": 235274454.572364
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.5785464039469211,
+      "min_security_budget_after_y25_pct_p5": 0.4929706430387346,
+      "rho": -0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 167894825.25788963,
+      "y100_fixed_security_budget_pct_p50": 0.2273289498914998,
+      "y100_security_budget_pct": {
+        "p5": 0.4929706430387346,
+        "p50": 0.5038389747488101,
+        "p95": 0.6306403303939162
+      },
+      "y100_total_supply_mrd_p50": 209294839.460988
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.5696130788411213,
+      "min_security_budget_after_y25_pct_p5": 0.48725106108297217,
+      "rho": -0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 86555324.12018383,
+      "y100_fixed_security_budget_pct_p50": 0.23512179847739728,
+      "y100_security_budget_pct": {
+        "p5": 0.48725106108297217,
+        "p50": 0.5005045610316289,
+        "p95": 0.5534734132034137
+      },
+      "y100_total_supply_mrd_p50": 210030805.836252
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.499239498974253,
+      "min_security_budget_after_y25_pct_p5": 0.5373998644906851,
+      "rho": -0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 150333344.00029743,
+      "y100_fixed_security_budget_pct_p50": 0.4535126404968943,
+      "y100_security_budget_pct": {
+        "p5": 0.543725946255859,
+        "p50": 0.566149598423993,
+        "p95": 1.11249187672218
+      },
+      "y100_total_supply_mrd_p50": 190053721.310616
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.503387600964892,
+      "min_security_budget_after_y25_pct_p5": 0.5396044480955484,
+      "rho": -0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 75295428.12782422,
+      "y100_fixed_security_budget_pct_p50": 0.5012430760854595,
+      "y100_security_budget_pct": {
+        "p5": 0.5396044480955484,
+        "p50": 0.5722891548826239,
+        "p95": 1.0635758963355895
+      },
+      "y100_total_supply_mrd_p50": 189457624.663992
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.6326257110590817,
+      "min_security_budget_after_y25_pct_p5": 0.4386825262175157,
+      "rho": 0.0,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 193443623.30485108,
+      "y100_fixed_security_budget_pct_p50": 0.025014131480662463,
+      "y100_security_budget_pct": {
+        "p5": 0.4386825262175157,
+        "p50": 0.4400621080181943,
+        "p95": 0.4416801517211602
+      },
+      "y100_total_supply_mrd_p50": 238909383.528768
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.6304297890168327,
+      "min_security_budget_after_y25_pct_p5": 0.4386922221685799,
+      "rho": 0.0,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 107114898.98192263,
+      "y100_fixed_security_budget_pct_p50": 0.022377699282444943,
+      "y100_security_budget_pct": {
+        "p5": 0.4386922221685799,
+        "p50": 0.43983565864245905,
+        "p95": 0.44102250256488
+      },
+      "y100_total_supply_mrd_p50": 239038837.691868
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.6248422443306068,
+      "min_security_budget_after_y25_pct_p5": 0.44450184531371173,
+      "rho": 0.0,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 188899728.03897423,
+      "y100_fixed_security_budget_pct_p50": 0.04132544790701248,
+      "y100_security_budget_pct": {
+        "p5": 0.44450184531371173,
+        "p50": 0.4470493524767339,
+        "p95": 0.44992617316142963
+      },
+      "y100_total_supply_mrd_p50": 235222305.310368
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.6220155409317261,
+      "min_security_budget_after_y25_pct_p5": 0.4444162678259435,
+      "rho": 0.0,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 105349356.82119596,
+      "y100_fixed_security_budget_pct_p50": 0.050763439016598404,
+      "y100_security_budget_pct": {
+        "p5": 0.4444162678259435,
+        "p50": 0.4462820740331896,
+        "p95": 0.4496274703037785
+      },
+      "y100_total_supply_mrd_p50": 235551205.596816
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.5703823394813932,
+      "min_security_budget_after_y25_pct_p5": 0.4879617244427765,
+      "rho": 0.0,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 169624817.47478133,
+      "y100_fixed_security_budget_pct_p50": 0.21556897460733776,
+      "y100_security_budget_pct": {
+        "p5": 0.4879617244427765,
+        "p50": 0.4999912621214537,
+        "p95": 0.5167302412128937
+      },
+      "y100_total_supply_mrd_p50": 210259685.622672
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.5649543523643502,
+      "min_security_budget_after_y25_pct_p5": 0.48943257894497216,
+      "rho": 0.0,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 88114368.9689698,
+      "y100_fixed_security_budget_pct_p50": 0.24509875282750465,
+      "y100_security_budget_pct": {
+        "p5": 0.48943257894497216,
+        "p50": 0.5087675670493998,
+        "p95": 0.648082996966113
+      },
+      "y100_total_supply_mrd_p50": 207891678.821436
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.5158451199061818,
+      "min_security_budget_after_y25_pct_p5": 0.5410703197609983,
+      "rho": 0.0,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 149410715.2070291,
+      "y100_fixed_security_budget_pct_p50": 0.43020459394450217,
+      "y100_security_budget_pct": {
+        "p5": 0.5410703197609983,
+        "p50": 0.5586527021452187,
+        "p95": 0.8858529933059189
+      },
+      "y100_total_supply_mrd_p50": 190463745.187152
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.5193902282247526,
+      "min_security_budget_after_y25_pct_p5": 0.5391100749596611,
+      "rho": 0.0,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 74038267.32531345,
+      "y100_fixed_security_budget_pct_p50": 0.4621359947452326,
+      "y100_security_budget_pct": {
+        "p5": 0.5420229302738863,
+        "p50": 0.56061512601979,
+        "p95": 1.030833222949283
+      },
+      "y100_total_supply_mrd_p50": 190552978.685376
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.6319111745692704,
+      "min_security_budget_after_y25_pct_p5": 0.43867004728210907,
+      "rho": 0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 193043263.70476577,
+      "y100_fixed_security_budget_pct_p50": 0.025354726706269773,
+      "y100_security_budget_pct": {
+        "p5": 0.43867004728210907,
+        "p50": 0.4400943929474415,
+        "p95": 0.442255381014885
+      },
+      "y100_total_supply_mrd_p50": 238929590.712204
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.6329497565065867,
+      "min_security_budget_after_y25_pct_p5": 0.4388442336330084,
+      "rho": 0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 103833311.35785422,
+      "y100_fixed_security_budget_pct_p50": 0.024450589038293086,
+      "y100_security_budget_pct": {
+        "p5": 0.4388442336330084,
+        "p50": 0.44006132340837717,
+        "p95": 0.44226915128493405
+      },
+      "y100_total_supply_mrd_p50": 238913621.092044
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.6219396966980766,
+      "min_security_budget_after_y25_pct_p5": 0.4441058158077123,
+      "rho": 0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 190479116.7672386,
+      "y100_fixed_security_budget_pct_p50": 0.05002206296085878,
+      "y100_security_budget_pct": {
+        "p5": 0.4441058158077123,
+        "p50": 0.4463893779579304,
+        "p95": 0.45096903922971066
+      },
+      "y100_total_supply_mrd_p50": 235514226.238812
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.618599978045721,
+      "min_security_budget_after_y25_pct_p5": 0.4438630697598811,
+      "rho": 0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 107573060.42775506,
+      "y100_fixed_security_budget_pct_p50": 0.04844692364243351,
+      "y100_security_budget_pct": {
+        "p5": 0.4438630697598811,
+        "p50": 0.4465808560636994,
+        "p95": 0.4501426494004024
+      },
+      "y100_total_supply_mrd_p50": 235402772.95854
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.5579129028660279,
+      "min_security_budget_after_y25_pct_p5": 0.49135311993150954,
+      "rho": 0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 168148297.3292842,
+      "y100_fixed_security_budget_pct_p50": 0.2572805745433827,
+      "y100_security_budget_pct": {
+        "p5": 0.49135311993150954,
+        "p50": 0.504742863860736,
+        "p95": 0.5684378343744587
+      },
+      "y100_total_supply_mrd_p50": 208491569.20944
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.5650251741022035,
+      "min_security_budget_after_y25_pct_p5": 0.4866104286081992,
+      "rho": 0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 87982865.29459354,
+      "y100_fixed_security_budget_pct_p50": 0.24771508902421127,
+      "y100_security_budget_pct": {
+        "p5": 0.4866104286081992,
+        "p50": 0.5049603316317687,
+        "p95": 0.5203630569686926
+      },
+      "y100_total_supply_mrd_p50": 208736698.127472
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.509419057496525,
+      "min_security_budget_after_y25_pct_p5": 0.5395132183458383,
+      "rho": 0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 150866095.6473413,
+      "y100_fixed_security_budget_pct_p50": 0.5161192180039074,
+      "y100_security_budget_pct": {
+        "p5": 0.545362411576727,
+        "p50": 0.5878093835705006,
+        "p95": 1.1306550857871285
+      },
+      "y100_total_supply_mrd_p50": 190415319.144156
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.5187109074787385,
+      "min_security_budget_after_y25_pct_p5": 0.5387175105549485,
+      "rho": 0.4,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 74969228.73913956,
+      "y100_fixed_security_budget_pct_p50": 0.5412770886953766,
+      "y100_security_budget_pct": {
+        "p5": 0.546426693064957,
+        "p50": 0.6034585107275939,
+        "p95": 1.325820954409759
+      },
+      "y100_total_supply_mrd_p50": 190110731.660424
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.6321050680005392,
+      "min_security_budget_after_y25_pct_p5": 0.43867488876550426,
+      "rho": 0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 193540024.3749709,
+      "y100_fixed_security_budget_pct_p50": 0.02328363535055684,
+      "y100_security_budget_pct": {
+        "p5": 0.43867488876550426,
+        "p50": 0.439848933203445,
+        "p95": 0.4414752704667212
+      },
+      "y100_total_supply_mrd_p50": 238995539.72046
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.05,
+      "max_inflation_after_y25_pct_p95": 0.6331870465873501,
+      "min_security_budget_after_y25_pct_p5": 0.43858376997597814,
+      "rho": 0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 110445818.15925716,
+      "y100_fixed_security_budget_pct_p50": 0.022158908865995402,
+      "y100_security_budget_pct": {
+        "p5": 0.43858376997597814,
+        "p50": 0.43994793962858136,
+        "p95": 0.4420894794650018
+      },
+      "y100_total_supply_mrd_p50": 238953459.332988
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.6236360588943052,
+      "min_security_budget_after_y25_pct_p5": 0.4442106709335065,
+      "rho": 0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 190405682.1807177,
+      "y100_fixed_security_budget_pct_p50": 0.05155661667623267,
+      "y100_security_budget_pct": {
+        "p5": 0.4442106709335065,
+        "p50": 0.4467408415067735,
+        "p95": 0.4504807580196838
+      },
+      "y100_total_supply_mrd_p50": 235309657.11066
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.1,
+      "max_inflation_after_y25_pct_p95": 0.6246296716144318,
+      "min_security_budget_after_y25_pct_p5": 0.44370319269273334,
+      "rho": 0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 105867099.48769124,
+      "y100_fixed_security_budget_pct_p50": 0.05153429347455432,
+      "y100_security_budget_pct": {
+        "p5": 0.44370319269273334,
+        "p50": 0.4464208792331088,
+        "p95": 0.45121851918188116
+      },
+      "y100_total_supply_mrd_p50": 235473690.374244
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.5590178183782968,
+      "min_security_budget_after_y25_pct_p5": 0.48851042932483496,
+      "rho": 0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 166950275.9726499,
+      "y100_fixed_security_budget_pct_p50": 0.24234675902059874,
+      "y100_security_budget_pct": {
+        "p5": 0.48949610311903885,
+        "p50": 0.5046904155951312,
+        "p95": 0.5672286979169331
+      },
+      "y100_total_supply_mrd_p50": 209155519.7307
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 0.5,
+      "max_inflation_after_y25_pct_p95": 0.5623052979115197,
+      "min_security_budget_after_y25_pct_p5": 0.48952863859990864,
+      "rho": 0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 88786412.11251365,
+      "y100_fixed_security_budget_pct_p50": 0.20996932938633406,
+      "y100_security_budget_pct": {
+        "p5": 0.48952863859990864,
+        "p50": 0.5039265151684935,
+        "p95": 0.546998964309622
+      },
+      "y100_total_supply_mrd_p50": 208755962.279388
+    },
+    {
+      "base_loss": 0.0025,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.5094352139961025,
+      "min_security_budget_after_y25_pct_p5": 0.5368463737943691,
+      "rho": 0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 149937691.7488591,
+      "y100_fixed_security_budget_pct_p50": 0.49054068168081055,
+      "y100_security_budget_pct": {
+        "p5": 0.5370836242345409,
+        "p50": 0.5626788115746979,
+        "p95": 0.8666578950530086
+      },
+      "y100_total_supply_mrd_p50": 190775689.935588
+    },
+    {
+      "base_loss": 0.01,
+      "fee_mult": 1.0,
+      "max_inflation_after_y25_pct_p95": 0.5321140840551221,
+      "min_security_budget_after_y25_pct_p5": 0.5383938406419321,
+      "rho": 0.8,
+      "seeds": 50,
+      "tail_bound_violations": 0,
+      "y100_active_supply_mrd_p50": 74137701.16656822,
+      "y100_fixed_security_budget_pct_p50": 0.5062967756654168,
+      "y100_security_budget_pct": {
+        "p5": 0.5437452070528617,
+        "p50": 0.58960583327498,
+        "p95": 0.9841366137259621
+      },
+      "y100_total_supply_mrd_p50": 189706824.824436
+    }
+  ],
+  "double_run_csv_sha256": "52d302e94c2c5672694860a2acabf575ae2ca537b9891fbc0cd6f25f4b85154b",
+  "reproducible_bit_identical": true,
+  "seeds_per_cell": 50,
+  "summary": {
+    "worst_case_fixed_y100_security_budget_p50_pct": 0.022158908865995402,
+    "worst_case_hybrid_max_inflation_after_y25_p95_pct": 0.634276626279706,
+    "worst_case_hybrid_min_security_budget_after_y25_p5_pct": 0.4384502979952289
+  },
+  "tail_bounds_arcs": {
+    "max": 200000000,
+    "min": 50000000,
+    "target_fee": 150000000
+  },
+  "total_100yr_runs": 2000,
+  "total_grid_cells": 40,
+  "total_tail_bound_violations": 0
+}

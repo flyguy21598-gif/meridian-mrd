@@ -1,0 +1,45 @@
+{
+  "scenario": "eclipse",
+  "seed": 2,
+  "delivery_codes": [
+    "OK:h=1:tip=true:reorg=false:orphans=0",
+    "OK:h=1:tip=true:reorg=false:orphans=0",
+    "OK:h=2:tip=true:reorg=false:orphans=0",
+    "OK:h=3:tip=true:reorg=false:orphans=0",
+    "OK:h=4:tip=true:reorg=false:orphans=0",
+    "OK:h=5:tip=true:reorg=false:orphans=0",
+    "OK:h=6:tip=true:reorg=false:orphans=0",
+    "OK:h=2:tip=true:reorg=false:orphans=0",
+    "OK:h=3:tip=true:reorg=false:orphans=0",
+    "OK:h=2:tip=false:reorg=false:orphans=0",
+    "OK:h=3:tip=false:reorg=false:orphans=0",
+    "OK:h=4:tip=true:reorg=true:orphans=0",
+    "OK:h=5:tip=true:reorg=false:orphans=0",
+    "OK:h=6:tip=true:reorg=false:orphans=0"
+  ],
+  "nodes": [
+    {
+      "node": 0,
+      "tip_hash": "079f95ecaa70ff25b6263b4fe5bc7aecd53763ecdf5e83b919aa0ef99a7931d6",
+      "tip_height": 6,
+      "cum_work": "112",
+      "utxo_count": 6,
+      "total_supply_arcs": 30000000000,
+      "utxo_digest_sha256": "bf3cf8603a6885a56be340166f5f5c57b88b86a74edc262b84fcf077279286c5",
+      "orphan_pool_len": 0,
+      "reorg_count": 0
+    },
+    {
+      "node": 1,
+      "tip_hash": "079f95ecaa70ff25b6263b4fe5bc7aecd53763ecdf5e83b919aa0ef99a7931d6",
+      "tip_height": 6,
+      "cum_work": "112",
+      "utxo_count": 6,
+      "total_supply_arcs": 30000000000,
+      "utxo_digest_sha256": "bf3cf8603a6885a56be340166f5f5c57b88b86a74edc262b84fcf077279286c5",
+      "orphan_pool_len": 0,
+      "reorg_count": 1
+    }
+  ],
+  "all_nodes_converged": true
+}

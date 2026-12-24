@@ -1,0 +1,43 @@
+{
+  "hash_domain_parts_xof": {
+    "checked": 3,
+    "mismatches": 0,
+    "examples": []
+  },
+  "merkle": {
+    "checked": 14,
+    "mismatches": 0,
+    "examples": []
+  },
+  "bits_to_target": {
+    "checked": 49,
+    "mismatches": 0,
+    "examples": []
+  },
+  "target_to_bits_roundtrip": {
+    "checked": 49,
+    "mismatches": 0,
+    "examples": []
+  },
+  "block_work_exact": {
+    "checked": 49,
+    "mismatches": 0,
+    "examples": []
+  },
+  "lwma_exact": {
+    "checked": 24,
+    "mismatches": 0,
+    "examples": []
+  },
+  "subsidy": {
+    "checked": 102,
+    "mismatches": 0,
+    "examples": []
+  },
+  "hybrid_pow_digests": {
+    "checked": 7,
+    "mismatches": 0,
+    "examples": []
+  },
+  "_total_mismatches": 0
+}

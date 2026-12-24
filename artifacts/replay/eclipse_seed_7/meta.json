@@ -1,0 +1,7 @@
+{
+  "scenario": "eclipse",
+  "seed": 7,
+  "num_nodes": 2,
+  "binary_sha256": "0cf965f27c43efa3c83f53fb77c1141aba7829082375317bfb74c6cf68b79411",
+  "genesis_timestamp": 1767225600
+}

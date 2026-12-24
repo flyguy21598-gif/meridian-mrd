@@ -16,6 +16,6 @@ meridian-pow = { path = "../meridian-pow" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
-tower-http.workspace = true
+sha2.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

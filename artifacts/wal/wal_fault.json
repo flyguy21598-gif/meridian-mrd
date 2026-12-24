@@ -1,0 +1,464 @@
+{
+  "binary_sha256": "d6c7eb28ecc2ecaa1e3a356f2149e06ac54ad626ae3a0ced78ba68f44fc7c31a",
+  "seeds_per_policy": 10,
+  "summary": {
+    "Background": {
+      "raw_copy_max_lag_commits": 55,
+      "raw_copy_valid_and_conserved": 5,
+      "trials": 10,
+      "vacuum_snapshots_total": 138,
+      "vacuum_snapshots_valid": 138,
+      "wal_recovery_pass": 10
+    },
+    "InlineTruncate": {
+      "raw_copy_max_lag_commits": 0,
+      "raw_copy_valid_and_conserved": 10,
+      "trials": 10,
+      "vacuum_snapshots_total": 17,
+      "vacuum_snapshots_valid": 17,
+      "wal_recovery_pass": 10
+    }
+  },
+  "trials": [
+    {
+      "kill_delay_ms": 267,
+      "last_acked_seq": 11,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 11
+      },
+      "seed": 1,
+      "vacuum_into_snapshots": {
+        "total": 2,
+        "valid_and_conserved": 2
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 12
+      }
+    },
+    {
+      "kill_delay_ms": 390,
+      "last_acked_seq": 16,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 16
+      },
+      "seed": 2,
+      "vacuum_into_snapshots": {
+        "total": 3,
+        "valid_and_conserved": 3
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 16
+      }
+    },
+    {
+      "kill_delay_ms": 313,
+      "last_acked_seq": 13,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 13
+      },
+      "seed": 3,
+      "vacuum_into_snapshots": {
+        "total": 2,
+        "valid_and_conserved": 2
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 13
+      }
+    },
+    {
+      "kill_delay_ms": 123,
+      "last_acked_seq": 5,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 5
+      },
+      "seed": 4,
+      "vacuum_into_snapshots": {
+        "total": 0,
+        "valid_and_conserved": 0
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 5
+      }
+    },
+    {
+      "kill_delay_ms": 444,
+      "last_acked_seq": 20,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 20
+      },
+      "seed": 5,
+      "vacuum_into_snapshots": {
+        "total": 3,
+        "valid_and_conserved": 3
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 20
+      }
+    },
+    {
+      "kill_delay_ms": 246,
+      "last_acked_seq": 10,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 10
+      },
+      "seed": 6,
+      "vacuum_into_snapshots": {
+        "total": 1,
+        "valid_and_conserved": 1
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 10
+      }
+    },
+    {
+      "kill_delay_ms": 277,
+      "last_acked_seq": 13,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 13
+      },
+      "seed": 7,
+      "vacuum_into_snapshots": {
+        "total": 2,
+        "valid_and_conserved": 2
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 13
+      }
+    },
+    {
+      "kill_delay_ms": 195,
+      "last_acked_seq": 9,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 9
+      },
+      "seed": 8,
+      "vacuum_into_snapshots": {
+        "total": 1,
+        "valid_and_conserved": 1
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 10
+      }
+    },
+    {
+      "kill_delay_ms": 234,
+      "last_acked_seq": 10,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 10
+      },
+      "seed": 9,
+      "vacuum_into_snapshots": {
+        "total": 1,
+        "valid_and_conserved": 1
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 10
+      }
+    },
+    {
+      "kill_delay_ms": 331,
+      "last_acked_seq": 14,
+      "policy": "InlineTruncate",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 0,
+        "seq": 14
+      },
+      "seed": 10,
+      "vacuum_into_snapshots": {
+        "total": 2,
+        "valid_and_conserved": 2
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 15
+      }
+    },
+    {
+      "kill_delay_ms": 140,
+      "last_acked_seq": 40,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": false,
+        "integrity_ok": true,
+        "lag_behind_ack": 40,
+        "seq": 0
+      },
+      "seed": 1,
+      "vacuum_into_snapshots": {
+        "total": 7,
+        "valid_and_conserved": 7
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 40
+      }
+    },
+    {
+      "kill_delay_ms": 396,
+      "last_acked_seq": 105,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 15,
+        "seq": 90
+      },
+      "seed": 2,
+      "vacuum_into_snapshots": {
+        "total": 20,
+        "valid_and_conserved": 20
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 105
+      }
+    },
+    {
+      "kill_delay_ms": 177,
+      "last_acked_seq": 50,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": false,
+        "integrity_ok": true,
+        "lag_behind_ack": 50,
+        "seq": 0
+      },
+      "seed": 3,
+      "vacuum_into_snapshots": {
+        "total": 9,
+        "valid_and_conserved": 9
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 50
+      }
+    },
+    {
+      "kill_delay_ms": 149,
+      "last_acked_seq": 40,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": false,
+        "integrity_ok": true,
+        "lag_behind_ack": 40,
+        "seq": 0
+      },
+      "seed": 4,
+      "vacuum_into_snapshots": {
+        "total": 7,
+        "valid_and_conserved": 7
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 40
+      }
+    },
+    {
+      "kill_delay_ms": 150,
+      "last_acked_seq": 45,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": false,
+        "integrity_ok": true,
+        "lag_behind_ack": 45,
+        "seq": 0
+      },
+      "seed": 5,
+      "vacuum_into_snapshots": {
+        "total": 8,
+        "valid_and_conserved": 8
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 45
+      }
+    },
+    {
+      "kill_delay_ms": 136,
+      "last_acked_seq": 40,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": false,
+        "integrity_ok": true,
+        "lag_behind_ack": 40,
+        "seq": 0
+      },
+      "seed": 6,
+      "vacuum_into_snapshots": {
+        "total": 7,
+        "valid_and_conserved": 7
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 40
+      }
+    },
+    {
+      "kill_delay_ms": 446,
+      "last_acked_seq": 130,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 20,
+        "seq": 110
+      },
+      "seed": 7,
+      "vacuum_into_snapshots": {
+        "total": 25,
+        "valid_and_conserved": 25
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 130
+      }
+    },
+    {
+      "kill_delay_ms": 392,
+      "last_acked_seq": 110,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 10,
+        "seq": 100
+      },
+      "seed": 8,
+      "vacuum_into_snapshots": {
+        "total": 21,
+        "valid_and_conserved": 21
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 110
+      }
+    },
+    {
+      "kill_delay_ms": 367,
+      "last_acked_seq": 105,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 55,
+        "seq": 50
+      },
+      "seed": 9,
+      "vacuum_into_snapshots": {
+        "total": 20,
+        "valid_and_conserved": 20
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 105
+      }
+    },
+    {
+      "kill_delay_ms": 260,
+      "last_acked_seq": 71,
+      "policy": "Background",
+      "raw_single_file_copy": {
+        "conserved": true,
+        "integrity_ok": true,
+        "lag_behind_ack": 16,
+        "seq": 55
+      },
+      "seed": 10,
+      "vacuum_into_snapshots": {
+        "total": 14,
+        "valid_and_conserved": 14
+      },
+      "wal_recovery": {
+        "conserved": true,
+        "integrity_ok": true,
+        "no_acked_loss": true,
+        "recovered_seq": 71
+      }
+    }
+  ]
+}

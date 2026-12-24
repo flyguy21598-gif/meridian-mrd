@@ -1,16 +1,19 @@
 use crate::consensus::{
-    build_genesis_block, validate_block_body, validate_block_header, validate_tx_stateful,
-    ChainParams, ConsensusError,
+    build_genesis_block, validate_block_body, validate_block_precheck, validate_header_context,
+    validate_header_pow, validate_tx_stateful, ChainParams, ConsensusError,
+    PUBLIC_MAINNET_LAUNCH_BLOCKED,
 };
+use crate::orphans::OrphanPool;
 use crate::mempool::{Mempool, MempoolEntry};
 use crate::storage::{Storage, StorageError, StoredBlockMeta, TxLocation};
 use crate::types::{Block, BlockHeader, BlockUndo, OutPoint, Transaction, UtxoEntry};
-use meridian_crypto::{Address, Hash256};
+use meridian_crypto::{Address, Hash256, Network};
 use meridian_monetary::{consensus_block_subsidy, MIN_FEE_RATE_ARCS_PER_BYTE};
 use meridian_pow::{block_work, compute_next_bits_lwma, EpochDag, PowAlgorithm};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 
@@ -34,6 +37,9 @@ pub struct BlockAcceptResult {
     pub reorg_occurred: bool,
     pub reorg_depth: usize,
     pub cumulative_work: u128,
+    /// Number of buffered orphan descendants connected as a consequence of this block.
+    #[serde(default)]
+    pub orphans_connected: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,7 +72,10 @@ pub struct Blockchain {
     pub params: ChainParams,
     pub storage: Storage,
     pub mempool: Mempool,
-    dag_cache: HashMap<u64, EpochDag>,
+    /// LRU cache keyed by `(epoch, boundary_ancestor_hash)`; most-recently-used last.
+    dag_cache: Vec<((u64, Hash256), Arc<EpochDag>)>,
+    orphans: OrphanPool,
+    dag_builds: u64,
 }
 
 impl Blockchain {
@@ -81,11 +90,17 @@ impl Blockchain {
     }
 
     fn init_with_storage(storage: Storage, params: ChainParams) -> Result<Self, ChainError> {
+        // Defense in depth: the mainnet interlock is enforced at open, not only at header validation.
+        if params.network == Network::MainnetSpec && PUBLIC_MAINNET_LAUNCH_BLOCKED {
+            return Err(ConsensusError::MainnetLaunchBlocked.into());
+        }
         let mut chain = Self {
             params,
             storage,
             mempool: Mempool::new(2048, 8_000_000),
-            dag_cache: HashMap::new(),
+            dag_cache: Vec::new(),
+            orphans: OrphanPool::new(),
+            dag_builds: 0,
         };
         if chain.storage.get_tip_hash()?.is_none() {
             let genesis = build_genesis_block(&chain.params);
@@ -155,24 +170,78 @@ impl Blockchain {
         })
     }
 
-    /// Get or deterministically build the Epoch DAG for `height`.
-    pub fn get_or_build_dag(&mut self, height: u64) -> Result<EpochDag, ChainError> {
-        let epoch = height / self.params.epoch_length;
-        if let Some(dag) = self.dag_cache.get(&epoch) {
-            return Ok(dag.clone());
+    /// Number of epoch DAGs currently cached (bounded by `params.dag_cache_epochs`).
+    pub fn dag_cache_len(&self) -> usize {
+        self.dag_cache.len()
+    }
+
+    /// Total number of DAG constructions performed (cache misses) since open.
+    pub fn dag_builds(&self) -> u64 {
+        self.dag_builds
+    }
+
+    /// `(blocks, bytes, evicted_total, refused_total)` of the orphan pool.
+    pub fn orphan_stats(&self) -> (usize, usize, u64, u64) {
+        (self.orphans.len(), self.orphans.bytes(), self.orphans.evicted, self.orphans.refused)
+    }
+
+    fn dag_for(&mut self, epoch: u64, boundary: Hash256) -> Arc<EpochDag> {
+        let key = (epoch, boundary);
+        if let Some(pos) = self.dag_cache.iter().position(|(k, _)| *k == key) {
+            let entry = self.dag_cache.remove(pos);
+            let dag = entry.1.clone();
+            self.dag_cache.push(entry);
+            return dag;
         }
-        let boundary_height = epoch * self.params.epoch_length;
-        let boundary_hash = if boundary_height == 0 {
-            Hash256::ZERO
-        } else {
-            self.storage
-                .get_main_hash_by_height(boundary_height)?
-                .unwrap_or(Hash256::ZERO)
-        };
-        let seed = EpochDag::derive_seed(epoch, &boundary_hash);
-        let dag = EpochDag::generate(epoch, seed, self.params.pow_config.dag_size_kib);
-        self.dag_cache.insert(epoch, dag.clone());
-        Ok(dag)
+        let seed = EpochDag::derive_seed(epoch, &boundary);
+        let dag = Arc::new(EpochDag::generate(epoch, seed, self.params.pow_config.dag_size_kib));
+        self.dag_builds += 1;
+        self.dag_cache.push((key, dag.clone()));
+        while self.dag_cache.len() > self.params.dag_cache_epochs.max(1) {
+            self.dag_cache.remove(0);
+        }
+        dag
+    }
+
+    /// DAG for a block at `height` whose parent is `parent`. The epoch seed is bound to the
+    /// block's *own ancestry*: the hash of its ancestor at height `epoch*len - 1`
+    /// (zero for epoch 0). This is restart-safe and fork-correct. Because `height == parent+1`
+    /// is verified before this is called, a peer can never trigger a build for a far-future epoch.
+    fn dag_for_parent(&mut self, parent: &StoredBlockMeta, height: u64) -> Result<Arc<EpochDag>, ChainError> {
+        let epoch = height / self.params.epoch_length;
+        if epoch == 0 {
+            return Ok(self.dag_for(0, Hash256::ZERO));
+        }
+        let target_h = epoch * self.params.epoch_length - 1;
+        let mut cur = parent.clone();
+        while cur.height > target_h {
+            cur = self
+                .storage
+                .get_block_meta(&cur.prev_hash)?
+                .ok_or(ConsensusError::UnknownParent(cur.prev_hash))?;
+        }
+        Ok(self.dag_for(epoch, cur.hash))
+    }
+
+    /// DAG a miner needs to extend the current main chain at `height` (`height <= tip + 1`).
+    pub fn get_or_build_dag(&mut self, height: u64) -> Result<Arc<EpochDag>, ChainError> {
+        if height / self.params.epoch_length == 0 {
+            return Ok(self.dag_for(0, Hash256::ZERO));
+        }
+        let tip = self.tip_meta()?;
+        if height > tip.height + 1 || height == 0 {
+            return Err(ConsensusError::HeaderSanity(format!(
+                "no DAG available for height {height} (tip {})",
+                tip.height
+            ))
+            .into());
+        }
+        let parent_hash = self
+            .storage
+            .get_main_hash_by_height(height - 1)?
+            .ok_or(ConsensusError::UnknownParent(Hash256::ZERO))?;
+        let parent = self.storage.get_block_meta(&parent_hash)?.expect("main block meta");
+        self.dag_for_parent(&parent, height)
     }
 
     /// Collect chronological `(timestamp, bits)` ancestors ending at `parent_hash` (inclusive).
@@ -224,6 +293,9 @@ impl Blockchain {
 
     /// Validate and insert a transaction into the local mempool.
     pub fn submit_transaction(&mut self, tx: Transaction) -> Result<Hash256, ChainError> {
+        if self.params.network == Network::MainnetSpec && PUBLIC_MAINNET_LAUNCH_BLOCKED {
+            return Err(ConsensusError::MainnetLaunchBlocked.into());
+        }
         let tip = self.tip_meta()?;
         let lookup = |op: &OutPoint| self.storage.get_utxo(op).ok().flatten();
         let fee = validate_tx_stateful(&tx, &lookup, tip.height + 1, &self.params, true)?;
@@ -240,6 +312,9 @@ impl Blockchain {
         version_bits: u32,
         extra_nonce: u64,
     ) -> Result<Block, ChainError> {
+        if self.params.network == Network::MainnetSpec && PUBLIC_MAINNET_LAUNCH_BLOCKED {
+            return Err(ConsensusError::MainnetLaunchBlocked.into());
+        }
         let tip = self.tip_meta()?;
         let next_height = tip.height + 1;
         let recent = self.collect_recent_headers(&tip.hash, self.params.lwma_window + 2)?;
@@ -331,14 +406,94 @@ impl Blockchain {
         block: Block,
         now_unix_secs: u64,
     ) -> Result<BlockAcceptResult, ChainError> {
+        self.submit_block_from(block, now_unix_secs, None)
+    }
+
+    /// Like `submit_block_with_time`, attributing any buffered orphan to `peer` (for per-peer quotas).
+    /// On success, buffered orphan descendants are connected iteratively.
+    pub fn submit_block_from(
+        &mut self,
+        block: Block,
+        now_unix_secs: u64,
+        peer: Option<&str>,
+    ) -> Result<BlockAcceptResult, ChainError> {
+        let mut res = self.submit_block_inner(block, now_unix_secs, peer)?;
+        res.orphans_connected = self.connect_orphans(res.block_hash, now_unix_secs);
+        Ok(res)
+    }
+
+    fn connect_orphans(&mut self, accepted: Hash256, now: u64) -> usize {
+        let mut connected = 0usize;
+        let mut queue = std::collections::VecDeque::from([accepted]);
+        while let Some(h) = queue.pop_front() {
+            for child in self.orphans.take_children(&h) {
+                let ch = child.hash();
+                if self.submit_block_inner(child, now, None).is_ok() {
+                    connected += 1;
+                    queue.push_back(ch);
+                }
+            }
+        }
+        connected
+    }
+
+    /// Buffer a structurally-sound block whose parent is unknown, then report `UnknownParent`.
+    fn handle_orphan(&mut self, block: Block, peer: Option<&str>) -> Result<BlockAcceptResult, ChainError> {
+        let prev = block.header.prev_hash;
+        let tip_h = self.tip_meta()?.height;
+        if block.header.height > tip_h.saturating_add(self.params.orphan_max_height_ahead) {
+            self.orphans.refused += 1;
+            return Err(ConsensusError::OrphanRejected(format!(
+                "height {} is more than {} ahead of tip {}",
+                block.header.height, self.params.orphan_max_height_ahead, tip_h
+            ))
+            .into());
+        }
+        let size = block.encoded_size();
+        if size > self.params.max_block_bytes {
+            return Err(ConsensusError::BlockTooLarge(size).into());
+        }
+        let (mr, wr) = Block::compute_roots(&block.transactions);
+        if mr != block.header.merkle_root {
+            return Err(ConsensusError::MerkleRootMismatch.into());
+        }
+        if wr != block.header.witness_root {
+            return Err(ConsensusError::WitnessRootMismatch.into());
+        }
+        self.orphans
+            .insert(
+                block,
+                size,
+                peer.unwrap_or("local"),
+                self.params.max_orphan_blocks,
+                self.params.max_orphan_bytes,
+                self.params.max_orphans_per_peer,
+            )
+            .map_err(ConsensusError::OrphanRejected)?;
+        Err(ConsensusError::UnknownParent(prev).into())
+    }
+
+    /// Validation order (cheapest first, PoW late):
+    /// 1. duplicate  2. context-free precheck  3. parent lookup (else orphan path)
+    /// 4. height/MTP/drift/LWMA bits  5. epoch DAG (LRU)  6. PoW  7. roots + body.
+    fn submit_block_inner(
+        &mut self,
+        block: Block,
+        now_unix_secs: u64,
+        peer: Option<&str>,
+    ) -> Result<BlockAcceptResult, ChainError> {
         let bhash = block.hash();
         if self.storage.get_block_meta(&bhash)?.is_some() {
             return Err(ChainError::DuplicateBlock(bhash));
         }
-        let parent_meta = self
-            .storage
-            .get_block_meta(&block.header.prev_hash)?
-            .ok_or(ConsensusError::UnknownParent(block.header.prev_hash))?;
+        if self.orphans.contains(&bhash) {
+            return Err(ChainError::DuplicateBlock(bhash));
+        }
+        validate_block_precheck(&block, &self.params)?;
+        let parent_meta = match self.storage.get_block_meta(&block.header.prev_hash)? {
+            Some(m) => m,
+            None => return self.handle_orphan(block, peer),
+        };
         let parent_block = self
             .storage
             .get_block(&parent_meta.hash)?
@@ -346,17 +501,15 @@ impl Blockchain {
 
         let recent_headers =
             self.collect_recent_headers(&parent_meta.hash, self.params.lwma_window + 2)?;
-        let dag = self.get_or_build_dag(block.header.height)?;
-
-        // 1. Validate header (PoW, timestamp MTP/drift, LWMA bits, version)
-        validate_block_header(
+        validate_header_context(
             &block.header,
             &parent_block.header,
             &recent_headers,
             now_unix_secs,
-            &dag,
             &self.params,
         )?;
+        let dag = self.dag_for_parent(&parent_meta, block.header.height)?;
+        validate_header_pow(&block.header, &dag, &self.params)?;
 
         let new_cum_work = parent_meta
             .cum_work
@@ -383,6 +536,7 @@ impl Blockchain {
                 reorg_occurred: false,
                 reorg_depth: 0,
                 cumulative_work: new_cum_work,
+                orphans_connected: 0,
             });
         }
 
@@ -405,6 +559,7 @@ impl Blockchain {
                 reorg_occurred: false,
                 reorg_depth: 0,
                 cumulative_work: new_cum_work,
+                orphans_connected: 0,
             });
         }
 
@@ -462,6 +617,7 @@ impl Blockchain {
             reorg_occurred: true,
             reorg_depth,
             cumulative_work: new_cum_work,
+            orphans_connected: 0,
         })
     }
 

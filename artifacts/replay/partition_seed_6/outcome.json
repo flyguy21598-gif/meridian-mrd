@@ -1,0 +1,72 @@
+{
+  "scenario": "partition",
+  "seed": 6,
+  "delivery_codes": [
+    "OK:h=1:tip=true:reorg=false:orphans=0",
+    "OK:h=1:tip=true:reorg=false:orphans=0",
+    "OK:h=1:tip=true:reorg=false:orphans=0",
+    "OK:h=2:tip=true:reorg=false:orphans=0",
+    "OK:h=2:tip=true:reorg=false:orphans=0",
+    "OK:h=2:tip=true:reorg=false:orphans=0",
+    "OK:h=3:tip=true:reorg=false:orphans=0",
+    "OK:h=3:tip=true:reorg=false:orphans=0",
+    "OK:h=4:tip=true:reorg=false:orphans=0",
+    "OK:h=4:tip=true:reorg=false:orphans=0",
+    "OK:h=5:tip=true:reorg=false:orphans=0",
+    "OK:h=5:tip=true:reorg=false:orphans=0",
+    "OK:h=3:tip=true:reorg=false:orphans=0",
+    "OK:h=4:tip=true:reorg=false:orphans=0",
+    "OK:h=5:tip=true:reorg=false:orphans=0",
+    "OK:h=6:tip=true:reorg=false:orphans=0",
+    "OK:h=7:tip=true:reorg=false:orphans=0",
+    "OK:h=3:tip=false:reorg=false:orphans=0",
+    "OK:h=3:tip=false:reorg=false:orphans=0",
+    "OK:h=4:tip=false:reorg=false:orphans=0",
+    "OK:h=4:tip=false:reorg=false:orphans=0",
+    "OK:h=5:tip=false:reorg=false:orphans=0",
+    "OK:h=5:tip=false:reorg=false:orphans=0",
+    "OK:h=6:tip=true:reorg=true:orphans=0",
+    "OK:h=6:tip=true:reorg=true:orphans=0",
+    "OK:h=7:tip=true:reorg=false:orphans=0",
+    "OK:h=7:tip=true:reorg=false:orphans=0",
+    "OK:h=3:tip=false:reorg=false:orphans=0",
+    "OK:h=4:tip=false:reorg=false:orphans=0",
+    "OK:h=5:tip=false:reorg=false:orphans=0"
+  ],
+  "nodes": [
+    {
+      "node": 0,
+      "tip_hash": "60ec60b795237396d95ab6d2878818f6ed4ca5d0c6763feb234bd3b8ec82a5a8",
+      "tip_height": 7,
+      "cum_work": "128",
+      "utxo_count": 7,
+      "total_supply_arcs": 35000000000,
+      "utxo_digest_sha256": "c2a3e7984aa97ffe8465e542edd3582d9251d8725ffa7e144725df0fcd858f4e",
+      "orphan_pool_len": 0,
+      "reorg_count": 1
+    },
+    {
+      "node": 1,
+      "tip_hash": "60ec60b795237396d95ab6d2878818f6ed4ca5d0c6763feb234bd3b8ec82a5a8",
+      "tip_height": 7,
+      "cum_work": "128",
+      "utxo_count": 7,
+      "total_supply_arcs": 35000000000,
+      "utxo_digest_sha256": "c2a3e7984aa97ffe8465e542edd3582d9251d8725ffa7e144725df0fcd858f4e",
+      "orphan_pool_len": 0,
+      "reorg_count": 1
+    },
+    {
+      "node": 2,
+      "tip_hash": "60ec60b795237396d95ab6d2878818f6ed4ca5d0c6763feb234bd3b8ec82a5a8",
+      "tip_height": 7,
+      "cum_work": "128",
+      "utxo_count": 7,
+      "total_supply_arcs": 35000000000,
+      "utxo_digest_sha256": "c2a3e7984aa97ffe8465e542edd3582d9251d8725ffa7e144725df0fcd858f4e",
+      "orphan_pool_len": 0,
+      "reorg_count": 0
+    }
+  ],
+  "all_nodes_converged": true
+}

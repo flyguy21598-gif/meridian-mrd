@@ -1,0 +1,308 @@
+{
+  "binary_sha256": "055e4c0ac2ef1dd9c35a2c05550e377afab03208431dc18b113ef4d3541eeeab",
+  "caveat": "Loopback only: all attackers share 127.0.0.1 but get distinct ip:port identities by design (testnet), so reconnecting attackers evade bans here; on non-loopback networks identity is the source IP.",
+  "host_cpus": 4,
+  "params": {
+    "chain": "fast_test",
+    "orphan_limits": {
+      "blocks": 64,
+      "bytes": 8000000,
+      "height_ahead": 288,
+      "per_peer": 16
+    },
+    "pow": "mrd-hybrid testnet_default (scratch 256 lanes, 24 mem rounds, 12 compute rounds), DAG 512 KiB",
+    "token_bucket": {
+      "capacity": 200.0,
+      "refill_per_s": 50.0
+    }
+  },
+  "per_class_rejection_cost": {
+    "dag_builds_during_all_classes": 0,
+    "dag_cache_len": 1,
+    "duplicate": {
+      "dist_us": {
+        "max": 237.558,
+        "mean": 10.185560500000033,
+        "n": 2000,
+        "p50": 8.927,
+        "p95": 10.919,
+        "p99": 66.739
+      },
+      "rejected": 2000
+    },
+    "forged_pow_full_path": {
+      "dist_us": {
+        "max": 143.36,
+        "mean": 73.11388999999998,
+        "n": 500,
+        "p50": 67.983,
+        "p95": 108.976,
+        "p99": 126.99799999999999
+      },
+      "rejected": 500
+    },
+    "known_parent_far_height": {
+      "dist_us": {
+        "max": 442.058,
+        "mean": 61.034097,
+        "n": 2000,
+        "p50": 55.429,
+        "p95": 95.426,
+        "p99": 128.979
+      },
+      "rejected": 2000
+    },
+    "known_parent_wrong_bits": {
+      "dist_us": {
+        "max": 455.07300000000004,
+        "mean": 60.930689999999956,
+        "n": 2000,
+        "p50": 56.31,
+        "p95": 95.193,
+        "p99": 112.15700000000001
+      },
+      "rejected": 2000
+    },
+    "orphan_unknown_parent": {
+      "dist_us": {
+        "max": 111.616,
+        "mean": 34.744520499999965,
+        "n": 2000,
+        "p50": 32.355,
+        "p95": 46.726,
+        "p99": 77.64
+      },
+      "evicted": 1936,
+      "pool_blocks": 64,
+      "pool_bytes": 20416,
+      "refused": 0,
+      "rejected": 2000
+    },
+    "precheck_bits_out_of_range": {
+      "dist_us": {
+        "max": 261.08000000000004,
+        "mean": 8.309747499999999,
+        "n": 2000,
+        "p50": 7.442,
+        "p95": 7.752,
+        "p99": 38.175
+      },
+      "rejected": 2000
+    },
+    "precheck_empty_block": {
+      "dist_us": {
+        "max": 108.43700000000001,
+        "mean": 7.790347000000003,
+        "n": 2000,
+        "p50": 7.124,
+        "p95": 7.465,
+        "p99": 25.126
+      },
+      "rejected": 2000
+    },
+    "reference_single_pow_eval": {
+      "dist_us": {
+        "max": 103.263,
+        "mean": 10.538495999999997,
+        "n": 500,
+        "p50": 9.841,
+        "p95": 9.918000000000001,
+        "p99": 38.942
+      }
+    }
+  },
+  "tcp_scenarios": [
+    {
+      "attacker_backlog_frames": {
+        "max": 22.0,
+        "mean": 22.0,
+        "n": 439,
+        "p50": 22.0,
+        "p95": 22.0,
+        "p99": 22.0
+      },
+      "attacker_connections": 1,
+      "bans_total": 1,
+      "blocks_processed_by_node": 2,
+      "cpu_saturation_pct_of_one_core": 6.793560145205043,
+      "dag_builds_total": 1,
+      "frames_sent_by_attackers": 24,
+      "honest_tip_query_latency_us_during": {
+        "max": 5634.449,
+        "mean": 382.275173001311,
+        "n": 763,
+        "p50": 298.822,
+        "p95": 727.563,
+        "p99": 1643.2269999999999
+      },
+      "honest_tip_query_latency_us_idle": {
+        "max": 554.81,
+        "mean": 257.6283006535948,
+        "n": 153,
+        "p50": 245.8,
+        "p95": 351.26800000000003,
+        "p99": 440.09700000000004
+      },
+      "invalid_messages_rejected": 2,
+      "node_connected_peers_end": 0,
+      "orphan_pool": {
+        "blocks": 0,
+        "bytes": 0,
+        "evicted": 0,
+        "refused": 0
+      },
+      "orphan_syncs_suppressed": 0,
+      "process_cpu_seconds": 0.34,
+      "reconnect_after_drop": false,
+      "scenario": "S1_single_conn_forged_pow_blocks",
+      "seconds": 5,
+      "tcp_connections_opened": 1,
+      "throttle_events": 0,
+      "wall_seconds": 5.004739676
+    },
+    {
+      "attacker_backlog_frames": {
+        "max": 39214.0,
+        "mean": 34299.754022988505,
+        "n": 435,
+        "p50": 39214.0,
+        "p95": 39214.0,
+        "p99": 39214.0
+      },
+      "attacker_connections": 8,
+      "bans_total": 2479,
+      "blocks_processed_by_node": 4958,
+      "cpu_saturation_pct_of_one_core": 50.72230396028315,
+      "dag_builds_total": 1,
+      "frames_sent_by_attackers": 44172,
+      "honest_tip_query_latency_us_during": {
+        "max": 5608.867,
+        "mean": 369.6098817480717,
+        "n": 778,
+        "p50": 285.79400000000004,
+        "p95": 889.462,
+        "p99": 1895.386
+      },
+      "honest_tip_query_latency_us_idle": {
+        "max": 1120.717,
+        "mean": 290.5118300653594,
+        "n": 153,
+        "p50": 264.03000000000003,
+        "p95": 482.42400000000004,
+        "p99": 542.99
+      },
+      "invalid_messages_rejected": 4958,
+      "node_connected_peers_end": 0,
+      "orphan_pool": {
+        "blocks": 0,
+        "bytes": 0,
+        "evicted": 0,
+        "refused": 0
+      },
+      "orphan_syncs_suppressed": 0,
+      "process_cpu_seconds": 2.54,
+      "reconnect_after_drop": true,
+      "scenario": "S2_reconnect_storm_forged_pow_blocks_8conns",
+      "seconds": 5,
+      "tcp_connections_opened": 2596,
+      "throttle_events": 0,
+      "wall_seconds": 5.007658962
+    },
+    {
+      "attacker_backlog_frames": {
+        "max": 110.0,
+        "mean": 110.0,
+        "n": 439,
+        "p50": 110.0,
+        "p95": 110.0,
+        "p99": 110.0
+      },
+      "attacker_connections": 1,
+      "bans_total": 1,
+      "blocks_processed_by_node": 21,
+      "cpu_saturation_pct_of_one_core": 5.987938488317456,
+      "dag_builds_total": 1,
+      "frames_sent_by_attackers": 131,
+      "honest_tip_query_latency_us_during": {
+        "max": 1288.328,
+        "mean": 297.72786889460156,
+        "n": 778,
+        "p50": 278.12699999999995,
+        "p95": 422.612,
+        "p99": 594.776
+      },
+      "honest_tip_query_latency_us_idle": {
+        "max": 392.742,
+        "mean": 248.27234640522877,
+        "n": 153,
+        "p50": 236.98600000000002,
+        "p95": 328.027,
+        "p99": 354.47499999999997
+      },
+      "invalid_messages_rejected": 5,
+      "node_connected_peers_end": 0,
+      "orphan_pool": {
+        "blocks": 16,
+        "bytes": 5104,
+        "evicted": 0,
+        "refused": 5
+      },
+      "orphan_syncs_suppressed": 15,
+      "process_cpu_seconds": 0.3,
+      "reconnect_after_drop": false,
+      "scenario": "S3_orphan_flood_single_conn",
+      "seconds": 5,
+      "tcp_connections_opened": 1,
+      "throttle_events": 0,
+      "wall_seconds": 5.010071506
+    },
+    {
+      "attacker_backlog_frames": {
+        "max": 1049454.0,
+        "mean": 535466.5580357143,
+        "n": 448,
+        "p50": 543743.0,
+        "p95": 994978.0,
+        "p99": 1039306.0
+      },
+      "attacker_connections": 8,
+      "bans_total": 285,
+      "blocks_processed_by_node": 58263,
+      "cpu_saturation_pct_of_one_core": 354.14858548748583,
+      "dag_builds_total": 1,
+      "frames_sent_by_attackers": 1107631,
+      "honest_tip_query_latency_us_during": {
+        "max": 4667.7919999999995,
+        "mean": 495.26017821782165,
+        "n": 808,
+        "p50": 319.625,
+        "p95": 1473.242,
+        "p99": 2923.27
+      },
+      "honest_tip_query_latency_us_idle": {
+        "max": 422.96,
+        "mean": 260.14907843137263,
+        "n": 153,
+        "p50": 251.16,
+        "p95": 326.003,
+        "p99": 362.049
+      },
+      "invalid_messages_rejected": 2824,
+      "node_connected_peers_end": 8,
+      "orphan_pool": {
+        "blocks": 64,
+        "bytes": 20416,
+        "evicted": 58173,
+        "refused": 26
+      },
+      "orphan_syncs_suppressed": 57942,
+      "process_cpu_seconds": 17.71,
+      "reconnect_after_drop": true,
+      "scenario": "S4_orphan_flood_reconnect_8conns",
+      "seconds": 5,
+      "tcp_connections_opened": 293,
+      "throttle_events": 2798,
+      "wall_seconds": 5.000725889
+    }
+  ]
+}

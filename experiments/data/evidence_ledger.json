@@ -3,13 +3,13 @@
     "claim_id": "EV-01",
     "claim": "Encrypted wallet generation, Argon2id+ChaCha20-Poly1305 protection, and deterministic seed recovery",
     "classification": "SUPPORTED",
-    "evidence": "Original address tmrd1qz5jz3499k9v8uwynj5qqnw46vl7whndghvv5qm == restored address tmrd1qz5jz3499k9v8uwynj5qqnw46vl7whndghvv5qm via checksummed token"
+    "evidence": "Original address tmrd1qqawk3nc9gkgclv5z7g6ne4e7ssd32w73z7hm6u == restored address tmrd1qqawk3nc9gkgclv5z7g6ne4e7ssd32w73z7hm6u via checksummed token"
   },
   {
     "claim_id": "EV-02",
     "claim": "Independent multi-node PoW block verification, Merkle integrity, and zero-premine monetary issuance",
     "classification": "SUPPORTED",
-    "evidence": "3 nodes converged at height 4 (65f70ba7556ecb61); independently verified 5/5 blocks (err='')"
+    "evidence": "3 nodes converged at height 4 (60ed1941d89396f4); independently verified 5/5 blocks (err='')"
   },
   {
     "claim_id": "EV-03",
@@ -27,7 +27,7 @@
     "claim_id": "EV-05",
     "claim": "Live multi-process network partition creates competing forks and heals via heaviest-work reorganization",
     "classification": "SUPPORTED",
-    "evidence": "Partition diverged (node3 h=6 vs node1 h=8); after healing, node3 converged to h=8 matching tip 0820ea420ae3711e with reorg_count=1"
+    "evidence": "Partition diverged (node3 h=6 vs node1 h=8); after healing, node3 converged to h=8 matching tip f3d37b8f769e61e6 with reorg_count=1"
   },
   {
     "claim_id": "EV-06",
@@ -58,5 +58,11 @@
     "claim": "Readiness for public real-money mainnet deployment and international legal recognition",
     "classification": "NOT YET TESTABLE",
     "evidence": "Blocked intentionally pending independent third-party cryptographic audit, economic peer review, and jurisdictional legal assessment."
+  },
+  {
+    "claim_id": "EV-11",
+    "claim": "Online VACUUM INTO backup RPC, same-origin CSRF/CORS guard, and >50% finality risk RPC warning",
+    "classification": "SUPPORTED",
+    "evidence": "online_backup_ok=true, exists=true, sha256_prefix=5705da01f299a18c, csrf_403_no_cors=true, finality_warning_present=true"
   }
 ]

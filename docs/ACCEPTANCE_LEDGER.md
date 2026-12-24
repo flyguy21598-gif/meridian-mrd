@@ -11,8 +11,8 @@
 | 2 | The mining algorithm executes | **PASS** | All 3 original PoW candidates (mrd-memdag, mrd-vwork, mrd-hybrid) executed and mined blocks |
 | 3 | Independent nodes verify mining proofs | **PASS** | Validator independently verified 5/5 raw blocks from Node 2 without trusting miner |
 | 4 | New blocks are produced | **PASS** | Produced 8 valid main-chain blocks + 1 competing fork block across independent nodes |
-| 5 | Wallets can be generated | **PASS** | Generated Argon2id+ChaCha20-Poly1305 encrypted keystore (tmrd1qz5jz3499k9v8uwynj5qqnw46vl7whndghvv5qm) and verified recovery token |
-| 6 | Transactions can be signed | **PASS** | Signed Ed25519 tx 8fafd918da46fae1ac9acad64082dcf2f6750680f064daf93da51cddae54fd82 (plus Hybrid Ed25519+ML-DSA-65 verified in unit suite) |
+| 5 | Wallets can be generated | **PASS** | Generated Argon2id+ChaCha20-Poly1305 encrypted keystore (tmrd1qqawk3nc9gkgclv5z7g6ne4e7ssd32w73z7hm6u) and verified recovery token |
+| 6 | Transactions can be signed | **PASS** | Signed Ed25519 tx 8c97c5214503b7d2e68027d5c34685d2204c1c95407aa2ec8fa42df81286c8e0 (plus Hybrid Ed25519+ML-DSA-65 verified in unit suite) |
 | 7 | Transactions can be broadcast | **PASS** | Broadcast via HTTP/P2P from Node 1 and observed confirmed on Node 3 |
 | 8 | Double spending is rejected | **PASS** | Conflicting UTXO spend rejected HTTP 400 on live node and in Attack Lab #2 |
 | 9 | Invalid blocks are rejected | **PASS** | Forged/incompatible block rejected HTTP 400 on live Node 2 and in Attack Lab #8 |
@@ -26,4 +26,4 @@
 | 17 | The full test network can be recreated from scratch | **PASS** | Clean-install Node 5 synced from empty directory + automated testnet_up/down scripts provided |
 | 18 | Documentation is complete | **PASS** | Full specs, threat model, privacy, governance, API docs, and white paper delivered in docs/ |
 | 19 | Source code and dependencies are included | **PASS** | Complete Rust workspace (9 crates), Cargo.lock, web suite, and Python graph generator included |
-| 20 | Independent validation results are delivered | **PASS** | 10 evidence claims classified (SUPPORTED/DISPROVED/NOT YET TESTABLE) in EVIDENCE_LEDGER.md |
+| 20 | Independent validation results are delivered | **PASS** | 11 evidence claims classified (SUPPORTED/DISPROVED/NOT YET TESTABLE) in EVIDENCE_LEDGER.md |

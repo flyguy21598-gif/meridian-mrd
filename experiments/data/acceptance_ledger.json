@@ -27,13 +27,13 @@
     "criterion_num": 5,
     "criterion": "Wallets can be generated",
     "status": "PASS",
-    "evidence": "Generated Argon2id+ChaCha20-Poly1305 encrypted keystore (tmrd1qz5jz3499k9v8uwynj5qqnw46vl7whndghvv5qm) and verified recovery token"
+    "evidence": "Generated Argon2id+ChaCha20-Poly1305 encrypted keystore (tmrd1qqawk3nc9gkgclv5z7g6ne4e7ssd32w73z7hm6u) and verified recovery token"
   },
   {
     "criterion_num": 6,
     "criterion": "Transactions can be signed",
     "status": "PASS",
-    "evidence": "Signed Ed25519 tx 8fafd918da46fae1ac9acad64082dcf2f6750680f064daf93da51cddae54fd82 (plus Hybrid Ed25519+ML-DSA-65 verified in unit suite)"
+    "evidence": "Signed Ed25519 tx 8c97c5214503b7d2e68027d5c34685d2204c1c95407aa2ec8fa42df81286c8e0 (plus Hybrid Ed25519+ML-DSA-65 verified in unit suite)"
   },
   {
     "criterion_num": 7,
@@ -117,6 +117,6 @@
     "criterion_num": 20,
     "criterion": "Independent validation results are delivered",
     "status": "PASS",
-    "evidence": "10 evidence claims classified (SUPPORTED/DISPROVED/NOT YET TESTABLE) in EVIDENCE_LEDGER.md"
+    "evidence": "11 evidence claims classified (SUPPORTED/DISPROVED/NOT YET TESTABLE) in EVIDENCE_LEDGER.md"
   }
 ]

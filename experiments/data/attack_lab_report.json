@@ -106,7 +106,7 @@
       "category": "Wallet Security",
       "attacker_capability": "Attacker stole encrypted keystore JSON from disk",
       "outcome": "MITIGATED",
-      "measured_evidence": "Wrong passphrases rejected=true; Argon2id (64MiB, t=3) cost=210.3 ms/guess (4.76 guesses/s per CPU core)",
+      "measured_evidence": "Wrong passphrases rejected=true; Argon2id (64MiB, t=3) cost=246.1 ms/guess (4.06 guesses/s per CPU core)",
       "limitation_or_caveat": "Weak user passphrases (e.g., short dictionary words) remain vulnerable to targeted offline cracking despite memory-hard Argon2id."
     },
     {
@@ -178,8 +178,8 @@
       "category": "Network",
       "attacker_capability": "Connected peer streaming forged blocks after valid handshake",
       "outcome": "DETECTED_AND_REJECTED",
-      "measured_evidence": "invalid_rejected=2, peer_auto_banned=true, connected_peers=0",
-      "limitation_or_caveat": "Peer bans operate on IP/endpoint identity; attackers with rotating IPs can reconnect until rate-limited."
+      "measured_evidence": "invalid_rejected=2, attacker_socket_banned=true, claimed_listen_addr_banned=false (must be false), bans_total=1, connected_peers=0",
+      "limitation_or_caveat": "Bans key on socket identity (IP for remote peers, ip:port on loopback), never on the self-declared listen address. Attackers with rotating IPs or many source addresses (Sybil) can still reconnect; per-connection token buckets and bounded orphan pools limit, but do not eliminate, that cost."
     }
   ]
 }

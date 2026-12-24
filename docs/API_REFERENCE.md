@@ -31,3 +31,9 @@ Every `meridian-node` serves a local JSON REST API and self-contained Web UI (de
 | `POST` | `/api/v1/wallet/create` | `{"passphrase":"..."}` -> returns Argon2id+ChaCha20-Poly1305 keystore + `MRD-SEED-...` recovery token |
 | `POST` | `/api/v1/wallet/send` | `{keystore, passphrase, to_address, amount_arcs}` -> builds, signs, and broadcasts payment |
 | `POST` | `/api/v1/merchant/invoice` | `{address, amount_arcs, memo}` -> returns standardized `meridian:<addr>?amount=...&memo=...` URI + inline SVG QR matrix |
+
+## Audit-Hardened Endpoints & Security Headers (v0.9.0-rc.1 Hardening)
+
+- **Same-Origin / CSRF Guard (No Permissive CORS):** `CorsLayer::permissive()` was removed. State-changing requests (`POST`, `PUT`, `DELETE`, `PATCH`) carrying an `Origin` header whose authority does not match `Host` receive `403 Forbidden`, and no `Access-Control-Allow-Origin` header is emitted.
+- **Finality Risk Warnings (`GET /api/v1/info`, `GET /api/v1/tx/:txid`):** Both responses now include `finality_warning` (explicitly warning that >50% hashrate defeats any confirmation depth per Attack #1) and a Nakamoto §11 Poisson `reorg_risk` / `reorg_risk_at_6_confirmations` table.
+- **`POST /api/v1/admin/backup`:** Executes an atomic online SQLite `VACUUM INTO` snapshot written strictly under `<data_dir>/backups/<unix_ts>.sqlite` (atomic rename from `.sqlite.partial`) and returns `{ path, bytes, sha256, tip_height_at_snapshot_or_later }`. Safe under all `CheckpointPolicy` modes.

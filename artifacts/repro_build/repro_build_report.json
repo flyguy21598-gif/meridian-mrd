@@ -1,0 +1,19 @@
+{
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "rustflags": "--remap-path-prefix=/home/antigravity/meridian=/build --remap-path-prefix=/home/antigravity/.cargo=/cargo",
+  "cargo_lock_sha256": "a8bbfb7cda8acb8751d4e41254e2a928f22c89610fe88c9cb5ca909c31103bd5",
+  "binaries": {
+    "meridian-node": {
+      "build_a_sha256": "b71e800d81f132571b995f1641cd6fc2bdf1e3e60d0299793183173f8df8010b",
+      "build_b_sha256": "b71e800d81f132571b995f1641cd6fc2bdf1e3e60d0299793183173f8df8010b",
+      "bit_identical": true
+    },
+    "meridian-cli": {
+      "build_a_sha256": "1a69eb657c4d6f0585af38ad1ea78e7a240769257f42ef7134372f1c40aa80a9",
+      "build_b_sha256": "1a69eb657c4d6f0585af38ad1ea78e7a240769257f42ef7134372f1c40aa80a9",
+      "bit_identical": true
+    }
+  },
+  "all_bit_identical": true
+}

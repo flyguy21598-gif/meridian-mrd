@@ -1,0 +1,140 @@
+{
+  "claims": [
+    {
+      "id": "M-01",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/differential/prefix_run.json",
+      "pointer": "/block_work_exact/mismatches",
+      "expected": 43,
+      "tier": "DETERMINISTIC_PROOF"
+    },
+    {
+      "id": "M-02",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/differential/prefix_run.json",
+      "pointer": "/lwma_exact/mismatches",
+      "expected": 2,
+      "tier": "DETERMINISTIC_PROOF"
+    },
+    {
+      "id": "M-03",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/differential/postfix_run.json",
+      "pointer": "/_total_mismatches",
+      "expected": 0,
+      "tier": "DETERMINISTIC_PROOF"
+    },
+    {
+      "id": "M-04",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/pow/pow_repro.json",
+      "pointer": "/all_thread_counts_identical",
+      "expected": true,
+      "tier": "DETERMINISTIC_PROOF"
+    },
+    {
+      "id": "M-05",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/differential/crypto_diff_report.json",
+      "pointer": "/all_passed",
+      "expected": true,
+      "tier": "DETERMINISTIC_PROOF"
+    },
+    {
+      "id": "M-06",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/storm/storm_report.json",
+      "pointer": "/per_class_rejection_cost/dag_builds_during_all_classes",
+      "expected": 0,
+      "tier": "ADVERSARIAL_BOUND"
+    },
+    {
+      "id": "M-07",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/wal/wal_fault.json",
+      "pointer": "/summary/InlineTruncate/wal_recovery_pass",
+      "expected": 10,
+      "tier": "ADVERSARIAL_BOUND"
+    },
+    {
+      "id": "M-08",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/wal/wal_fault.json",
+      "pointer": "/summary/Background/raw_copy_valid_and_conserved",
+      "expected": 5,
+      "tier": "ADVERSARIAL_BOUND"
+    },
+    {
+      "id": "M-09",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/pq/pq_stress.json",
+      "pointer": "/tx_sizes_bytes/max_hybrid_pq_txs_per_2mb_block",
+      "expected": 183,
+      "tier": "ADVERSARIAL_BOUND"
+    },
+    {
+      "id": "M-10",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/monetary/monetary_stress.json",
+      "pointer": "/total_tail_bound_violations",
+      "expected": 0,
+      "tier": "ADVERSARIAL_BOUND"
+    },
+    {
+      "id": "M-11",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/monetary/monetary_stress.json",
+      "pointer": "/reproducible_bit_identical",
+      "expected": true,
+      "tier": "ADVERSARIAL_BOUND"
+    },
+    {
+      "id": "M-12",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/guardrails/guardrails_report.json",
+      "pointer": "/all_guardrails_passed",
+      "expected": true,
+      "tier": "DETERMINISTIC_PROOF"
+    },
+    {
+      "id": "M-13",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/replay/replay_verify.json",
+      "pointer": "/all_verified",
+      "expected": true,
+      "tier": "ADVERSARIAL_BOUND"
+    },
+    {
+      "id": "M-14",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/differential/chain_replay_oracle_report.json",
+      "pointer": "/all_passed",
+      "expected": true,
+      "tier": "DETERMINISTIC_PROOF"
+    },
+    {
+      "id": "M-15",
+      "doc": "docs/AUDIT_HARDENING_REPORT.md",
+      "artifact": "artifacts/repro_build/repro_build_report.json",
+      "pointer": "/all_bit_identical",
+      "expected": true,
+      "tier": "DETERMINISTIC_PROOF"
+    },
+    {
+      "id": "M-16",
+      "doc": "docs/EVIDENCE_LEDGER.md",
+      "artifact": "experiments/data/mining_lab_report.json",
+      "pointer": "/cpu_model",
+      "expected": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+      "tier": "ADVERSARIAL_BOUND"
+    },
+    {
+      "id": "M-17",
+      "doc": "docs/EVIDENCE_LEDGER.md",
+      "artifact": "experiments/data/attack_lab_report.json",
+      "pointer": "/total_attacks_executed",
+      "expected": 20,
+      "tier": "ADVERSARIAL_BOUND"
+    }
+  ]
+}

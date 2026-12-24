@@ -1,35 +1,35 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 163,
+  "total_attested_files": 164,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
   "errors": [],
   "files": {
     "Cargo.lock": {
-      "sha256": "33c46453527d0ed7e3f434fd8e766d85516625ae961f24eff84389805d46927f",
-      "bytes": 56941
+      "sha256": "97c4f33ab22ad09cf957c710756b95d136b7ab2743929dd6c2a4903d7e2c8ebc",
+      "bytes": 56958
     },
     "target/release/meridian-node": {
-      "sha256": "9b90536f80567720a756d4b99f0b73702f2d1e60197c7fb004bd87a0601cde5c",
-      "bytes": 6890344
+      "sha256": "f68c3480d0014a0ea6ba30589c03b5a946c3c70eaea7166574f70ddaa0742327",
+      "bytes": 6909312
     },
     "target/release/meridian-cli": {
-      "sha256": "b6a3f260d2dd993cc2fb0d391621ec53e55fcb6b6ddbf366668c27809454308c",
+      "sha256": "27a91a9fe322cce698e1fa19d75ffa7114ddc60817fb52438ceed82f535a0669",
       "bytes": 5258320
     },
     "target/release/meridian-lab": {
-      "sha256": "8de1e1d4bb571b763c56347b668b69a55e5741aaaa7aff2556c0bdaf36200939",
-      "bytes": 5072808
+      "sha256": "f9383fa0ff4b1c34c2d48eb62daf2c0bfe6c607e228e7fe2deea97eb5af964aa",
+      "bytes": 5092768
     },
     "target/release/meridian-validator": {
-      "sha256": "59b533c572959de48c1677dc422b13005d52dc240482c1de2f5f65821d5d91ea",
-      "bytes": 5169560
+      "sha256": "5b24787df357066b1f5701382e56640f2c08c001f53516f4fdb327df18a73f6e",
+      "bytes": 5169576
     },
     "target/release/meridian-audit": {
-      "sha256": "cfe8419619923b1a330154d6167830406e912d8a4eab7e56700fd86f648947c7",
-      "bytes": 5703312
+      "sha256": "a890137de1beed70abb4d86621c94509e5245c4be493fe20ed083e69da396fd0",
+      "bytes": 5723656
     },
     "experiments/data/acceptance_ledger.json": {
       "sha256": "7e3e3605a02e19e00f1fdf1fe00e0c734068310792e8915746271789d3e48f55",
@@ -114,6 +114,10 @@
     "docs/EVIDENCE_LEDGER.md": {
       "sha256": "8488f0042981af2884f89eb3f61658f6901dc97e013696855918ca28ac881feb",
       "bytes": 9453
+    },
+    "docs/GENESIS_CEREMONY_PLAN.md": {
+      "sha256": "20c3a031ebffa7554edd688e9c683ecb52e5a3416ff1ec6e14aca61491961164",
+      "bytes": 1534
     },
     "docs/GLOBAL_INFRASTRUCTURE.md": {
       "sha256": "1c731b47feba24dcff77d2a55889dead27788e41e68de6ce534b1274bb0eba4e",
@@ -228,11 +232,11 @@
       "bytes": 40144
     },
     "artifacts/fuzz/fuzz_report.json": {
-      "sha256": "db20e5fe447c57147c8855c6d0fe5585445543cb99f17c57f8bf1a36f6626265",
+      "sha256": "c2f5513673476bf21503895316cbe4e66592c8baf9ed19a0e61de43403c451e3",
       "bytes": 763
     },
     "artifacts/guardrails/guardrails_report.json": {
-      "sha256": "5fdf2a3e11aa4392b99c700c8a351403fd2af328dcae9aebde28af9577ec06a4",
+      "sha256": "11fe27b6f486aeff575086ed26ab6884557deb32209574b09dfac2e9febbea4f",
       "bytes": 594
     },
     "artifacts/monetary/monetary_stress.csv": {

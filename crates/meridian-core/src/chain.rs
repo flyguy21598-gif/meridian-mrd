@@ -223,6 +223,19 @@ impl Blockchain {
         Ok(self.dag_for(epoch, cur.hash))
     }
 
+    /// Pre-build the next epoch DAG once the chain reaches the final block of the current epoch
+    /// (`(tip.height + 1) % epoch_length == 0`) so epoch transitions do not stall block validation.
+    pub fn prewarm_next_epoch_if_needed(&mut self) -> Result<bool, ChainError> {
+        let tip = self.tip_meta()?;
+        let next_h = tip.height + 1;
+        if next_h > 0 && next_h % self.params.epoch_length == 0 {
+            let next_epoch = next_h / self.params.epoch_length;
+            let _ = self.dag_for(next_epoch, tip.hash);
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
     /// DAG a miner needs to extend the current main chain at `height` (`height <= tip + 1`).
     pub fn get_or_build_dag(&mut self, height: u64) -> Result<Arc<EpochDag>, ChainError> {
         if height / self.params.epoch_length == 0 {

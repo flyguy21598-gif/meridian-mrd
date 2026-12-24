@@ -8,6 +8,7 @@ license.workspace = true
 hex.workspace = true
 meridian-core = { path = "../meridian-core" }
 meridian-crypto = { path = "../meridian-crypto" }
+meridian-pow = { path = "../meridian-pow" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

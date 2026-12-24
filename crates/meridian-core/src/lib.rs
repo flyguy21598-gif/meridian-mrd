@@ -436,4 +436,58 @@ mod tests {
         chain.submit_block(blk5).unwrap();
         assert_eq!(chain.tip_meta().unwrap().height, 5);
     }
+
+    #[test]
+    fn epoch_rollover_0_to_1_to_2_and_cross_epoch_reorg() {
+        let mut params = ChainParams::fast_test();
+        params.epoch_length = 8; // fast epoch boundaries at heights 8 and 16
+        let mut chain_a = Blockchain::open_in_memory(params.clone()).unwrap();
+        let mut chain_b = Blockchain::open_in_memory(params.clone()).unwrap();
+        let miner_a = Keypair::generate().address(Network::Testnet);
+        let miner_b = Keypair::generate().address(Network::Testnet);
+
+        // Mine 6 common blocks in Epoch 0
+        for i in 0..6u64 {
+            let tpl = chain_a.build_block_template(miner_a.clone(), PowAlgorithm::Hybrid, 0, i).unwrap();
+            let blk = mine_block(&mut chain_a, tpl);
+            chain_a.submit_block(blk.clone()).unwrap();
+            chain_b.submit_block(blk).unwrap();
+        }
+        // Fork A mines 4 blocks (heights 7..10, crossing Epoch 0 -> Epoch 1 at height 8)
+        for i in 0..4u64 {
+            let _ = chain_a.prewarm_next_epoch_if_needed().unwrap();
+            let tpl = chain_a.build_block_template(miner_a.clone(), PowAlgorithm::Hybrid, 0, 100 + i).unwrap();
+            let blk = mine_block(&mut chain_a, tpl);
+            chain_a.submit_block(blk).unwrap();
+        }
+        assert_eq!(chain_a.tip_meta().unwrap().height, 10);
+
+        // Fork B mines 12 blocks (heights 7..18, crossing Epoch 0 -> Epoch 1 -> Epoch 2 at heights 8 and 16!)
+        let mut b_blocks = Vec::new();
+        let mut prewarmed = 0usize;
+        for i in 0..12u64 {
+            if chain_b.prewarm_next_epoch_if_needed().unwrap() {
+                prewarmed += 1;
+            }
+            let tpl = chain_b.build_block_template(miner_b.clone(), PowAlgorithm::Hybrid, 0, 200 + i).unwrap();
+            let blk = mine_block(&mut chain_b, tpl);
+            chain_b.submit_block(blk.clone()).unwrap();
+            b_blocks.push(blk);
+        }
+        assert_eq!(chain_b.tip_meta().unwrap().height, 18);
+        assert_eq!(prewarmed, 2, "must prewarm at epoch boundaries 8 and 16");
+        assert!(chain_b.dag_cache_len() <= params.dag_cache_epochs, "DAG LRU cache must stay bounded");
+
+        // Now deliver Fork B to Chain A -> triggers a cross-epoch reorg from height 10 (Epoch 1) to height 18 (Epoch 2)!
+        let mut reorged = false;
+        for blk in b_blocks {
+            let res = chain_a.submit_block(blk).unwrap();
+            if res.reorg_occurred {
+                reorged = true;
+            }
+        }
+        assert!(reorged, "chain A must reorg across epoch boundary onto heavier chain B");
+        assert_eq!(chain_a.tip_meta().unwrap().hash, chain_b.tip_meta().unwrap().hash);
+        assert!(chain_a.dag_cache_len() <= params.dag_cache_epochs);
+    }
 }

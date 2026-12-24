@@ -26,6 +26,32 @@ pub const ORPHAN_SYNC_MIN_INTERVAL_MS: u128 = 1000;
 /// headroom below `MAX_FRAME_BYTES` (4 MiB) so full Hybrid PQ blocks (~2.03 MB JSON each)
 /// never trigger `WireError::FrameTooLarge`.
 pub const MAX_BLOCKS_BATCH_WIRE_BYTES: usize = MAX_FRAME_BYTES - 65_536;
+/// WAN P2P connection slot limits (Eclipse / FD-exhaustion defense).
+pub const MAX_INBOUND_PEERS: usize = 32;
+pub const MAX_OUTBOUND_PEERS: usize = 8;
+/// Slowloris defense: max time to receive the initial Handshake frame.
+pub const HANDSHAKE_TIMEOUT_SECS: u64 = 10;
+/// Idle peer disconnect timeout.
+pub const IDLE_READ_TIMEOUT_SECS: u64 = 120;
+
+/// Return the IPv4 `/16` prefix `(a, b)` for non-loopback addresses (Eclipse subnet-diversity check).
+/// Returns `None` for loopback or IPv6 so local multi-node testnets are unaffected.
+pub fn ipv4_subnet16(addr: &str) -> Option<(u8, u8)> {
+    let sa = addr.parse::<std::net::SocketAddr>().ok()?;
+    match sa.ip() {
+        std::net::IpAddr::V4(v4) if !v4.is_loopback() => {
+            let o = v4.octets();
+            Some((o[0], o[1]))
+        }
+        _ => None,
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PersistedPeerState {
+    pub known_addrs: Vec<String>,
+    pub banned_peers: Vec<String>,
+}
 
 /// Pack consecutive blocks into a single `NetMessage::Blocks` batch whose serialized JSON
 /// stays within `max_wire_bytes`. Always admits at least the first block if it fits individually.
@@ -125,6 +151,7 @@ struct ActivePeer {
     addr: String,
     node_id: String,
     tip_height: u64,
+    outbound: bool,
     tx_out: mpsc::UnboundedSender<NetMessage>,
 }
 
@@ -181,6 +208,11 @@ impl P2pState {
                 match listener.accept().await {
                     Ok((stream, peer_sock)) => {
                         let peer_key = peer_identity(&peer_sock);
+                        let inbound_cnt = self.peers.read().await.values().filter(|p| !p.outbound).count();
+                        if inbound_cnt >= MAX_INBOUND_PEERS {
+                            warn!("Inbound peer cap ({MAX_INBOUND_PEERS}) reached; dropping {peer_key}");
+                            continue;
+                        }
                         let state = self.clone();
                         tokio::spawn(async move {
                             state.handle_connection(stream, peer_key, false).await;
@@ -207,8 +239,20 @@ impl P2pState {
         if *self.isolated.read().await {
             return Err("node is currently network-isolated".into());
         }
-        if self.peers.read().await.values().any(|p| p.addr == addr) {
-            return Ok(());
+        {
+            let peers = self.peers.read().await;
+            if peers.values().any(|p| p.addr == addr) {
+                return Ok(());
+            }
+            let outbound_cnt = peers.values().filter(|p| p.outbound).count();
+            if outbound_cnt >= MAX_OUTBOUND_PEERS {
+                return Err(format!("outbound peer cap ({MAX_OUTBOUND_PEERS}) reached"));
+            }
+            if let Some(sub) = ipv4_subnet16(&addr) {
+                if peers.values().filter(|p| p.outbound).any(|p| ipv4_subnet16(&p.addr) == Some(sub)) {
+                    return Err(format!("outbound /16 subnet {:?} already occupied (Eclipse defense)", sub));
+                }
+            }
         }
         let stream = TcpStream::connect(&addr)
             .await
@@ -223,6 +267,39 @@ impl P2pState {
             state.handle_connection(stream, key, true).await;
         });
         Ok(())
+    }
+
+    /// Persist known peer addresses and banned socket identities to disk (survives restarts).
+    pub async fn save_peer_state(&self, path: &std::path::Path) -> Result<(), std::io::Error> {
+        let state = PersistedPeerState {
+            known_addrs: self.known_addrs.read().await.iter().cloned().collect(),
+            banned_peers: self.banned.read().await.iter().cloned().collect(),
+        };
+        if let Some(p) = path.parent() {
+            let _ = std::fs::create_dir_all(p);
+        }
+        std::fs::write(path, serde_json::to_vec_pretty(&state).unwrap())
+    }
+
+    /// Load previously persisted peers and bans from disk.
+    pub async fn load_peer_state(&self, path: &std::path::Path) -> Result<usize, std::io::Error> {
+        if !path.exists() {
+            return Ok(0);
+        }
+        let bytes = std::fs::read(path)?;
+        let state: PersistedPeerState = serde_json::from_slice(&bytes)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+        let mut banned = self.banned.write().await;
+        for b in state.banned_peers {
+            banned.insert(b);
+        }
+        let mut known = self.known_addrs.write().await;
+        for a in state.known_addrs {
+            if a != self.listen_addr {
+                known.insert(a);
+            }
+        }
+        Ok(banned.len())
     }
 
     /// Toggle network isolation (used for real partition/recovery testing on private testnets).
@@ -362,7 +439,7 @@ impl P2pState {
         locators
     }
 
-    async fn handle_connection(self: Arc<Self>, stream: TcpStream, peer_key: String, _outbound: bool) {
+    async fn handle_connection(self: Arc<Self>, stream: TcpStream, peer_key: String, outbound: bool) {
         if *self.isolated.read().await || self.banned.read().await.contains(&peer_key) {
             return;
         }
@@ -385,12 +462,25 @@ impl P2pState {
         let registered_key = peer_key.clone();
         let mut bucket = TokenBucket::new(BUCKET_CAPACITY, BUCKET_REFILL_PER_SEC);
         let mut last_orphan_sync: Option<Instant> = None;
+        let mut handshaked = false;
 
         loop {
             if *self.isolated.read().await {
                 break;
             }
-            match read_frame(&mut reader, chain_id).await {
+            let read_timeout = std::time::Duration::from_secs(if handshaked {
+                IDLE_READ_TIMEOUT_SECS
+            } else {
+                HANDSHAKE_TIMEOUT_SECS
+            });
+            let frame_res = match tokio::time::timeout(read_timeout, read_frame(&mut reader, chain_id)).await {
+                Ok(r) => r,
+                Err(_) => {
+                    warn!("Peer {registered_key} timed out (handshaked={handshaked}); closing");
+                    break;
+                }
+            };
+            match frame_res {
                 Ok(msg) => {
                     if !bucket.take() {
                         self.throttle_events.fetch_add(1, Ordering::Relaxed);
@@ -434,10 +524,12 @@ impl P2pState {
                                 addr: listen_addr.clone(),
                                 node_id,
                                 tip_height,
+                                outbound,
                                 tx_out: tx_out.clone(),
                             },
                         );
 
+                        handshaked = true;
                         // Trigger IBD sync if peer has strictly more cumulative work
                         let local_work = self
                             .chain
@@ -465,6 +557,81 @@ impl P2pState {
                         for a in addrs.into_iter().take(16) {
                             if a != self.listen_addr {
                                 self.known_addrs.write().await.insert(a);
+                            }
+                        }
+                    }
+                    NetMessage::GetHeaders {
+                        locator_hashes,
+                        max_headers,
+                    } => {
+                        let cap = max_headers.min(512);
+                        let headers = {
+                            let chain = self.chain.lock().unwrap();
+                            let mut start_h = 1u64;
+                            for lh in &locator_hashes {
+                                if let Ok(Some(meta)) = chain.storage.get_block_meta(lh) {
+                                    if meta.is_main_chain {
+                                        start_h = meta.height + 1;
+                                        break;
+                                    }
+                                }
+                            }
+                            let tip_h = chain.tip_meta().map(|m| m.height).unwrap_or(0);
+                            let mut out = Vec::new();
+                            let mut h = start_h;
+                            while h <= tip_h && out.len() < cap {
+                                if let Ok(Some(blk)) = chain.storage.get_main_block_by_height(h) {
+                                    out.push(blk.header);
+                                }
+                                h += 1;
+                            }
+                            out
+                        };
+                        if !headers.is_empty() {
+                            let _ = tx_out.send(NetMessage::Headers(headers));
+                        }
+                    }
+                    NetMessage::Headers(headers) => {
+                        // Headers-first verification: validate contiguous linkage & cumulative work before requesting bodies
+                        let mut valid_chain = !headers.is_empty();
+                        let mut prev_h: Option<Hash256> = None;
+                        let mut prev_height: Option<u64> = None;
+                        let mut added_work: u128 = 0;
+                        for hdr in &headers {
+                            let w = meridian_pow::block_work(hdr.bits);
+                            if w == 0 {
+                                valid_chain = false;
+                                break;
+                            }
+                            if let (Some(ph), Some(phe)) = (prev_h, prev_height) {
+                                if hdr.prev_hash != ph || hdr.height != phe + 1 {
+                                    valid_chain = false;
+                                    break;
+                                }
+                            }
+                            added_work = added_work.saturating_add(w);
+                            prev_h = Some(hdr.block_hash());
+                            prev_height = Some(hdr.height);
+                        }
+                        if !valid_chain {
+                            if self
+                                .penalize_peer(&registered_key, 50, "invalid or disconnected Headers batch")
+                                .await
+                            {
+                                break;
+                            }
+                        } else {
+                            let should_fetch = {
+                                let chain = self.chain.lock().unwrap();
+                                let anchor = chain.storage.get_block_meta(&headers[0].prev_hash).ok().flatten();
+                                let tip_work = chain.tip_meta().map(|m| m.cum_work).unwrap_or(0);
+                                anchor.map(|a| a.cum_work.saturating_add(added_work) > tip_work).unwrap_or(false)
+                            };
+                            if should_fetch {
+                                let _ = tx_out.send(NetMessage::GetBlocksFrom {
+                                    locator_hashes: self.build_block_locators(),
+                                    max_blocks: 256,
+                                });
                             }
                         }
                     }
@@ -771,5 +938,74 @@ mod tests {
             }
             _ => panic!("expected NewTx"),
         }
+    }
+
+    #[test]
+    fn subnet16_enforces_diversity_for_public_ipv4_and_skips_loopback() {
+        assert_eq!(ipv4_subnet16("203.0.113.10:19400"), Some((203, 0)));
+        assert_eq!(ipv4_subnet16("203.0.200.99:19400"), Some((203, 0)));
+        assert_ne!(ipv4_subnet16("203.0.113.10:19400"), ipv4_subnet16("198.51.100.1:19400"));
+        assert_eq!(ipv4_subnet16("127.0.0.1:19401"), None);
+    }
+
+    #[tokio::test]
+    async fn peer_ban_state_persists_across_restarts_and_headers_first_syncs() {
+        use meridian_core::ChainParams;
+        use meridian_crypto::{Keypair, Network};
+        use meridian_pow::{mine_nonce, PowAlgorithm};
+
+        let chain1 = Arc::new(Mutex::new(Blockchain::open_in_memory(ChainParams::fast_test()).unwrap()));
+        // Mine 3 blocks on node 1
+        {
+            let mut c = chain1.lock().unwrap();
+            let addr = Keypair::generate().address(Network::Testnet);
+            for i in 0..3u64 {
+                let mut tpl = c.build_block_template(addr.clone(), PowAlgorithm::Hybrid, 0, i).unwrap();
+                let dag = c.get_or_build_dag(tpl.header.height).unwrap();
+                let res = mine_nonce(PowAlgorithm::Hybrid, &tpl.header.pow_commitment(), tpl.header.bits, &dag, &c.params.pow_config, 0, 1_000_000, None).unwrap();
+                tpl.header.nonce = res.nonce;
+                c.submit_block(tpl).unwrap();
+            }
+        }
+        let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr1 = l.local_addr().unwrap().to_string();
+        drop(l);
+        let p1 = P2pState::new("hdr-n1".into(), addr1.clone(), chain1.clone());
+        p1.clone().start_listener().await.unwrap();
+        tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+
+        // Test headers-first GetHeaders -> Headers round-trip over live TCP
+        let mut s = TcpStream::connect(&addr1).await.unwrap();
+        let cid = Network::Testnet.chain_id();
+        let _ = read_frame(&mut s, cid).await.unwrap(); // server Handshake
+        let hs = NetMessage::Handshake {
+            protocol_version: PROTOCOL_VERSION,
+            chain_id: cid,
+            node_id: "hdr-client".into(),
+            listen_addr: "127.0.0.1:59991".into(),
+            tip_height: 0,
+            tip_hash: Hash256::ZERO,
+            cum_work: "0".into(),
+        };
+        write_frame(&mut s, cid, &hs).await.unwrap();
+        let _ = read_frame(&mut s, cid).await.unwrap(); // GetPeers
+        let ghash = chain1.lock().unwrap().genesis_hash().unwrap();
+        write_frame(&mut s, cid, &NetMessage::GetHeaders { locator_hashes: vec![ghash], max_headers: 10 }).await.unwrap();
+        match read_frame(&mut s, cid).await.unwrap() {
+            NetMessage::Headers(hdrs) => assert_eq!(hdrs.len(), 3),
+            other => panic!("expected Headers(3), got {other:?}"),
+        }
+
+        // Test ban persistence across restart
+        p1.penalize_peer("203.0.113.55", BAN_THRESHOLD, "test-ban").await;
+        let state_file = std::env::temp_dir().join(format!("mrd_peer_state_{}.json", std::process::id()));
+        p1.save_peer_state(&state_file).await.unwrap();
+
+        let chain2 = Arc::new(Mutex::new(Blockchain::open_in_memory(ChainParams::fast_test()).unwrap()));
+        let p2 = P2pState::new("hdr-n2".into(), "127.0.0.1:0".into(), chain2);
+        let loaded = p2.load_peer_state(&state_file).await.unwrap();
+        assert_eq!(loaded, 1);
+        assert!(p2.stats().await.banned_peers.iter().any(|b| b == "203.0.113.55"));
+        let _ = std::fs::remove_file(&state_file);
     }
 }

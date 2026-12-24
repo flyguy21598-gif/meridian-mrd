@@ -1,4 +1,4 @@
-use meridian_core::{Block, Transaction};
+use meridian_core::{Block, BlockHeader, Transaction};
 use meridian_crypto::{hash_domain_parts, Hash256};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -43,6 +43,11 @@ pub enum NetMessage {
         locator_hashes: Vec<Hash256>,
         max_blocks: usize,
     },
+    GetHeaders {
+        locator_hashes: Vec<Hash256>,
+        max_headers: usize,
+    },
+    Headers(Vec<BlockHeader>),
     Blocks(Vec<Block>),
     NewBlock(Block),
     NewTx(Transaction),

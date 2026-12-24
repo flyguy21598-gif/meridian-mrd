@@ -286,6 +286,93 @@ impl FuzzyEnclaveVault {
     }
 }
 
+/// Passphrase-encrypted backup of a hardware `device_secret` (MIP-0003 Scenario B defense).
+/// Lets a living heir recover their `device_secret` on fresh hardware after a fire/disaster
+/// without granting any external trustee, lawyer, or custodian authority to spend funds.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EncryptedDeviceSecretBackup {
+    pub version: u32,
+    pub kdf_params: KdfParams,
+    pub salt_hex: String,
+    pub nonce_hex: String,
+    pub ciphertext_hex: String,
+}
+
+impl EncryptedDeviceSecretBackup {
+    pub fn seal(
+        device_secret: &[u8; 32],
+        passphrase: &str,
+        kdf_params: KdfParams,
+    ) -> Result<Self, KeystoreError> {
+        let mut salt = [0u8; 16];
+        let mut nonce_bytes = [0u8; 12];
+        OsRng.fill_bytes(&mut salt);
+        OsRng.fill_bytes(&mut nonce_bytes);
+        let params = Params::new(
+            kdf_params.memory_kib,
+            kdf_params.iterations,
+            kdf_params.parallelism,
+            Some(32),
+        )
+        .map_err(|e| KeystoreError::KdfFailed(e.to_string()))?;
+        let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
+        let mut key = [0u8; 32];
+        argon2
+            .hash_password_into(passphrase.as_bytes(), &salt, &mut key)
+            .map_err(|e| KeystoreError::KdfFailed(e.to_string()))?;
+        let cipher =
+            ChaCha20Poly1305::new_from_slice(&key).map_err(|_| KeystoreError::EncryptFailed)?;
+        let ciphertext = cipher
+            .encrypt(Nonce::from_slice(&nonce_bytes), device_secret.as_ref())
+            .map_err(|_| KeystoreError::EncryptFailed)?;
+        key.zeroize();
+        Ok(Self {
+            version: 1,
+            kdf_params,
+            salt_hex: hex::encode(salt),
+            nonce_hex: hex::encode(nonce_bytes),
+            ciphertext_hex: hex::encode(ciphertext),
+        })
+    }
+
+    pub fn open(&self, passphrase: &str) -> Result<[u8; 32], KeystoreError> {
+        let salt: [u8; 16] = hex::decode(&self.salt_hex)
+            .map_err(|_| KeystoreError::DecryptFailed)?
+            .try_into()
+            .map_err(|_| KeystoreError::DecryptFailed)?;
+        let nonce_bytes: [u8; 12] = hex::decode(&self.nonce_hex)
+            .map_err(|_| KeystoreError::DecryptFailed)?
+            .try_into()
+            .map_err(|_| KeystoreError::DecryptFailed)?;
+        let ciphertext =
+            hex::decode(&self.ciphertext_hex).map_err(|_| KeystoreError::DecryptFailed)?;
+        let params = Params::new(
+            self.kdf_params.memory_kib,
+            self.kdf_params.iterations,
+            self.kdf_params.parallelism,
+            Some(32),
+        )
+        .map_err(|e| KeystoreError::KdfFailed(e.to_string()))?;
+        let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
+        let mut key = [0u8; 32];
+        argon2
+            .hash_password_into(passphrase.as_bytes(), &salt, &mut key)
+            .map_err(|e| KeystoreError::KdfFailed(e.to_string()))?;
+        let cipher =
+            ChaCha20Poly1305::new_from_slice(&key).map_err(|_| KeystoreError::DecryptFailed)?;
+        let mut pt = cipher
+            .decrypt(Nonce::from_slice(&nonce_bytes), ciphertext.as_ref())
+            .map_err(|_| KeystoreError::DecryptFailed)?;
+        key.zeroize();
+        let out: [u8; 32] = pt
+            .as_slice()
+            .try_into()
+            .map_err(|_| KeystoreError::DecryptFailed)?;
+        pt.zeroize();
+        Ok(out)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

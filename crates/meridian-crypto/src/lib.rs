@@ -1,4 +1,5 @@
 pub mod address;
+pub mod dynasty_vault;
 pub mod fuzzy_unlock;
 pub mod hash;
 pub mod keys;
@@ -7,7 +8,8 @@ pub mod merkle;
 pub mod pq;
 
 pub use address::{Address, AddressError, AddressVersion, Network};
-pub use fuzzy_unlock::{golay24_decode, golay24_encode, FuzzyEnclaveVault, FEATURE_VECTOR_BYTES, GOLAY_BLOCKS};
+pub use dynasty_vault::{DynastyVaultError, DynastyVaultPolicy, VaultSpendAuth, MAX_VAULT_HEIRS};
+pub use fuzzy_unlock::{golay24_decode, golay24_encode, EncryptedDeviceSecretBackup, FuzzyEnclaveVault, FEATURE_VECTOR_BYTES, GOLAY_BLOCKS};
 pub use hash::{hash_domain, hash_domain_parts, xof_domain, Hash256};
 pub use keys::{verify_ed25519_strict, KeyError, Keypair};
 pub use keystore::{

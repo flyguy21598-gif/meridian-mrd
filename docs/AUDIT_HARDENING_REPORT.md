@@ -71,7 +71,7 @@ Workload: 1000 commits × (50 UTXO deletes + 51 inserts) with concurrent reader 
   - Bit-identical reproducibility across double run: **True** (CSV SHA-256 `52d302e94c2c5672…`)
   - Worst-case Hybrid min security budget after Y25 (p5): **0.438%** vs FixedSupply Y100 p50 **0.022%**
   - Worst-case Hybrid max inflation after Y25 (p95): **0.634%**
-- **Static Guardrails (`guardrails_report.json`):** `23` Rust files scanned across 4 consensus crates — `unsafe=0`, `static mut=0`, `env::var=0`, `PUBLIC_MAINNET_LAUNCH_BLOCKED = true` literal & runtime verified, tail constants single-definition and pinned, zero CLI/RPC mutation paths.
+- **Static Guardrails (`guardrails_report.json`):** `24` Rust files scanned across 4 consensus crates — `unsafe=0`, `static mut=0`, `env::var=0`, `PUBLIC_MAINNET_LAUNCH_BLOCKED = true` literal & runtime verified, tail constants single-definition and pinned, zero CLI/RPC mutation paths.
 
 ### E. Deterministic Verification, Replay Harness & Reproducible Builds
 - **Thread-count PoW Reproducibility (`artifacts/pow/pow_repro.json`):** `4096` nonces across 1/2/3/4 threads bit-identical (`True`, digest `bce3920afd49e687…`).

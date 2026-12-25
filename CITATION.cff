@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+title: "Meridian (MRD): Autonomous Rust UTXO Monetary Network"
+message: "If you reference Meridian's mrd-hybrid PoW specification, Hybrid Bounded-Tail monetary simulations, MIP-0001/0002/0003 designs, or 3-way Rust/Python/Go consensus verification suite, please cite this repository."
+type: software
+authors:
+  - alias: "flyguy21598-gif"
+repository-code: "https://github.com/flyguy21598-gif/meridian-mrd"
+url: "https://flyguy21598-gif.github.io/meridian-mrd/"
+license: "MIT OR Apache-2.0"
+version: "0.9.0-rc.2"
+date-released: "2026-12-24"
+keywords:
+  - rust
+  - blockchain
+  - utxo
+  - post-quantum-cryptography
+  - ml-dsa
+  - proof-of-work
+  - blake3
+  - fuzzy-extractor
+  - differential-testing

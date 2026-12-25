@@ -1,6 +1,7 @@
 //! meridian-audit: deterministic vector export, stress, fault, and replay harnesses.
 mod common;
 mod crypto_diff;
+mod dst;
 mod fuzz;
 mod guardrails;
 mod monetary_stress;
@@ -138,6 +139,19 @@ enum Cmd {
         #[arg(long, default_value = "artifacts/replay/replay_verify.json")]
         out: String,
     },
+    /// TigerBeetle-style single-seed Deterministic Simulation Testing (partitions, packet drops, Byzantine blocks, node wipes).
+    Dst {
+        #[arg(long, default_value = "artifacts/dst/dst_report.json")]
+        out: String,
+        #[arg(long, default_value_t = 0x5150_2026)]
+        seed: u64,
+        #[arg(long, default_value_t = 8)]
+        sweep: usize,
+        #[arg(long, default_value_t = 6)]
+        nodes: usize,
+        #[arg(long, default_value_t = 36)]
+        ticks: u64,
+    },
 }
 
 fn main() {
@@ -161,5 +175,6 @@ fn main() {
         Cmd::Guardrails { out, repo_root } => guardrails::run(&out, &repo_root),
         Cmd::ReplayRecord { dir, seeds } => replay::run_record(&dir, seeds),
         Cmd::ReplayVerify { dir, out } => replay::run_verify(&dir, &out),
+        Cmd::Dst { out, seed, sweep, nodes, ticks } => dst::run(&out, seed, sweep, nodes, ticks),
     }
 }

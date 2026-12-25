@@ -46,6 +46,9 @@ jobs:
       - name: Run seeded fuzzing & property harness (5,000 iters/target)
         run: ./target/release/meridian-audit fuzz --iters 5000
 
+      - name: Run TigerBeetle-style Deterministic Simulation Testing (DST, 8 seeds x 6 nodes)
+        run: ./target/release/meridian-audit dst --out /tmp/ci_dst_report.json --sweep 8 --nodes 6 --ticks 36
+
       - name: Run independent Go consensus verifier (3-way Rust/Python/Go parity)
         run: (cd clients/meridian-go-verifier && go test -v ./...)
 

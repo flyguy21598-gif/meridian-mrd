@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 168,
+  "total_attested_files": 169,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -28,8 +28,8 @@
       "bytes": 5169560
     },
     "target/release/meridian-audit": {
-      "sha256": "f35e7e55312b8479bd207a24a4f8d3d6811d9c16cce939c1a4fb206e40fdb413",
-      "bytes": 5759792
+      "sha256": "1451bc8dcfeb82e706d5df626ca2c889cfa55a423e91cc6d93f22b2dd51dce86",
+      "bytes": 5835336
     },
     "experiments/data/acceptance_ledger.json": {
       "sha256": "7e3e3605a02e19e00f1fdf1fe00e0c734068310792e8915746271789d3e48f55",
@@ -242,6 +242,10 @@
     "artifacts/differential/rust_crypto_vectors.json": {
       "sha256": "192ddb2e2dc9c49cd2258030c2da4cd8d9cb47a2422489270b30eb70b3d45475",
       "bytes": 40144
+    },
+    "artifacts/dst/dst_report.json": {
+      "sha256": "3134740b7b4cf8606f7adcc3eca614b5d29135041901d90ff507a4912244034e",
+      "bytes": 5392
     },
     "artifacts/fuzz/fuzz_report.json": {
       "sha256": "c2f5513673476bf21503895316cbe4e66592c8baf9ed19a0e61de43403c451e3",

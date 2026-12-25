@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meridian (MRD) — Interactive Cryptography &amp; Protocol Lab</title>
+  <meta name="description" content="Zero-trust client-side cryptography lab for Meridian (MRD): interactive Extended Binary Golay [24,12,8] fuzzy enclave unlock, No-Fallback Dynasty Vault simulator, BLAKE3-256 Merkle proof verifier, exact 256-bit block_work, and bounded-tail monetary calculator.">
+  <link rel="canonical" href="https://flyguy21598-gif.github.io/meridian-mrd/lab.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" id="lab-brand-home">
+        <span>MERIDIAN</span>
+        <span class="brand-ticker">Interactive Protocol Lab</span>
+      </a>
+      <nav class="nav-links" aria-label="Lab navigation">
+        <a href="index.html">Overview</a>
+        <a href="#golay-panel">Golay [24,12,8]</a>
+        <a href="#vault-panel">Dynasty Vault</a>
+        <a href="#merkle-panel">Merkle &amp; Math</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" style="padding: 44px 0 32px;">
+      <div class="wrap">
+        <p class="hero-eyebrow">100% Client-Side Execution &middot; Zero Server Calls &middot; Bit-Identical to Rust</p>
+        <h1 style="max-width: 26ch;">Interactive Cryptography &amp; Consensus Lab</h1>
+        <p class="hero-lead" style="margin-bottom: 18px;">
+          Every calculation below runs locally in your browser using Meridian’s exact constants:
+          <code>GOLAY_B</code>, domain-separated <strong>BLAKE3-256</strong>, exact 256-bit <code>BigInt</code> work arithmetic,
+          and integer-only <code>HybridBoundedTail</code> monetary rules.
+        </p>
+        <div id="selftest-status" class="scope-notice" style="background: var(--ok-bg); color: var(--ok-ink); border-color: rgba(15,81,50,0.22); margin-bottom: 0;">
+          Running BLAKE3-256 &amp; Golay [24,12,8] self-tests&hellip;
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 1: MIP-0002 Golay [24,12,8] Fuzzy Enclave -->
+    <section id="golay-panel">
+      <div class="wrap">
+        <p class="section-kicker">MIP-0002 · Layer-0 Fuzzy-Extractor Enclave Unlock</p>
+        <h2>Extended Binary Golay <code>[24, 12, 8]</code> Error-Correction Playground</h2>
+        <p class="section-intro">
+          Click any bit in the 24-bit noisy biometric reading below (or inject 1&ndash;4 random bit flips).
+          Up to <strong>3 bit errors</strong> recover the exact 12-bit secret <code>R</code> and unlock the enclave key;
+          <strong>4+ bit errors</strong> are rejected cleanly. Zero raw biometrics ever touch the blockchain.
+        </p>
+
+        <div class="lab-card">
+          <div class="lab-toolbar">
+            <button class="btn btn-secondary" type="button" id="golay-reset">Reset (0 Errors)</button>
+            <button class="btn btn-secondary" type="button" id="golay-flip-1">Inject 1 Bit Error</button>
+            <button class="btn btn-secondary" type="button" id="golay-flip-2">Inject 2 Bit Errors</button>
+            <button class="btn btn-secondary" type="button" id="golay-flip-3">Inject 3 Bit Errors</button>
+            <button class="btn btn-secondary" type="button" id="golay-flip-4">Inject 4 Bit Errors</button>
+            <button class="btn btn-primary" type="button" id="golay-rotate-salt">Rotate Salt &amp; DeviceSecret</button>
+          </div>
+
+          <div class="bit-grid-label">
+            <span>Message Bits (12 bits: <code>23..12</code>)</span>
+            <span>Golay Parity Bits (12 bits: <code>11..0</code>)</span>
+          </div>
+          <div id="golay-bits" class="bit-grid" role="group" aria-label="24-bit Golay codeword"></div>
+
+          <div class="lab-readout-grid">
+            <div class="readout-box">
+              <div class="readout-label">Injected Hamming Distance</div>
+              <div class="readout-val" id="golay-errors">0 / 24 bits</div>
+            </div>
+            <div class="readout-box">
+              <div class="readout-label">12-Bit Syndrome (<code>H &middot; r^T</code>)</div>
+              <div class="readout-val" id="golay-syndrome">0x000 (wt 0)</div>
+            </div>
+            <div class="readout-box">
+              <div class="readout-label">Recovered Secret <code>R</code></div>
+              <div class="readout-val" id="golay-recovered">0x5A3 (exact match)</div>
+            </div>
+            <div class="readout-box">
+              <div class="readout-label">Enclave Verdict</div>
+              <div class="readout-val" id="golay-verdict">UNLOCKED</div>
+            </div>
+          </div>
+
+          <div class="readout-mono">
+            <div><strong>Rotatable Salt:</strong> <span id="golay-salt"></span></div>
+            <div><strong>Derived Enclave Key (BLAKE3):</strong> <span id="golay-key"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: MIP-0003 No-Fallback Dynasty Vault -->
+    <section id="vault-panel">
+      <div class="wrap">
+        <p class="section-kicker">MIP-0003 · On-Chain Sovereign Inheritance Covenant</p>
+        <h2>No-Fallback Dynasty Vault State Machine</h2>
+        <p class="section-intro">
+          Slide the block height and toggle signers to test Meridian’s exact <code>DynastyVaultPolicy::verify_spend</code>
+          rules: active primary lock, post-expiry <code>M-of-N</code> heir threshold, and optional permanent hard sunset.
+        </p>
+
+        <div class="lab-card">
+          <div class="vault-controls">
+            <label class="field">
+              <span>Current Block Height: <strong id="vault-height-label">25,000</strong></span>
+              <input type="range" id="vault-height" min="0" max="200000" step="1000" value="25000">
+            </label>
+            <div class="vault-params-row">
+              <label class="field">
+                <span>Liveness Expiry Height</span>
+                <input type="number" id="vault-expiry" value="50000" min="1000" max="190000" step="1000">
+              </label>
+              <label class="field">
+                <span>Heir Threshold (M of 3)</span>
+                <select id="vault-threshold">
+                  <option value="1">1-of-3 Heirs</option>
+                  <option value="2" selected>2-of-3 Heirs</option>
+                  <option value="3">3-of-3 Heirs</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Hard Sunset Height (0 = none)</span>
+                <input type="number" id="vault-sunset" value="150000" min="0" max="200000" step="1000">
+              </label>
+            </div>
+
+            <div class="signer-row">
+              <label class="check-pill"><input type="checkbox" id="sig-primary" checked> Primary Key Signed</label>
+              <label class="check-pill"><input type="checkbox" id="sig-heir-0"> Heir #0 Signed</label>
+              <label class="check-pill"><input type="checkbox" id="sig-heir-1"> Heir #1 Signed</label>
+              <label class="check-pill"><input type="checkbox" id="sig-heir-2"> Heir #2 Signed</label>
+            </div>
+          </div>
+
+          <div class="lab-readout-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <div class="readout-box">
+              <div class="readout-label">Vault Phase</div>
+              <div class="readout-val" id="vault-phase">PRIMARY ACTIVE</div>
+            </div>
+            <div class="readout-box">
+              <div class="readout-label"><code>verify_spend()</code> Result</div>
+              <div class="readout-val" id="vault-verdict">ACCEPTED</div>
+            </div>
+          </div>
+
+          <div class="readout-mono">
+            <div><strong>Reason:</strong> <span id="vault-reason"></span></div>
+            <div><strong>Policy Commitment (BLAKE3):</strong> <span id="vault-commitment"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 3: BLAKE3 Merkle Proof + Exact block_work + Monetary Tail -->
+    <section id="merkle-panel">
+      <div class="wrap">
+        <p class="section-kicker">Consensus Primitives · Live Verification</p>
+        <h2>BLAKE3-256 Merkle Proofs, Exact 256-Bit <code>block_work</code> &amp; Bounded Tail</h2>
+        <p class="section-intro">
+          Verify domain-separated Merkle inclusion proofs (<code>meridian/merkle/leaf/v1</code>, <code>node/v1</code>,
+          <code>promote/v1</code>) and test exact integer consensus math live.
+        </p>
+
+        <div class="spec-grid">
+          <article class="lab-card">
+            <h3 style="margin-top: 0;">BLAKE3 Merkle Proof Verifier</h3>
+            <label class="field">
+              <span>Block Transactions (one per line)</span>
+              <textarea id="merkle-txs" rows="5">coinbase:height=1024:50MRD
+tx1:alice->bob:12.5MRD:pq-v2
+tx2:carol->dave:3.25MRD:ed25519
+tx3:dynasty-vault->heir-set:100MRD
+tx4:merchant->treasury:0.85MRD</textarea>
+            </label>
+            <div class="vault-params-row" style="grid-template-columns: 1fr auto;">
+              <label class="field">
+                <span>Prove Transaction Index</span>
+                <select id="merkle-idx"></select>
+              </label>
+              <label class="check-pill" style="align-self: end;">
+                <input type="checkbox" id="merkle-tamper"> Tamper 1 Byte
+              </label>
+            </div>
+            <div class="readout-mono" style="margin-top: 14px;">
+              <div><strong>Merkle Root:</strong> <span id="merkle-root"></span></div>
+              <div><strong>Proof Siblings:</strong> <span id="merkle-steps"></span></div>
+              <div><strong>Verification:</strong> <span id="merkle-verdict"></span></div>
+            </div>
+          </article>
+
+          <article class="lab-card">
+            <h3 style="margin-top: 0;">Exact 256-Bit <code>block_work</code> &amp; Monetary Subsidy</h3>
+            <label class="field">
+              <span>Compact Difficulty <code>bits</code> (hex)</span>
+              <input type="text" id="work-bits" value="0x1f0fffff" spellcheck="false">
+            </label>
+            <div class="readout-mono" style="margin: 10px 0 18px;">
+              <div><strong>Exact 256-Bit Work:</strong> <span id="work-val"></span></div>
+            </div>
+
+            <label class="field">
+              <span>Block Height: <strong id="mon-height-label">525,600</strong> (Year <span id="mon-year-label">1.0</span>)</span>
+              <input type="range" id="mon-height" min="0" max="52560000" step="262800" value="525600">
+            </label>
+            <label class="field" style="margin-top: 10px;">
+              <span>Trailing Avg Fees (MRD/block): <strong id="mon-fees-label">0.50 MRD</strong></span>
+              <input type="range" id="mon-fees" min="0" max="300000000" step="5000000" value="50000000">
+            </label>
+            <div class="readout-mono" style="margin-top: 12px;">
+              <div><strong>Phase-1 Smooth Decay:</strong> <span id="mon-phase1"></span></div>
+              <div><strong>Bounded Tail (0.50&ndash;2.00 MRD):</strong> <span id="mon-tail"></span></div>
+              <div><strong>Consensus Subsidy:</strong> <span id="mon-subsidy"></span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div>Meridian (<code>MRD</code>) Interactive Lab &middot; Pure Client-Side JavaScript (Zero Backend)</div>
+      <div class="footer-links">
+        <a href="index.html">Back to Main Site</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd/blob/main/crates/meridian-crypto/src/fuzzy_unlock.rs" target="_blank" rel="noopener">fuzzy_unlock.rs</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd/blob/main/crates/meridian-crypto/src/dynasty_vault.rs" target="_blank" rel="noopener">dynasty_vault.rs</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd/blob/main/crates/meridian-core/tests/formal_invariants.rs" target="_blank" rel="noopener">formal_invariants.rs</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="lab.js"></script>
+</body>
+</html>

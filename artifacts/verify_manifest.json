@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 169,
+  "total_attested_files": 170,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -154,6 +154,10 @@
     "docs/MIP-0003_NO_FALLBACK_DYNASTY_VAULT.md": {
       "sha256": "9d1fa69e33468506bda619726ae84f6967b14f00048f5ffc765f216fcb2f708d",
       "bytes": 2377
+    },
+    "docs/MIP-0004_PRIVATE_HEARTBEAT_VAULTS.md": {
+      "sha256": "9738d02bbdc1e8df749ac50995da367da188b6846653f6d18a2c81b60b4c4fd9",
+      "bytes": 4519
     },
     "docs/MONETARY_POLICY.md": {
       "sha256": "16ff7dc72277e7f2027417fda9df1f8e07b68faf6ab96f476eb2cb953b1732d7",

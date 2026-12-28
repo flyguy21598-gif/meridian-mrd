@@ -3,13 +3,14 @@
 # MERIDIAN (`MRD`) — Autonomous Global Monetary Network
 
 [![Live CI & 5-Node Validator](https://github.com/flyguy21598-gif/meridian-mrd/actions/workflows/ci.yml/badge.svg)](https://github.com/flyguy21598-gif/meridian-mrd/actions/workflows/ci.yml)
-[![Release v0.9.0-rc.2](https://img.shields.io/github/v/release/flyguy21598-gif/meridian-mrd?include_prereleases)](https://github.com/flyguy21598-gif/meridian-mrd/releases/tag/v0.9.0-rc.2)
+[![Release v0.9.0-rc.3](https://img.shields.io/github/v/release/flyguy21598-gif/meridian-mrd?include_prereleases)](https://github.com/flyguy21598-gif/meridian-mrd/releases/tag/v0.9.0-rc.3)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/flyguy21598-gif/meridian-mrd/blob/main/notebooks/Meridian_Colab_Soak_Test.ipynb)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 ![Mainnet Blocked](https://img.shields.io/badge/PUBLIC__MAINNET__LAUNCH__BLOCKED-true-orange)
 
 **Official Website (GitHub Pages):** https://flyguy21598-gif.github.io/meridian-mrd/  
 **Interactive Browser Crypto Lab (Golay [24,12,8], Dynasty Vault, BLAKE3 Merkle):** https://flyguy21598-gif.github.io/meridian-mrd/lab.html  
+**Engineering Notes (43-Bug Oracle Catch & DST):** https://flyguy21598-gif.github.io/meridian-mrd/story.html  
 **Live Public Testnet Explorer (Read-Only):** https://meridian-testnet-264985319824.us-east1.run.app  
 **Live Multi-Region P2P Seed Nodes (`--public-testnet`):** `167.71.110.87:19401` (`nyc3`) · `165.227.20.55:19401` (`sfo2`)
 

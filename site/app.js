@@ -1,5 +1,5 @@
 (() => {
-  const RELEASE_BASE = "https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.2";
+  const RELEASE_BASE = "https://github.com/flyguy21598-gif/meridian-mrd/releases/download/v0.9.0-rc.3";
 
   const COMMANDS = {
     docker: `# Clone and launch a self-healing public testnet seed node (TCP 19401)
@@ -10,7 +10,7 @@ docker compose -f deploy/docker-compose.seed.yml up -d --build
 # Verify pinned public testnet genesis hash
 curl -s http://127.0.0.1:18400/api/v1/info | jq '{version, preset, network_magic, genesis_hash}'`,
 
-    linux: `# Download v0.9.0-rc.2 Linux x86_64 binary + verify SHA-256
+    linux: `# Download v0.9.0-rc.3 Linux x86_64 binary + verify SHA-256
 curl -LO ${RELEASE_BASE}/meridian-node-x86_64-unknown-linux-gnu
 curl -LO ${RELEASE_BASE}/SHA256SUMS.txt
 grep meridian-node-x86_64-unknown-linux-gnu SHA256SUMS.txt | sha256sum -c -
@@ -24,7 +24,7 @@ chmod +x meridian-node-x86_64-unknown-linux-gnu
   --data-dir ./meridian_testnet_data \\
   --http-addr 127.0.0.1:18400 --p2p-addr 0.0.0.0:19401`,
 
-    macos: `# Download v0.9.0-rc.2 macOS Apple Silicon binary + verify SHA-256
+    macos: `# Download v0.9.0-rc.3 macOS Apple Silicon binary + verify SHA-256
 curl -LO ${RELEASE_BASE}/meridian-node-aarch64-apple-darwin
 curl -LO ${RELEASE_BASE}/SHA256SUMS.txt
 grep meridian-node-aarch64-apple-darwin SHA256SUMS.txt | shasum -a 256 -c -
@@ -38,7 +38,7 @@ chmod +x meridian-node-aarch64-apple-darwin
   --data-dir ./meridian_testnet_data \\
   --http-addr 127.0.0.1:18400 --p2p-addr 0.0.0.0:19401`,
 
-    windows: `# PowerShell: download v0.9.0-rc.2 Windows x86_64 binary
+    windows: `# PowerShell: download v0.9.0-rc.3 Windows x86_64 binary
 Invoke-WebRequest "${RELEASE_BASE}/meridian-node-x86_64-pc-windows-msvc.exe" -OutFile meridian-node.exe
 Invoke-WebRequest "${RELEASE_BASE}/SHA256SUMS.txt" -OutFile SHA256SUMS.txt
 Get-FileHash .\\meridian-node.exe -Algorithm SHA256

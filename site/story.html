@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Engineering Notes — How Differential Oracles &amp; DST Hardened Meridian (MRD)</title>
+  <meta name="description" content="Real engineering war stories from building Meridian (MRD): how a pure-Python differential oracle caught 43 exact 256-bit block_work bugs, 3-way Rust/Python/Go UTXO replay parity, TigerBeetle-style DST, and 50 SIGKILL SQLite WAL crashes.">
+  <link rel="canonical" href="https://flyguy21598-gif.github.io/meridian-mrd/story.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How Differential Oracles &amp; DST Hardened Meridian (MRD)">
+  <meta property="og:description" content="43 exact 256-bit block_work bugs caught by a Python oracle, 3-way Rust/Python/Go UTXO replay, 8-seed DST, and an in-browser Golay [24,12,8] crypto lab.">
+  <meta property="og:url" content="https://flyguy21598-gif.github.io/meridian-mrd/story.html">
+  <meta property="og:image" content="https://flyguy21598-gif.github.io/meridian-mrd/meridian-banner.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">
+        <span>MERIDIAN</span>
+        <span class="brand-ticker">Engineering Notes</span>
+      </a>
+      <nav class="nav-links" aria-label="Story navigation">
+        <a href="index.html">Overview</a>
+        <a href="lab.html">Interactive Lab</a>
+        <a href="index.html#downloads">Downloads</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="wrap" style="max-width: 780px; padding: 56px 24px 72px;">
+      <p class="hero-eyebrow">Engineering Notes · December 2026 · Release v0.9.0-rc.3</p>
+      <h1 style="font-size: clamp(1.9rem, 3.8vw, 2.7rem); line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 18px;">
+        How a Python Differential Oracle Caught 43 Subtle Consensus Bugs in Our Rust Blockchain
+      </h1>
+      <p style="font-size: 1.08rem; color: var(--ink-muted); margin: 0 0 28px;">
+        Most new blockchain repositories publish a glossy whitepaper and a single-language test suite that only tests
+        itself. While building <strong>Meridian (<code>MRD</code>)</strong> — an open-source, zero-premine Rust UTXO
+        chain with hybrid post-quantum signatures and original <code>mrd-hybrid</code> PoW — we decided to treat our
+        own Rust implementation as untrusted until independent Python and Go verifiers, a <code>SIGKILL</code> crash
+        harness, and a TigerBeetle-style simulator agreed with it.
+      </p>
+
+      <div class="scope-notice">
+        <strong>Upfront Honesty:</strong> <code>PUBLIC_MAINNET_LAUNCH_BLOCKED = true</code> is enforced in code.
+        There is no token sale, no premine, and no real-value mainnet. This is a live multi-region public testnet
+        built for open peer review.
+      </div>
+
+      <h2>1. The 43 Bugs Our Own Rust Unit Tests Missed</h2>
+      <p>
+        Every Rust unit test in <code>meridian-pow</code> was green. Then we wrote a zero-shared-code pure-Python
+        differential oracle (<code>scripts/oracle/core_oracle.py</code>) using arbitrary-precision integers and fed it
+        our Rust consensus vectors. On the very first run, Python immediately flagged <strong>43 exact 256-bit
+        <code>block_work</code> mismatches</strong> and <strong>2 LWMA difficulty rounding mismatches</strong> caused
+        by 128-bit truncation at high difficulties.
+      </p>
+      <p>
+        We rewrote <code>block_work</code> using exact 256-bit integer division <code>(!t)/(t+1)+1</code> and LWMA
+        target averaging using 320-bit carry-propagating arithmetic. After the fix, mismatches dropped to
+        <strong>0</strong> — and we added a third independent implementation in zero-dependency Go
+        (<code>clients/meridian-go-verifier/</code>) that replays all 24 archived chains and verifies bit-identical
+        Merkle roots, UTXO-set SHA-256 digests, and coinbase/maturity rules in <code>0.02s</code>.
+      </p>
+
+      <h2>2. Real Open-Source Code Review Caught Two More Gaps</h2>
+      <p>
+        When a Rust engineer skimmed <code>validate_block_body</code> in <code>consensus.rs</code>, they praised the
+        two-pass DoS ordering (running structural, UTXO, and coinbase inflation checks in Pass 1 before parallel
+        ML-DSA-65 verification in Pass 2) and caught two real gaps:
+      </p>
+      <ul>
+        <li><code>validate_tx_structure</code> ran on <code>skip(1)</code>, leaving coinbase outputs without zero-value or network-prefix checks.</li>
+        <li>The 4 parallel Pass 2 worker threads lacked a shared <code>AtomicBool</code> early-exit flag when one thread hit a bad signature.</li>
+      </ul>
+      <p>
+        Both were patched within minutes (<code>11797d8</code>), covered by regression tests, and added to both the
+        Python and Go replay verifiers.
+      </p>
+
+      <h2>3. 50 Real <code>SIGKILL</code> Crashes and the SQLite WAL Trade-Off</h2>
+      <p>
+        Instead of assuming SQLite WAL mode is crash-safe, we wrote a multi-seed <code>SIGKILL</code> harness and ran
+        it on an independent 2-vCPU Google Colab machine (<code>docs/COLAB_SOAK_REPORT.md</code>):
+      </p>
+      <ul>
+        <li><strong><code>InlineTruncate</code> (default):</strong> 25/25 raw single-file copies valid with 0 commit lag, at ~27&ndash;31 ms p99 commit latency.</li>
+        <li><strong><code>Background(250ms)</code>:</strong> 6.3&ndash;18.4&times; lower tail latency (2.5&ndash;11.3 ms p99) and <strong>571/571</strong> valid <code>VACUUM INTO</code> hot snapshots, while raw file copies without <code>-wal</code> fail ~40&ndash;50% of the time.</li>
+      </ul>
+      <p>
+        Documenting the exact measured trade-off — rather than hiding the raw-copy failure rate — kept our default
+        storage policy honest.
+      </p>
+
+      <h2>4. TigerBeetle-Style Deterministic Simulation &amp; Exhaustive Proofs</h2>
+      <p>
+        Inspired by FoundationDB and TigerBeetle, <code>meridian-audit dst</code> runs 6 real in-memory
+        <code>Blockchain</code> nodes inside one deterministic discrete-event loop driven by a single 64-bit
+        <code>ChaCha20Rng</code> seed: injecting 12% packet drops, mid-run network partitions and heals, Byzantine
+        coinbase-inflation blocks, and full node disk wipes. Every CI run sweeps 8 seeds and verifies bit-identical
+        determinism and 100% UTXO-digest convergence.
+      </p>
+      <p>
+        Alongside DST, <code>crates/meridian-core/tests/formal_invariants.rs</code> proves universal bounds across all
+        205 monetary decay epochs, monotonicity of 256-bit <code>block_work</code>, and <strong>100% of the radius-3
+        Hamming ball</strong> (all 4,096 codewords and all 2,325 error vectors) for our Extended Binary Golay
+        <code>[24, 12, 8]</code> fuzzy enclave code.
+      </p>
+
+      <h2>Try to Break It Yourself</h2>
+      <p>
+        Every claim is tracked in <code>docs/CLAIM_PROOF_MATRIX.md</code> and SHA-256 attested in
+        <code>artifacts/verify_manifest.json</code>. Unproven claims — 3nm ASIC resistance (<code>EV-08</code>) and
+        legal/external audit readiness (<code>EV-10</code>) — are explicitly blocked from “verified” status in CI.
+      </p>
+
+      <div class="cta-row" style="margin-top: 28px;">
+        <a class="btn btn-primary" href="lab.html">Play With the In-Browser Crypto Lab</a>
+        <a class="btn btn-secondary" href="https://meridian-testnet-264985319824.us-east1.run.app" target="_blank" rel="noopener">Live Coast-to-Coast Explorer</a>
+        <a class="btn btn-secondary" href="https://github.com/flyguy21598-gif/meridian-mrd" target="_blank" rel="noopener">Inspect Code on GitHub</a>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div>Meridian (<code>MRD</code>) &middot; MIT OR Apache-2.0 &middot; Live Multi-Region Public Testnet</div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="lab.html">Interactive Lab</a>
+        <a href="https://github.com/flyguy21598-gif/meridian-mrd/issues/4" target="_blank" rel="noopener">External Peer Review (Issue #4)</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

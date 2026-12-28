@@ -7,8 +7,8 @@ authors:
 repository-code: "https://github.com/flyguy21598-gif/meridian-mrd"
 url: "https://flyguy21598-gif.github.io/meridian-mrd/"
 license: "MIT OR Apache-2.0"
-version: "0.9.0-rc.2"
-date-released: "2026-12-24"
+version: "0.9.0-rc.3"
+date-released: "2026-12-28"
 keywords:
   - rust
   - blockchain

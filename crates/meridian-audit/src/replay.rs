@@ -25,7 +25,20 @@ struct ArchiveMeta {
     num_nodes: usize,
     binary_sha256: String,
     genesis_timestamp: u64,
+    #[serde(default = "default_preset")]
+    preset: String,
+    #[serde(default = "default_coinbase_maturity")]
+    coinbase_maturity: u64,
+    #[serde(default = "default_address_hrp")]
+    address_hrp: String,
+    #[serde(default = "default_genesis_bits")]
+    genesis_bits: u32,
 }
+
+fn default_preset() -> String { "fast-test".into() }
+fn default_coinbase_maturity() -> u64 { ChainParams::fast_test().coinbase_maturity }
+fn default_address_hrp() -> String { ChainParams::fast_test().network.hrp().into() }
+fn default_genesis_bits() -> u32 { ChainParams::fast_test().initial_bits }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq, Debug)]
 struct NodeOutcome {
@@ -261,12 +274,17 @@ pub fn run_record(dir: &str, seeds: usize) {
             let outcome = execute_schedule(num_nodes, &blocks, &sched, scenario, seed);
             assert!(outcome.all_nodes_converged, "nodes failed to converge in {scenario} seed {seed}");
 
+            let p = ChainParams::fast_test();
             let meta = ArchiveMeta {
                 scenario: scenario.into(),
                 seed,
                 num_nodes,
                 binary_sha256: bin_sha.clone(),
-                genesis_timestamp: ChainParams::fast_test().genesis_timestamp,
+                genesis_timestamp: p.genesis_timestamp,
+                preset: "fast-test".into(),
+                coinbase_maturity: p.coinbase_maturity,
+                address_hrp: p.network.hrp().into(),
+                genesis_bits: p.initial_bits,
             };
             let meta_bytes = serde_json::to_vec_pretty(&meta).unwrap();
             let blocks_bytes = serde_json::to_vec_pretty(&blocks).unwrap();

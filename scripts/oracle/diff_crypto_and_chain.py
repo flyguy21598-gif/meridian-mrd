@@ -215,6 +215,10 @@ def check_replay_archives(replay_dir, out_path):
     for c in idx["cases"]:
         name = c["case"]
         cdir = os.path.join(replay_dir, name)
+        meta = json.load(open(os.path.join(cdir, "meta.json")))
+        maturity = int(meta["coinbase_maturity"])
+        hrp_prefix = meta["address_hrp"] + "1"
+        genesis_bits = int(meta["genesis_bits"])
         blocks = json.load(open(os.path.join(cdir, "blocks.json")))
         outcome = json.load(open(os.path.join(cdir, "outcome.json")))
         # Build block map by hash and find heaviest valid chain from genesis (height 0)
@@ -227,7 +231,7 @@ def check_replay_archives(replay_dir, out_path):
         assert len(gen_hashes) == 1, f"expected 1 genesis hash in {name}"
         gen_h = next(iter(gen_hashes))
         # Compute cumulative work for all blocks reachable from genesis
-        work = {gen_h: O.block_work_exact(0x200fffff)}
+        work = {gen_h: O.block_work_exact(genesis_bits)}
         changed = True
         while changed:
             changed = False
@@ -259,7 +263,7 @@ def check_replay_archives(replay_dir, out_path):
             cb = txs[0]
             cb_out = 0
             for vo, o in enumerate(cb["outputs"]):
-                if o["amount"] <= 0 or not o["recipient"].startswith("tmrd1"):
+                if o["amount"] <= 0 or not o["recipient"].startswith(hrp_prefix):
                     strict_rules_ok = False
                 cb_out += o["amount"]
             block_fees = 0
@@ -273,13 +277,12 @@ def check_replay_archives(replay_dir, out_path):
                             strict_rules_ok = False
                             continue
                         prev = utxos.pop(key)
-                        # fast_test coinbase_maturity = 2
-                        if prev[5] and h < prev[4] + 2:
+                        if prev[5] and h < prev[4] + maturity:
                             strict_rules_ok = False
                         in_sum += prev[2]
                     out_sum = 0
                     for o in tx["outputs"]:
-                        if o["amount"] <= 0 or not o["recipient"].startswith("tmrd1"):
+                        if o["amount"] <= 0 or not o["recipient"].startswith(hrp_prefix):
                             strict_rules_ok = False
                         out_sum += o["amount"]
                     if in_sum < out_sum:

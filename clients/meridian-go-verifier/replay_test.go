@@ -295,6 +295,16 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 	return hex.EncodeToString(sum[:]), totalSupply, subsidyBound, nil
 }
 
+type ArchiveMetaJSON struct {
+	Scenario         string `json:"scenario"`
+	Seed             uint64 `json:"seed"`
+	NumNodes         int    `json:"num_nodes"`
+	Preset           string `json:"preset"`
+	CoinbaseMaturity uint64 `json:"coinbase_maturity"`
+	AddressHrp       string `json:"address_hrp"`
+	GenesisBits      uint32 `json:"genesis_bits"`
+}
+
 func TestGoFullUtxoReplayParityAcrossAll24Archives(t *testing.T) {
 	replayDir := filepath.Join("..", "..", "artifacts", "replay")
 	idxRaw, err := os.ReadFile(filepath.Join(replayDir, "replay_index.json"))
@@ -311,6 +321,19 @@ func TestGoFullUtxoReplayParityAcrossAll24Archives(t *testing.T) {
 
 	for _, c := range idx.Cases {
 		cdir := filepath.Join(replayDir, c.Case)
+		metaRaw, err := os.ReadFile(filepath.Join(cdir, "meta.json"))
+		if err != nil {
+			t.Fatalf("%s: read meta.json: %v", c.Case, err)
+		}
+		var meta ArchiveMetaJSON
+		if err := json.Unmarshal(metaRaw, &meta); err != nil {
+			t.Fatalf("%s: unmarshal meta.json: %v", c.Case, err)
+		}
+		if meta.CoinbaseMaturity == 0 || meta.AddressHrp == "" || meta.GenesisBits == 0 {
+			t.Fatalf("%s: meta.json missing required consensus params (maturity=%d hrp=%q bits=0x%x)",
+				c.Case, meta.CoinbaseMaturity, meta.AddressHrp, meta.GenesisBits)
+		}
+
 		blkRaw, err := os.ReadFile(filepath.Join(cdir, "blocks.json"))
 		if err != nil {
 			t.Fatalf("%s: read blocks.json: %v", c.Case, err)
@@ -345,7 +368,7 @@ func TestGoFullUtxoReplayParityAcrossAll24Archives(t *testing.T) {
 			}
 		}
 
-		work := map[string]*big.Int{genHash: BlockWorkExact(0x200fffff)}
+		work := map[string]*big.Int{genHash: BlockWorkExact(meta.GenesisBits)}
 		for changed := true; changed; {
 			changed = false
 			for bh, b := range byHash {
@@ -374,7 +397,7 @@ func TestGoFullUtxoReplayParityAcrossAll24Archives(t *testing.T) {
 			chain[i], chain[j] = chain[j], chain[i]
 		}
 
-		digest, supply, bound, err := replayChainStrict(chain, 2, "tmrd1")
+		digest, supply, bound, err := replayChainStrict(chain, meta.CoinbaseMaturity, meta.AddressHrp+"1")
 		if err != nil {
 			t.Fatalf("%s: strict UTXO replay failed: %v", c.Case, err)
 		}
@@ -461,12 +484,20 @@ func TestGoReplayRejectsInvalidCoinbaseAndDoubleSpend(t *testing.T) {
 	}
 	b2Imm := makeSyntheticBlock(t, 2, []TransactionJSON{cbTx(2, []TxOutputJSON{{Amount: 1000, Recipient: goodAddr}}), spendImmature})
 	if _, _, _, err := replayChainStrict([]BlockJSON{b1, b2Imm}, 2, "tmrd1"); err == nil {
-		t.Fatal("expected immature coinbase spend to fail")
+		t.Fatal("expected immature coinbase spend to fail under maturity=2")
 	}
 
-	// 5. Double-spend across blocks must fail
+	// 5. Public-testnet maturity=10: spend at height 3 passes under maturity=2 but MUST fail under maturity=10
 	b2Valid := makeSyntheticBlock(t, 2, []TransactionJSON{cbTx(2, []TxOutputJSON{{Amount: 1000, Recipient: goodAddr}})})
 	b3Spend := makeSyntheticBlock(t, 3, []TransactionJSON{cbTx(3, []TxOutputJSON{{Amount: 1000, Recipient: goodAddr}}), spendImmature})
+	if _, _, _, err := replayChainStrict([]BlockJSON{b1, b2Valid, b3Spend}, 2, "tmrd1"); err != nil {
+		t.Fatalf("expected height-3 spend to pass under maturity=2: %v", err)
+	}
+	if _, _, _, err := replayChainStrict([]BlockJSON{b1, b2Valid, b3Spend}, 10, "tmrd1"); err == nil {
+		t.Fatal("expected height-3 spend to FAIL under public_testnet maturity=10")
+	}
+
+	// 6. Double-spend across blocks must fail
 	b4Double := makeSyntheticBlock(t, 4, []TransactionJSON{cbTx(4, []TxOutputJSON{{Amount: 1000, Recipient: goodAddr}}), spendImmature})
 	if _, _, _, err := replayChainStrict([]BlockJSON{b1, b2Valid, b3Spend, b4Double}, 2, "tmrd1"); err == nil {
 		t.Fatal("expected double-spend to fail")

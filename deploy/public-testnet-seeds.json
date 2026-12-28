@@ -11,6 +11,25 @@
   "target_block_time_secs": 30,
   "public_explorer_url": "https://meridian-testnet-264985319824.us-east1.run.app",
   "dns_seeds": [],
-  "static_peers": [],
+  "static_peers": [
+    "167.71.110.87:19401",
+    "165.227.20.55:19401"
+  ],
+  "seed_nodes": [
+    {
+      "node_id": "do-seed-nyc3",
+      "region": "us-east (nyc3)",
+      "p2p": "167.71.110.87:19401",
+      "http_read_only": "http://167.71.110.87:18400",
+      "subnet16": "167.71.0.0/16"
+    },
+    {
+      "node_id": "do-seed-sfo2",
+      "region": "us-west (sfo2)",
+      "p2p": "165.227.20.55:19401",
+      "http_read_only": "http://165.227.20.55:18400",
+      "subnet16": "165.227.0.0/16"
+    }
+  ],
   "how_to_add_your_seed": "Run deploy/docker-compose.seed.yml or deploy/meridian-seed.service on a host with TCP 19401 open (or a free DuckDNS/FreeDNS A record) and open a Pull Request adding your host:19401 entry to static_peers or dns_seeds."
 }

@@ -16,9 +16,11 @@ curl -LO ${RELEASE_BASE}/SHA256SUMS.txt
 grep meridian-node-x86_64-unknown-linux-gnu SHA256SUMS.txt | sha256sum -c -
 chmod +x meridian-node-x86_64-unknown-linux-gnu
 
-# Run a read-only public testnet node
+# Run a read-only public testnet node connected to live US-East & US-West seeds
 ./meridian-node-x86_64-unknown-linux-gnu \\
   --public-testnet --public-read-only \\
+  --peer 167.71.110.87:19401 \\
+  --peer 165.227.20.55:19401 \\
   --data-dir ./meridian_testnet_data \\
   --http-addr 127.0.0.1:18400 --p2p-addr 0.0.0.0:19401`,
 
@@ -28,9 +30,11 @@ curl -LO ${RELEASE_BASE}/SHA256SUMS.txt
 grep meridian-node-aarch64-apple-darwin SHA256SUMS.txt | shasum -a 256 -c -
 chmod +x meridian-node-aarch64-apple-darwin
 
-# Run a read-only public testnet node
+# Run a read-only public testnet node connected to live US-East & US-West seeds
 ./meridian-node-aarch64-apple-darwin \\
   --public-testnet --public-read-only \\
+  --peer 167.71.110.87:19401 \\
+  --peer 165.227.20.55:19401 \\
   --data-dir ./meridian_testnet_data \\
   --http-addr 127.0.0.1:18400 --p2p-addr 0.0.0.0:19401`,
 
@@ -39,8 +43,9 @@ Invoke-WebRequest "${RELEASE_BASE}/meridian-node-x86_64-pc-windows-msvc.exe" -Ou
 Invoke-WebRequest "${RELEASE_BASE}/SHA256SUMS.txt" -OutFile SHA256SUMS.txt
 Get-FileHash .\\meridian-node.exe -Algorithm SHA256
 
-# Run a read-only public testnet node
+# Run a read-only public testnet node connected to live US-East & US-West seeds
 .\\meridian-node.exe --public-testnet --public-read-only \`
+  --peer 167.71.110.87:19401 --peer 165.227.20.55:19401 \`
   --data-dir .\\meridian_testnet_data \`
   --http-addr 127.0.0.1:18400 --p2p-addr 0.0.0.0:19401`
   };

@@ -240,7 +240,7 @@ async fn main() {
         });
     }
 
-    // Resolve DNS seeds, dial known peers, and periodically persist peers_state.json
+    // Resolve DNS seeds, dial known peers every 15s, and persist peers_state.json every 60s
     {
         let p = p2p.clone();
         let dns_seeds = args.dns_seeds.clone();
@@ -255,16 +255,20 @@ async fn main() {
             if dialed > 0 {
                 info!("Dialed {dialed} known/seed peer(s)");
             }
-            let mut interval = tokio::time::interval(std::time::Duration::from_secs(60));
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(15));
             interval.tick().await;
+            let mut ticks = 0u64;
             loop {
                 interval.tick().await;
-                if !dns_seeds.is_empty() {
+                ticks += 1;
+                if !dns_seeds.is_empty() && ticks % 4 == 0 {
                     let _ = p.resolve_dns_seeds(&dns_seeds, 19401).await;
                 }
                 let _ = p.clone().dial_known_peers().await;
-                if let Err(e) = p.save_peer_state(&state_path).await {
-                    warn!("Failed to persist peer state to {}: {e}", state_path.display());
+                if ticks % 4 == 0 {
+                    if let Err(e) = p.save_peer_state(&state_path).await {
+                        warn!("Failed to persist peer state to {}: {e}", state_path.display());
+                    }
                 }
             }
         });
@@ -490,6 +494,12 @@ async fn api_backup(State(st): State<Arc<AppState>>) -> Result<Json<serde_json::
 }
 
 async fn api_info(State(st): State<Arc<AppState>>) -> Json<NodeInfoResponse> {
+    if st.p2p.peer_count().await == 0 {
+        let p = st.p2p.clone();
+        tokio::spawn(async move {
+            let _ = p.dial_known_peers().await;
+        });
+    }
     let chain = st.chain.lock().unwrap();
     let tip = chain.tip_info().expect("tip info");
     let rec_fee = chain.recommended_fee_rate();

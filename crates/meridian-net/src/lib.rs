@@ -359,6 +359,10 @@ impl P2pState {
         *self.isolated.read().await
     }
 
+    pub async fn peer_count(&self) -> usize {
+        self.peers.read().await.len()
+    }
+
     pub async fn stats(&self) -> NetworkStats {
         let peers_map = self.peers.read().await;
         let scores_map = self.scores.read().await;
@@ -496,9 +500,27 @@ impl P2pState {
         let _ = tx_out.send(self.make_handshake());
 
         let write_task = tokio::spawn(async move {
-            while let Some(msg) = rx_out.recv().await {
-                if write_frame_compact(&mut writer, chain_id, &msg).await.is_err() {
-                    break;
+            let mut ping_iv = tokio::time::interval(std::time::Duration::from_secs(30));
+            ping_iv.tick().await;
+            let mut ping_nonce = 1u64;
+            loop {
+                tokio::select! {
+                    maybe_msg = rx_out.recv() => {
+                        match maybe_msg {
+                            Some(msg) => {
+                                if write_frame_compact(&mut writer, chain_id, &msg).await.is_err() {
+                                    break;
+                                }
+                            }
+                            None => break,
+                        }
+                    }
+                    _ = ping_iv.tick() => {
+                        ping_nonce = ping_nonce.wrapping_add(1);
+                        if write_frame_compact(&mut writer, chain_id, &NetMessage::Ping(ping_nonce)).await.is_err() {
+                            break;
+                        }
+                    }
                 }
             }
         });

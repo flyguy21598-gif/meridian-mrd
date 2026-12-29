@@ -263,17 +263,29 @@ mod tests {
     fn genesis_has_zero_premine_and_deterministic_subsidy_bounds() {
         assert_eq!(consensus_block_subsidy(0, 0), 0);
         assert_eq!(consensus_block_subsidy(1, 0), INITIAL_BLOCK_SUBSIDY_ARCS);
+        // Exact epoch-0 -> epoch-1 boundary (kills height - 1 mutations)
+        assert_eq!(consensus_block_subsidy(DECAY_EPOCH_BLOCKS, 0), INITIAL_BLOCK_SUBSIDY_ARCS);
+        assert_eq!(
+            consensus_block_subsidy(DECAY_EPOCH_BLOCKS + 1, 0),
+            (INITIAL_BLOCK_SUBSIDY_ARCS * 92) / 100
+        );
+        // Exact epoch 200 vs 201 boundary (kills epoch > 200 mutations)
+        assert_eq!(phase1_smooth_subsidy(200 * DECAY_EPOCH_BLOCKS), 280);
+        assert_eq!(phase1_smooth_subsidy(201 * DECAY_EPOCH_BLOCKS), 0);
+
         // After 50 years (100 epochs), Phase 1 decays near 0, so bounded tail kicks in
         let h_yr50 = 50 * BLOCKS_PER_YEAR;
         assert_eq!(consensus_block_subsidy(h_yr50, 0), MAX_TAIL_SUBSIDY_ARCS);
+        assert_eq!(consensus_block_subsidy(h_yr50, TARGET_FEE_SECURITY_ARCS), MIN_TAIL_SUBSIDY_ARCS);
         assert_eq!(
             consensus_block_subsidy(h_yr50, TARGET_FEE_SECURITY_ARCS * 2),
             MIN_TAIL_SUBSIDY_ARCS
         );
-        // Midpoint fee revenue gives exact midpoint tail subsidy
+        // Exact midpoint fee revenue (0.75 MRD) -> exact midpoint tail subsidy (1.25 MRD = 125_000_000 arcs)
         let mid_fee = TARGET_FEE_SECURITY_ARCS / 2;
-        let mid_sub = consensus_block_subsidy(h_yr50, mid_fee);
-        assert!(mid_sub > MIN_TAIL_SUBSIDY_ARCS && mid_sub < MAX_TAIL_SUBSIDY_ARCS);
+        assert_eq!(mid_fee, 75_000_000);
+        assert_eq!(consensus_block_subsidy(h_yr50, mid_fee), 125_000_000);
+        assert_eq!(format_mrd(125_000_000), "1.25000000 MRD");
     }
 
     #[test]

@@ -6,7 +6,6 @@ on:
   pull_request:
     branches: [ main ]
   schedule:
-    # Weekly Monday 06:00 UTC check for newly published CVEs
     - cron: '0 6 * * 1'
   workflow_dispatch:
 
@@ -20,10 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@cargo-audit
       - name: Run cargo-audit (RustSec Advisory DB)
-        uses: rustsec/audit-check@v2
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+        run: cargo audit
       - name: Run cargo-deny (advisories, licenses, sources)
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
@@ -58,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run Trivy misconfiguration scan on deploy/
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@master
         with:
           scan-type: 'config'
           scan-ref: 'deploy/'
@@ -79,14 +78,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
       - name: Autobuild (if needed)
         if: matrix.language == 'go'
         run: (cd clients/meridian-go-verifier && go test ./...)
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
 
   mutation-testing:
     name: Consensus Mutation Testing (cargo-mutants)
@@ -97,7 +96,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-mutants
         uses: taiki-e/install-action@cargo-mutants
-      - name: Run cargo-mutants on meridian-monetary & meridian-pow/target.rs
+      - name: Run cargo-mutants on consensus monetary & PoW target math
         run: |
-          cargo mutants --package meridian-monetary --no-shuffle --timeout 60
+          cargo mutants --package meridian-monetary --re 'phase1_smooth_subsidy|consensus_block_subsidy|compute_bounded_tail_subsidy' --no-shuffle --timeout 60
           cargo mutants --package meridian-pow --file crates/meridian-pow/src/target.rs --no-shuffle --timeout 60

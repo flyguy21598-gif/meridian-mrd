@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod dag;
 pub mod hybrid;
 pub mod memdag;

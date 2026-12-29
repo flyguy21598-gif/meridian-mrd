@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod address;
 pub mod dynasty_vault;
 pub mod fuzzy_unlock;

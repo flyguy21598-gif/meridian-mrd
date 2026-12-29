@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 170,
+  "total_attested_files": 171,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -12,7 +12,7 @@
       "bytes": 57356
     },
     "target/release/meridian-node": {
-      "sha256": "efb430a8b04d417f0e2113ee5834380efe9b510233aa8f1e1861e4995c7ef1c8",
+      "sha256": "2c648de2862e1fe422dc3d41ba9610ccba90d17f8aad19d04662b1548c32bf8f",
       "bytes": 7173208
     },
     "target/release/meridian-cli": {
@@ -20,7 +20,7 @@
       "bytes": 5258472
     },
     "target/release/meridian-lab": {
-      "sha256": "e7f384afde432ecb9203e4c329207a754a15decbfe454a7cec5a53a70320ef3b",
+      "sha256": "0094ba692c967a528b4efb5fd1517506e172dba8163a3a500687738908fa8a4d",
       "bytes": 5242512
     },
     "target/release/meridian-validator": {
@@ -28,7 +28,7 @@
       "bytes": 5169696
     },
     "target/release/meridian-audit": {
-      "sha256": "8b0287aae77ceedb2600543205d5fb9e335c0a33d5e5c31b891387cb2fb05654",
+      "sha256": "e94f4e0d79e6b97f7eacb67d0ea59a127c84168e72623481e010d57d0e7eb065",
       "bytes": 5973232
     },
     "experiments/data/acceptance_ledger.json": {
@@ -94,6 +94,10 @@
     "docs/AUDIT_HARDENING_REPORT.md": {
       "sha256": "728275859fb457fcbbcdf2fc0d39874c118431d3f46e27ed856371abe9aad714",
       "bytes": 9526
+    },
+    "docs/AUDIT_SCOPE.md": {
+      "sha256": "03c173aac91b47cef7ab410157c5a6998e706204e3c263c3c026677401e8438a",
+      "bytes": 7398
     },
     "docs/BLOCKCHAIN_PROTOCOL.md": {
       "sha256": "d56b0969b61ec099745bd9bbb1f72ccf8b692cee54bcc244ca682c6c116ded5c",

@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod chain;
 pub mod consensus;
 pub mod finality;

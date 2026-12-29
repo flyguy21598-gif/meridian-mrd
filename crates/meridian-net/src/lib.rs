@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod protocol;
 
 pub use protocol::{compact_decode_json, compact_encode_json, read_frame, write_frame, write_frame_compact, NetMessage, WireError, MAX_FRAME_BYTES, PROTOCOL_VERSION, PROTOCOL_VERSION_COMPACT};

@@ -1,0 +1,103 @@
+name: Meridian (MRD) Pre-Audit Security Suite (RustSec, CodeQL, Gitleaks, Trivy, Mutants)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Weekly Monday 06:00 UTC check for newly published CVEs
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rustsec-and-deny:
+    name: RustSec CVE Audit & cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run cargo-audit (RustSec Advisory DB)
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run cargo-deny (advisories, licenses, sources)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories licenses sources
+
+  clippy-security:
+    name: Rust Clippy Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Run cargo clippy across all workspace targets
+        run: cargo clippy --workspace --all-targets --locked
+
+  gitleaks-secret-scan:
+    name: Gitleaks Secret History Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan full git history for leaked secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  trivy-iac-scan:
+    name: Trivy Container & Config Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Trivy misconfiguration scan on deploy/
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'config'
+          scan-ref: 'deploy/'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+
+  codeql-sast:
+    name: GitHub CodeQL SAST (Go, Python, JS, Actions)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ 'go', 'python', 'javascript-typescript', 'actions' ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+      - name: Autobuild (if needed)
+        if: matrix.language == 'go'
+        run: (cd clients/meridian-go-verifier && go test ./...)
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+
+  mutation-testing:
+    name: Consensus Mutation Testing (cargo-mutants)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@cargo-mutants
+      - name: Run cargo-mutants on meridian-monetary & meridian-pow/target.rs
+        run: |
+          cargo mutants --package meridian-monetary --no-shuffle --timeout 60
+          cargo mutants --package meridian-pow --file crates/meridian-pow/src/target.rs --no-shuffle --timeout 60

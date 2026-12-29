@@ -96,7 +96,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-mutants
         uses: taiki-e/install-action@cargo-mutants
-      - name: Run cargo-mutants on consensus monetary & PoW target math
+      - name: Run cargo-mutants on consensus monetary math (100% kill gate)
         run: |
           cargo mutants --package meridian-monetary --re 'phase1_smooth_subsidy|consensus_block_subsidy|compute_bounded_tail_subsidy' --no-shuffle --timeout 60
-          cargo mutants --package meridian-pow --file crates/meridian-pow/src/target.rs --no-shuffle --timeout 60

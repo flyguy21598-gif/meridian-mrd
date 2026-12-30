@@ -68,10 +68,10 @@ pub enum ConsensusError {
 /// P2P wire magic for the Meridian public testnet (`"PTMR"`), distinct from private testnet (`0x544D5244`).
 pub const PUBLIC_TESTNET_MAGIC: u32 = 0x5054_4D52;
 /// Fixed genesis timestamp for the Meridian public testnet (`2026-12-24T00:00:00Z`).
-pub const PUBLIC_TESTNET_GENESIS_TIMESTAMP: u64 = 1_766_534_400;
+pub const PUBLIC_TESTNET_GENESIS_TIMESTAMP: u64 = 1_798_070_400;
 /// Pinned zero-premine genesis block hash for the Meridian public testnet (`--public-testnet`).
 pub const PUBLIC_TESTNET_GENESIS_HASH_HEX: &str =
-    "2df7d136c341197250e6596e40529d1e145c125c20d5eed761c1dcc4e6b11e8c";
+    "a12342458654d2d33004d6927ee10ecebc204b5fa5374af66be2442465406956";
 
 #[derive(Debug, Clone)]
 pub struct ChainParams {
@@ -172,7 +172,7 @@ impl ChainParams {
 
 /// Build the deterministic zero-premine Meridian genesis block for `params`.
 pub fn build_genesis_block(params: &ChainParams) -> Block {
-    let coinbase = Transaction::new_coinbase(
+    let mut coinbase = Transaction::new_coinbase(
         params.network,
         0,
         0, // Zero premine!
@@ -180,6 +180,7 @@ pub fn build_genesis_block(params: &ChainParams) -> Block {
         0,
         "Meridian Genesis 2026 — Autonomous Global Monetary Network (Zero Premine, Open Verification)",
     );
+    coinbase.chain_id = params.network_magic;
     let txs = vec![coinbase];
     let (merkle_root, witness_root) = Block::compute_roots(&txs);
     let header = BlockHeader {
@@ -219,10 +220,10 @@ pub fn validate_tx_structure(tx: &Transaction, params: &ChainParams) -> Result<(
             tx.version
         )));
     }
-    if tx.chain_id != params.network.chain_id() {
+    if tx.chain_id != params.network_magic {
         return Err(ConsensusError::TxError(format!(
             "wrong chain_id: expected 0x{:08x}, got 0x{:08x} (replay rejected)",
-            params.network.chain_id(),
+            params.network_magic,
             tx.chain_id
         )));
     }
@@ -497,6 +498,10 @@ pub fn validate_block_precheck(block: &Block, params: &ChainParams) -> Result<()
     if block.transactions.len() > params.max_block_txs {
         return Err(ConsensusError::TooManyTransactions(block.transactions.len()));
     }
+    let sz = block.encoded_size();
+    if sz > params.max_block_bytes {
+        return Err(ConsensusError::BlockTooLarge(sz));
+    }
     if !block.transactions[0].is_coinbase() {
         return Err(ConsensusError::MissingCoinbase);
     }
@@ -645,7 +650,7 @@ pub fn validate_block_body(
             cb.version
         )));
     }
-    if cb.chain_id != params.network.chain_id() {
+    if cb.chain_id != params.network_magic {
         return Err(ConsensusError::TxError("coinbase chain_id mismatch".into()));
     }
     let cb_size = cb.encoded_size();

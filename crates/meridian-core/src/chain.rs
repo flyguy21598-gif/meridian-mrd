@@ -389,7 +389,7 @@ impl Blockchain {
 
         let avg_fees = self.trailing_avg_fees(&tip.hash)?;
         let subsidy = consensus_block_subsidy(next_height, avg_fees);
-        let coinbase = Transaction::new_coinbase(
+        let mut coinbase = Transaction::new_coinbase(
             self.params.network,
             next_height,
             subsidy.saturating_add(total_fees),
@@ -397,6 +397,7 @@ impl Blockchain {
             extra_nonce,
             format!("Meridian block #{next_height}"),
         );
+        coinbase.chain_id = self.params.network_magic;
 
         let mut txs = Vec::with_capacity(1 + valid_txs.len());
         txs.push(coinbase);
@@ -656,12 +657,15 @@ impl Blockchain {
         let bhash = block.hash();
         let mut spent_utxos = Vec::new();
         let mut created_outpoints = Vec::new();
+        let mut created_in_block: HashSet<OutPoint> = HashSet::new();
 
         for (tx_index, tx) in block.transactions.iter().enumerate() {
             let txid = tx.txid();
             for inp in &tx.inputs {
-                if let Some(u) = self.storage.get_utxo(&inp.prevout)? {
-                    spent_utxos.push(u);
+                if !created_in_block.contains(&inp.prevout) {
+                    if let Some(u) = self.storage.get_utxo(&inp.prevout)? {
+                        spent_utxos.push(u);
+                    }
                 }
                 self.storage.delete_utxo(&inp.prevout)?;
             }
@@ -676,6 +680,7 @@ impl Blockchain {
                     height: block.header.height,
                     is_coinbase: tx.is_coinbase(),
                 })?;
+                created_in_block.insert(op.clone());
                 created_outpoints.push(op);
             }
             self.storage.put_tx_location(&TxLocation {
@@ -703,11 +708,14 @@ impl Blockchain {
         undo: &BlockUndo,
     ) -> Result<(), ChainError> {
         let bhash = block.hash();
+        let created_set: HashSet<&OutPoint> = undo.created_outpoints.iter().collect();
         for op in &undo.created_outpoints {
             self.storage.delete_utxo(op)?;
         }
         for u in &undo.spent_utxos {
-            self.storage.put_utxo(u)?;
+            if !created_set.contains(&u.outpoint) {
+                self.storage.put_utxo(u)?;
+            }
         }
         for tx in &block.transactions {
             self.storage.delete_tx_location(&tx.txid())?;

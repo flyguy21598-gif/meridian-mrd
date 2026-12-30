@@ -142,14 +142,29 @@ impl Storage {
     /// atomic rename. The result is a single self-contained SQLite file reflecting exactly one
     /// committed state, independent of WAL checkpoint position. Never overwrites a non-backup path.
     pub fn backup_to(&self, dest: &Path) -> Result<(), StorageError> {
+        if dest.exists() {
+            return Err(StorageError::Corrupt(format!(
+                "refusing to overwrite existing path: {}",
+                dest.display()
+            )));
+        }
         if let Some(parent) = dest.parent() {
             std::fs::create_dir_all(parent).map_err(|e| StorageError::Corrupt(e.to_string()))?;
         }
-        let tmp = dest.with_extension("sqlite.partial");
+        let pid = std::process::id();
+        let tmp = dest.with_extension(format!("{pid}.sqlite.partial"));
         let _ = std::fs::remove_file(&tmp);
         let tmp_s = tmp.to_string_lossy().replace('\'', "''");
         self.conn.execute_batch(&format!("VACUUM INTO '{tmp_s}'"))?;
-        std::fs::rename(&tmp, dest).map_err(|e| StorageError::Corrupt(e.to_string()))?;
+        // Atomic non-overwriting publish: hard_link fails with AlreadyExists if dest appeared concurrently.
+        if let Err(e) = std::fs::hard_link(&tmp, dest) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(StorageError::Corrupt(format!(
+                "refusing to overwrite destination {}: {e}",
+                dest.display()
+            )));
+        }
+        let _ = std::fs::remove_file(&tmp);
         Ok(())
     }
 

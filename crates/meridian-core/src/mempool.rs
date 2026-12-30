@@ -74,25 +74,43 @@ impl Mempool {
             }
         }
         let size_bytes = tx.encoded_size().max(1);
+        if size_bytes > self.max_bytes || self.max_txs == 0 {
+            return Err(format!(
+                "transaction size {size_bytes} exceeds mempool byte capacity {}",
+                self.max_bytes
+            ));
+        }
         let fee_rate = fee / (size_bytes as u64);
 
-        // Evict lowest-fee-rate entries if mempool capacity would be exceeded
-        while self.entries.len() >= self.max_txs || self.current_bytes + size_bytes > self.max_bytes
-        {
-            let lowest = self
+        // Plan evictions in a read-only pass so a rejected insertion NEVER mutates the mempool.
+        if self.entries.len() >= self.max_txs || self.current_bytes + size_bytes > self.max_bytes {
+            let mut candidates: Vec<(u64, u64, Hash256, usize)> = self
                 .entries
                 .values()
-                .min_by_key(|e| (e.fee_rate_per_byte, e.fee))
-                .map(|e| (e.txid, e.fee_rate_per_byte));
-            match lowest {
-                Some((evict_id, evict_rate)) if fee_rate > evict_rate => {
-                    self.remove(&evict_id);
+                .filter(|e| fee_rate > e.fee_rate_per_byte)
+                .map(|e| (e.fee_rate_per_byte, e.fee, e.txid, e.size_bytes))
+                .collect();
+            candidates.sort_by_key(|&(rate, f, id, _)| (rate, f, id));
+
+            let mut sim_len = self.entries.len();
+            let mut sim_bytes = self.current_bytes;
+            let mut to_evict = Vec::new();
+            for (_, _, evict_id, evict_sz) in candidates {
+                if sim_len < self.max_txs && sim_bytes + size_bytes <= self.max_bytes {
+                    break;
                 }
-                _ => {
-                    return Err(format!(
-                        "mempool full: tx fee rate {fee_rate} arcs/B too low to displace existing entries"
-                    ));
-                }
+                sim_len = sim_len.saturating_sub(1);
+                sim_bytes = sim_bytes.saturating_sub(evict_sz);
+                to_evict.push(evict_id);
+            }
+
+            if sim_len >= self.max_txs || sim_bytes + size_bytes > self.max_bytes {
+                return Err(format!(
+                    "mempool full: tx fee rate {fee_rate} arcs/B too low to displace existing entries"
+                ));
+            }
+            for evict_id in to_evict {
+                self.remove(&evict_id);
             }
         }
 

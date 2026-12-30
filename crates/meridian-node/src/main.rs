@@ -869,7 +869,7 @@ async fn api_wallet_send(
             .collect();
         let mut tx = Transaction {
             version: 1,
-            chain_id: Network::Testnet.chain_id(),
+            chain_id: chain.params.network_magic,
             inputs,
             outputs,
             lock_time: 0,

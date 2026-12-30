@@ -12,7 +12,7 @@
 **Interactive Browser Crypto Lab (Golay [24,12,8], Dynasty Vault, BLAKE3 Merkle):** https://flyguy21598-gif.github.io/meridian-mrd/lab.html  
 **Engineering Notes (43-Bug Oracle Catch & DST):** https://flyguy21598-gif.github.io/meridian-mrd/story.html  
 **Live Public Testnet Explorer (Read-Only):** https://meridian-testnet-264985319824.us-east1.run.app  
-**Live Multi-Region P2P Seed Nodes (`--public-testnet`):** `167.71.110.87:19401` (`nyc3`) · `165.227.20.55:19401` (`sfo2`)
+**Live Multi-Region P2P Seed Nodes (`--public-testnet`):** `104.236.10.219:19401` (`nyc3`) · `142.93.90.122:19401` (`sfo2`)
 
 Meridian (`MRD`) is an independently engineered, zero-premine global digital currency and UTXO blockchain written in Rust, accompanied by independent **Python** and **Go** consensus verifiers, an automated adversarial/fault-injection laboratory, and a SHA-256 attested proof bundle.
 

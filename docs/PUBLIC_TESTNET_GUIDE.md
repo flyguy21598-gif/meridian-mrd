@@ -11,8 +11,8 @@ Every public testnet node running `--public-testnet` enforces these constants at
 | **CLI Preset Flag** | `--public-testnet` |
 | **Address Prefix (HRP)** | `tmrd1...` |
 | **P2P Wire Magic** | `0x50544d52` (`"PTMR"`) |
-| **Genesis Timestamp** | `1766534400` (`2026-12-24T00:00:00Z`) |
-| **Pinned Genesis Hash** | `2df7d136c341197250e6596e40529d1e145c125c20d5eed761c1dcc4e6b11e8c` |
+| **Genesis Timestamp** | `1798070400` (`2026-12-24T00:00:00Z`) |
+| **Pinned Genesis Hash** | `a12342458654d2d33004d6927ee10ecebc204b5fa5374af66be2442465406956` |
 | **Target Block Time** | `30 s` (LWMA-60, coinbase maturity `10`) |
 | **Default P2P Port** | `19401/tcp` |
 | **Public Explorer** | https://meridian-testnet-264985319824.us-east1.run.app |

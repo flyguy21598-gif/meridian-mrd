@@ -5,3 +5,8 @@ experiments/validator_run/
 *.pyc
 deploy/cloudrun/meridian-node
 .firebaserc
+fuzz/target/
+fuzz/corpus/
+fuzz/artifacts/
+fuzz/Cargo.lock
+

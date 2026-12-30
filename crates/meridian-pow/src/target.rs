@@ -318,3 +318,44 @@ mod exact_math_tests {
         }
     }
 }
+
+#[allow(unexpected_cfgs)]
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+
+    #[kani::proof]
+    #[kani::unwind(34)]
+    fn prove_bits_to_target_no_panic() {
+        let bits: u32 = kani::any();
+        let target = bits_to_target(bits);
+        let exp = (bits >> 24) & 0xff;
+        let mantissa = bits & 0x007f_ffff;
+        if exp == 0 || mantissa == 0 {
+            assert_eq!(target, [0u8; 32]);
+        }
+    }
+
+    #[kani::proof]
+    #[kani::unwind(34)]
+    fn prove_target_to_bits_no_panic_and_valid() {
+        let target: [u8; 32] = kani::any();
+        let bits = target_to_bits(&target);
+        // Sign bit of 24-bit mantissa must never be set
+        assert_eq!(bits & 0x0080_0000, 0);
+        // Exponent must never exceed 0x20
+        assert!(((bits >> 24) & 0xff) <= 0x20);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(34)]
+    fn prove_hash_meets_target_zero_target_always_false() {
+        let digest = Hash256(kani::any());
+        let bits: u32 = kani::any();
+        let target = bits_to_target(bits);
+        if target == [0u8; 32] {
+            assert!(!hash_meets_target(&digest, bits));
+        }
+    }
+}
+

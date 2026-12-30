@@ -324,3 +324,40 @@ mod tests {
         );
     }
 }
+
+#[allow(unexpected_cfgs)]
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+
+    #[kani::proof]
+    fn prove_bounded_tail_subsidy_invariants() {
+        let fees: u64 = kani::any();
+        let tail = compute_bounded_tail_subsidy(fees);
+        assert!(tail >= MIN_TAIL_SUBSIDY_ARCS);
+        assert!(tail <= MAX_TAIL_SUBSIDY_ARCS);
+        if fees >= TARGET_FEE_SECURITY_ARCS {
+            assert_eq!(tail, MIN_TAIL_SUBSIDY_ARCS);
+        }
+        if fees == 0 {
+            assert_eq!(tail, MAX_TAIL_SUBSIDY_ARCS);
+        }
+    }
+
+    #[kani::proof]
+    fn prove_zero_premine_genesis_subsidy() {
+        let fees: u64 = kani::any();
+        assert_eq!(consensus_block_subsidy(0, fees), 0);
+    }
+
+    #[kani::proof]
+    fn prove_post_decay_always_bounded_by_tail() {
+        let height: u64 = kani::any();
+        let fees: u64 = kani::any();
+        kani::assume(height > 201 * DECAY_EPOCH_BLOCKS);
+        let sub = consensus_block_subsidy(height, fees);
+        assert!(sub >= MIN_TAIL_SUBSIDY_ARCS);
+        assert!(sub <= MAX_TAIL_SUBSIDY_ARCS);
+    }
+}
+

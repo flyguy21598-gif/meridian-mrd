@@ -9,3 +9,7 @@ blake3.workspace = true
 meridian-crypto = { path = "../meridian-crypto" }
 serde.workspace = true
 thiserror.workspace = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+

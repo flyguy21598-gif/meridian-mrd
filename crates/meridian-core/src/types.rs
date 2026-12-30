@@ -346,6 +346,9 @@ impl BlockHeader {
         if self.aux_proof_hex.is_empty() {
             Ok(Vec::new())
         } else {
+            if self.aux_proof_hex.bytes().any(|b| matches!(b, b'A'..=b'F')) {
+                return Err(hex::FromHexError::InvalidHexCharacter { c: 'A', index: 0 });
+            }
             hex::decode(&self.aux_proof_hex)
         }
     }

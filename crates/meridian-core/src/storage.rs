@@ -95,7 +95,7 @@ impl Storage {
         let conn = Connection::open(path)?;
         conn.busy_timeout(Duration::from_millis(5000))?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
-        conn.pragma_update(None, "synchronous", "NORMAL")?;
+        conn.pragma_update(None, "synchronous", "FULL")?;
         if !matches!(policy, CheckpointPolicy::None) {
             // We drive checkpoints ourselves (inline or background).
             conn.pragma_update(None, "wal_autocheckpoint", 0)?;
@@ -621,16 +621,23 @@ impl Storage {
                 let t2 = Instant::now();
                 self.conn.execute_batch("COMMIT").map_err(StorageError::from)?;
                 let t3 = Instant::now();
+                // Post-commit checkpoint is best-effort: COMMIT has already succeeded durably
+                // under synchronous=FULL, so a busy concurrent reader MUST NOT cause the caller
+                // to treat a committed block as failed and diverge in-memory state from SQLite.
                 match self.policy {
                     CheckpointPolicy::InlineTruncate => {
-                        self.conn
-                            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
-                            .map_err(StorageError::from)?;
+                        let _ = self.conn.query_row(
+                            "PRAGMA wal_checkpoint(TRUNCATE)",
+                            [],
+                            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)),
+                        );
                     }
                     CheckpointPolicy::InlinePassive => {
-                        self.conn
-                            .execute_batch("PRAGMA wal_checkpoint(PASSIVE);")
-                            .map_err(StorageError::from)?;
+                        let _ = self.conn.query_row(
+                            "PRAGMA wal_checkpoint(PASSIVE)",
+                            [],
+                            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)),
+                        );
                     }
                     _ => {}
                 }

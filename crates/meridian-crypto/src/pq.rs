@@ -6,6 +6,8 @@ use fips205::traits::{SerDes as Fips205SerDes, Signer as Fips205Signer, Verifier
 use serde::{Deserialize, Serialize};
 use std::time::Instant;
 
+use zeroize::{Zeroize, Zeroizing};
+
 const PQ_CONTEXT: &[u8] = b"meridian/pq-sig/v1";
 
 /// Hybrid Classical + Post-Quantum keypair: Ed25519 + NIST FIPS 204 ML-DSA-65.
@@ -14,6 +16,12 @@ pub struct HybridPqKeypair {
     pub ed25519: Keypair,
     pub mldsa_pk: Vec<u8>,
     pub mldsa_sk: Vec<u8>,
+}
+
+impl Drop for HybridPqKeypair {
+    fn drop(&mut self) {
+        self.mldsa_sk.zeroize();
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,12 +43,13 @@ impl HybridPqKeypair {
 
     pub fn sign(&self, message: &[u8]) -> Result<HybridPqSignature, KeyError> {
         let ed_sig = self.ed25519.sign(message).to_vec();
-        let sk_arr: [u8; ml_dsa_65::SK_LEN] = self
-            .mldsa_sk
-            .as_slice()
-            .try_into()
-            .map_err(|_| KeyError::InvalidSignature)?;
-        let sk = ml_dsa_65::PrivateKey::try_from_bytes(sk_arr)
+        let sk_arr: Zeroizing<[u8; ml_dsa_65::SK_LEN]> = Zeroizing::new(
+            self.mldsa_sk
+                .as_slice()
+                .try_into()
+                .map_err(|_| KeyError::InvalidSignature)?,
+        );
+        let sk = ml_dsa_65::PrivateKey::try_from_bytes(*sk_arr)
             .map_err(|_| KeyError::InvalidSignature)?;
         let pq_sig = sk
             .try_sign(message, PQ_CONTEXT)

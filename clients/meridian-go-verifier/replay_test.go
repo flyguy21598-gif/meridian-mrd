@@ -175,10 +175,20 @@ func computeHeaderHash(h *BlockHeaderJSON) (string, error) {
 	return hex.EncodeToString(full[:]), nil
 }
 
+func addU64(a, b uint64) (uint64, error) {
+	if a > ^uint64(0)-b {
+		return 0, fmt.Errorf("uint64 overflow: %d + %d", a, b)
+	}
+	return a + b, nil
+}
+
 // replayChainStrict validates Merkle roots, coinbase outputs, UTXO existence/maturity,
-// per-tx value conservation, and exact per-block coinbase subsidy + fee bounds.
+// per-tx value conservation, overflow safety, and exact per-block coinbase subsidy + fee bounds
+// using a sliding trailing fee window (matching Rust's trailing_avg_fees).
 func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix string) (utxoDigest string, totalSupply uint64, subsidyBound uint64, err error) {
+	const defaultFeeWindow = 30
 	utxos := make(map[utxoKey]utxoEntry)
+	feeHistory := make([]uint64, 0, defaultFeeWindow)
 	for _, b := range chain {
 		h := b.Header.Height
 		if len(b.Transactions) == 0 {
@@ -197,8 +207,25 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 			return "", 0, 0, fmt.Errorf("block %d merkle root mismatch", h)
 		}
 
-		subsidy := ConsensusBlockSubsidy(h, 0)
-		subsidyBound += subsidy
+		var avgFees uint64
+		if len(feeHistory) > 0 {
+			start := 0
+			if len(feeHistory) > defaultFeeWindow {
+				start = len(feeHistory) - defaultFeeWindow
+			}
+			window := feeHistory[start:]
+			sum := new(big.Int)
+			for _, f := range window {
+				sum.Add(sum, new(big.Int).SetUint64(f))
+			}
+			sum.Div(sum, big.NewInt(int64(len(window))))
+			avgFees = sum.Uint64()
+		}
+		subsidy := ConsensusBlockSubsidy(h, avgFees)
+		subsidyBound, err = addU64(subsidyBound, subsidy)
+		if err != nil {
+			return "", 0, 0, err
+		}
 
 		cb := &b.Transactions[0]
 		if len(cb.Inputs) != 0 || len(cb.Witnesses) != 1 || cb.Witnesses[0].Coinbase == nil {
@@ -215,7 +242,10 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 			if !strings.HasPrefix(o.Recipient, hrpPrefix) {
 				return "", 0, 0, fmt.Errorf("block %d wrong-network coinbase recipient %s", h, o.Recipient)
 			}
-			cbOut += o.Amount
+			cbOut, err = addU64(cbOut, o.Amount)
+			if err != nil {
+				return "", 0, 0, err
+			}
 		}
 
 		var blockFees uint64
@@ -237,7 +267,10 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 						return "", 0, 0, fmt.Errorf("block %d tx %d immature coinbase spend (created at %d)", h, ti, prev.height)
 					}
 					delete(utxos, k)
-					inSum += prev.amount
+					inSum, err = addU64(inSum, prev.amount)
+					if err != nil {
+						return "", 0, 0, err
+					}
 				}
 				var outSum uint64
 				for _, o := range tx.Outputs {
@@ -247,12 +280,18 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 					if !strings.HasPrefix(o.Recipient, hrpPrefix) {
 						return "", 0, 0, fmt.Errorf("block %d tx %d wrong-network recipient %s", h, ti, o.Recipient)
 					}
-					outSum += o.Amount
+					outSum, err = addU64(outSum, o.Amount)
+					if err != nil {
+						return "", 0, 0, err
+					}
 				}
 				if inSum < outSum {
 					return "", 0, 0, fmt.Errorf("block %d tx %d inputs %d < outputs %d", h, ti, inSum, outSum)
 				}
-				blockFees += inSum - outSum
+				blockFees, err = addU64(blockFees, inSum-outSum)
+				if err != nil {
+					return "", 0, 0, err
+				}
 			}
 			for vo, o := range tx.Outputs {
 				k := utxoKey{txid: tidHex, vout: uint32(vo)}
@@ -266,9 +305,14 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 				}
 			}
 		}
-		if cbOut > subsidy+blockFees {
-			return "", 0, 0, fmt.Errorf("block %d coinbase inflation: %d > %d", h, cbOut, subsidy+blockFees)
+		maxAllowed, err := addU64(subsidy, blockFees)
+		if err != nil {
+			return "", 0, 0, err
 		}
+		if cbOut > maxAllowed {
+			return "", 0, 0, fmt.Errorf("block %d coinbase inflation: %d > %d", h, cbOut, maxAllowed)
+		}
+		feeHistory = append(feeHistory, blockFees)
 	}
 
 	entries := make([]utxoEntry, 0, len(utxos))

@@ -729,38 +729,55 @@ impl Blockchain {
         old_tip: &Hash256,
         new_parent: &Hash256,
     ) -> Result<(Vec<Hash256>, Vec<Block>), ChainError> {
-        let mut old_ancestors = HashSet::new();
-        let mut cur = *old_tip;
-        let mut old_chain = Vec::new();
-        loop {
-            let meta = self.storage.get_block_meta(&cur)?.expect("meta exists");
-            old_ancestors.insert(cur);
-            old_chain.push(cur);
-            if meta.height == 0 {
-                break;
-            }
-            cur = meta.prev_hash;
-        }
-
-        let mut connect_rev = Vec::new();
-        let mut fork_point = *new_parent;
-        while !old_ancestors.contains(&fork_point) {
-            let blk = self
-                .storage
-                .get_block(&fork_point)?
-                .ok_or(ConsensusError::UnknownParent(fork_point))?;
-            fork_point = blk.header.prev_hash;
-            connect_rev.push(blk);
-        }
-        connect_rev.reverse();
+        let mut old_meta = self
+            .storage
+            .get_block_meta(old_tip)?
+            .ok_or(ConsensusError::UnknownParent(*old_tip))?;
+        let mut new_meta = self
+            .storage
+            .get_block_meta(new_parent)?
+            .ok_or(ConsensusError::UnknownParent(*new_parent))?;
 
         let mut disconnect = Vec::new();
-        for h in old_chain {
-            if h == fork_point {
-                break;
-            }
-            disconnect.push(h);
+        let mut connect_rev = Vec::new();
+
+        while old_meta.height > new_meta.height {
+            disconnect.push(old_meta.hash);
+            old_meta = self
+                .storage
+                .get_block_meta(&old_meta.prev_hash)?
+                .ok_or(ConsensusError::UnknownParent(old_meta.prev_hash))?;
         }
+        while new_meta.height > old_meta.height {
+            let blk = self
+                .storage
+                .get_block(&new_meta.hash)?
+                .ok_or(ConsensusError::UnknownParent(new_meta.hash))?;
+            let prev = new_meta.prev_hash;
+            connect_rev.push(blk);
+            new_meta = self
+                .storage
+                .get_block_meta(&prev)?
+                .ok_or(ConsensusError::UnknownParent(prev))?;
+        }
+        while old_meta.hash != new_meta.hash {
+            disconnect.push(old_meta.hash);
+            let blk = self
+                .storage
+                .get_block(&new_meta.hash)?
+                .ok_or(ConsensusError::UnknownParent(new_meta.hash))?;
+            let new_prev = new_meta.prev_hash;
+            connect_rev.push(blk);
+            old_meta = self
+                .storage
+                .get_block_meta(&old_meta.prev_hash)?
+                .ok_or(ConsensusError::UnknownParent(old_meta.prev_hash))?;
+            new_meta = self
+                .storage
+                .get_block_meta(&new_prev)?
+                .ok_or(ConsensusError::UnknownParent(new_prev))?;
+        }
+        connect_rev.reverse();
         Ok((disconnect, connect_rev))
     }
 

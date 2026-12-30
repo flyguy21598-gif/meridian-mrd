@@ -408,6 +408,17 @@ async fn mine_single_block_blocking(
     .map_err(|e| e.to_string())?
 }
 
+fn constant_time_eq_bytes(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 async fn public_read_only_guard(
     State(st): State<Arc<AppState>>,
     req: axum::http::Request<axum::body::Body>,
@@ -416,7 +427,7 @@ async fn public_read_only_guard(
     use axum::response::IntoResponse;
     if st.public_read_only {
         let path = req.uri().path();
-        let is_admin = matches!(
+        let is_restricted = matches!(
             path,
             "/api/v1/mine/once"
                 | "/api/v1/peers/connect"
@@ -424,13 +435,16 @@ async fn public_read_only_guard(
                 | "/api/v1/admin/backup"
                 | "/api/v1/wallet/create"
                 | "/api/v1/wallet/send"
+                | "/api/v1/block/submit"
+                | "/api/v1/tx/submit"
         );
-        if is_admin {
+        if is_restricted {
             let authorized = st.admin_token.as_deref().map_or(false, |tok| {
+                let expected = format!("Bearer {tok}");
                 req.headers()
                     .get(axum::http::header::AUTHORIZATION)
                     .and_then(|v| v.to_str().ok())
-                    .map(|h| h == format!("Bearer {tok}"))
+                    .map(|h| constant_time_eq_bytes(h.as_bytes(), expected.as_bytes()))
                     .unwrap_or(false)
             });
             if !authorized {
@@ -459,8 +473,14 @@ async fn same_origin_guard(
                 .and_then(|h| h.to_str().ok())
                 .unwrap_or("");
             let o = origin.to_str().unwrap_or("");
-            let authority = o.split("://").nth(1).unwrap_or(o);
-            if authority != host {
+            let authority = o
+                .split("://")
+                .nth(1)
+                .unwrap_or("")
+                .split('/')
+                .next()
+                .unwrap_or("");
+            if authority.is_empty() || authority.contains('@') || authority != host {
                 return (StatusCode::FORBIDDEN, "cross-origin state-changing request refused").into_response();
             }
         }
@@ -468,9 +488,10 @@ async fn same_origin_guard(
     next.run(req).await
 }
 
-/// Consistent online backup (`VACUUM INTO` + atomic rename) written only under `<data_dir>/backups/`.
+/// Consistent online backup (`VACUUM INTO` + atomic non-overwriting link) written only under `<data_dir>/backups/`.
 async fn api_backup(State(st): State<Arc<AppState>>) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     use sha2::{Digest, Sha256};
+    use std::io::Read;
     let ts = Blockchain::now_unix_secs();
     let (path, height) = {
         let chain = st.chain.lock().unwrap();
@@ -484,11 +505,22 @@ async fn api_backup(State(st): State<Arc<AppState>>) -> Result<Json<serde_json::
         chain.storage.backup_to(&path).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
         (path, chain.tip_meta().map(|m| m.height).unwrap_or(0))
     };
-    let bytes = std::fs::read(&path).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let mut file = std::fs::File::open(&path).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 65_536];
+    let mut total_bytes = 0u64;
+    loop {
+        let n = file.read(&mut buf).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+        total_bytes += n as u64;
+    }
     Ok(Json(serde_json::json!({
         "path": path.to_string_lossy(),
-        "bytes": bytes.len(),
-        "sha256": hex::encode(Sha256::digest(&bytes)),
+        "bytes": total_bytes,
+        "sha256": hex::encode(hasher.finalize()),
         "tip_height_at_snapshot_or_later": height,
     })))
 }
@@ -784,15 +816,15 @@ async fn api_governance(
 async fn api_wallet_create(
     Json(req): Json<CreateWalletReq>,
 ) -> Result<Json<CreateWalletResp>, (StatusCode, String)> {
-    if req.passphrase.len() < 4 {
+    if req.passphrase.len() < 12 {
         return Err((
             StatusCode::BAD_REQUEST,
-            "passphrase must be at least 4 characters".into(),
+            "passphrase must be at least 12 characters".into(),
         ));
     }
     let params = KdfParams {
-        memory_kib: 16_384,
-        iterations: 2,
+        memory_kib: 65_536,
+        iterations: 3,
         parallelism: 1,
     };
     let (ks, seed) = EncryptedKeystore::create(Network::Testnet, &req.passphrase, params)

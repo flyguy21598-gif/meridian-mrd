@@ -492,6 +492,12 @@ pub fn validate_block_precheck(block: &Block, params: &ChainParams) -> Result<()
     if h.aux_proof_hex.len() > params.max_aux_proof_hex_len {
         return Err(ConsensusError::InvalidAuxProof);
     }
+    if algo != PowAlgorithm::VerifiableWork && !h.aux_proof_hex.is_empty() {
+        return Err(ConsensusError::InvalidAuxProof);
+    }
+    if !h.aux_proof_hex.is_empty() && h.aux_proof_bytes().is_err() {
+        return Err(ConsensusError::InvalidAuxProof);
+    }
     if block.transactions.is_empty() {
         return Err(ConsensusError::EmptyBlock);
     }
@@ -648,6 +654,14 @@ pub fn validate_block_body(
         return Err(ConsensusError::TxError(format!(
             "unsupported coinbase tx version {}",
             cb.version
+        )));
+    }
+    if cb.version == Transaction::VERSION_V2_BINARY_WITNESS
+        && block.header.height < params.mip0001_activation_height
+    {
+        return Err(ConsensusError::TxError(format!(
+            "MIP-0001 coinbase version 2 not active until height {} (current {})",
+            params.mip0001_activation_height, block.header.height
         )));
     }
     if cb.chain_id != params.network_magic {

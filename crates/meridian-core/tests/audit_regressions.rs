@@ -355,3 +355,50 @@ fn finding7_public_testnet_genesis_timestamp_is_2026_12_30() {
     assert_eq!(genesis.header.timestamp, 1_798_588_800);
     assert_eq!(genesis.transactions[0].chain_id, params.network_magic);
 }
+
+/// Hardening: Non-empty aux_proof_hex on Hybrid PoW and uppercase hex malleability MUST be rejected.
+#[test]
+fn hardening_aux_proof_hex_malleability_is_rejected() {
+    let params = ChainParams::fast_test();
+    let mut chain = Blockchain::open_in_memory(params.clone()).unwrap();
+    let miner = Keypair::from_secret_bytes(&[91u8; 32]);
+    let tpl = chain
+        .build_block_template(miner.address(Network::Testnet), PowAlgorithm::Hybrid, 0, 1)
+        .unwrap();
+    let mut blk = mine_block_template(&mut chain, tpl);
+
+    // Hybrid PoW must reject any non-empty aux_proof_hex
+    blk.header.aux_proof_hex = "abcd".to_string();
+    let err = meridian_core::validate_block_precheck(&blk, &params).unwrap_err();
+    assert!(matches!(err, ConsensusError::InvalidAuxProof));
+
+    // Uppercase hex must be rejected as non-canonical even for VerifiableWork
+    let mut vparams = params;
+    vparams.allowed_pow_algos = vec![PowAlgorithm::VerifiableWork];
+    blk.header.pow_algo = PowAlgorithm::VerifiableWork as u8;
+    blk.header.aux_proof_hex = "Abcd".to_string();
+    let err2 = meridian_core::validate_block_precheck(&blk, &vparams).unwrap_err();
+    assert!(matches!(err2, ConsensusError::InvalidAuxProof));
+}
+
+/// Hardening: MIP-0001 version 2 coinbase transactions MUST be rejected before activation height.
+#[test]
+fn hardening_mip0001_v2_coinbase_rejected_before_activation() {
+    let mut params = ChainParams::fast_test();
+    params.mip0001_activation_height = 5;
+    let mut chain = Blockchain::open_in_memory(params).unwrap();
+    let miner = Keypair::from_secret_bytes(&[92u8; 32]);
+    let mut tpl = chain
+        .build_block_template(miner.address(Network::Testnet), PowAlgorithm::Hybrid, 0, 1)
+        .unwrap();
+    tpl.transactions[0].version = Transaction::VERSION_V2_BINARY_WITNESS;
+    let (mr, wr) = Block::compute_roots(&tpl.transactions);
+    tpl.header.merkle_root = mr;
+    tpl.header.witness_root = wr;
+    let blk = mine_block_template(&mut chain, tpl);
+    let err = chain.submit_block(blk).unwrap_err();
+    assert!(
+        matches!(err, ChainError::Consensus(ConsensusError::TxError(_))),
+        "expected TxError for premature v2 coinbase, got {err:?}"
+    );
+}

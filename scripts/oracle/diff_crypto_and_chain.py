@@ -250,11 +250,18 @@ def check_replay_archives(replay_dir, out_path):
         chain.reverse()
         # Replay UTXOs and strictly enforce per-block conservation, input existence, maturity, and output sanity
         utxos = {}
+        fee_history = []
+        fee_window = int(meta.get("fee_window_blocks", 30))
         total_subsidy_bound = 0
         strict_rules_ok = True
         for b in chain:
             h = b["header"]["height"]
-            subsidy = O.subsidy(h, 0)
+            if fee_history:
+                win = fee_history[-fee_window:]
+                avg_fees = sum(win) // len(win)
+            else:
+                avg_fees = 0
+            subsidy = O.subsidy(h, avg_fees)
             total_subsidy_bound += subsidy
             txs = b["transactions"]
             if not txs:
@@ -293,6 +300,7 @@ def check_replay_archives(replay_dir, out_path):
                     utxos[(tid, vo)] = (tid, vo, o["amount"], o["recipient"], h, ti == 0)
             if cb_out > subsidy + block_fees:
                 strict_rules_ok = False
+            fee_history.append(block_fees)
         canonical = sorted(utxos.values(), key=lambda x: (x[0], x[1]))
         canonical_json = json.dumps([[x[0], x[1], x[2], x[3], x[4], x[5]] for x in canonical], separators=(",", ":")).encode()
         py_utxo_digest = hashlib.sha256(canonical_json).hexdigest()

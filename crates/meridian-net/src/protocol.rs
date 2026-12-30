@@ -112,7 +112,7 @@ pub fn compact_decode_json(data: &[u8]) -> Result<Vec<u8>, WireError> {
     if data.first() != Some(&COMPACT_MAGIC) {
         return Err(WireError::CorruptCompactFrame);
     }
-    let mut out = Vec::with_capacity(data.len() * 2);
+    let mut out = Vec::with_capacity(data.len().min(65_536));
     let mut i = 1usize;
     while i < data.len() {
         if data[i] == COMPACT_HEX_ESC {
@@ -122,18 +122,24 @@ pub fn compact_decode_json(data: &[u8]) -> Result<Vec<u8>, WireError> {
             let rlen = u16::from_le_bytes([data[i + 1], data[i + 2]]) as usize;
             i += 3;
             if rlen == 0 {
+                if out.len() >= MAX_FRAME_BYTES {
+                    return Err(WireError::FrameTooLarge(out.len() + 1));
+                }
                 out.push(COMPACT_HEX_ESC);
             } else {
                 if i + rlen > data.len() {
                     return Err(WireError::CorruptCompactFrame);
                 }
-                if out.len().saturating_add(rlen * 2) > MAX_FRAME_BYTES * 2 {
+                if out.len().saturating_add(rlen * 2) > MAX_FRAME_BYTES {
                     return Err(WireError::FrameTooLarge(out.len() + rlen * 2));
                 }
                 out.extend_from_slice(hex::encode(&data[i..i + rlen]).as_bytes());
                 i += rlen;
             }
         } else {
+            if out.len() >= MAX_FRAME_BYTES {
+                return Err(WireError::FrameTooLarge(out.len() + 1));
+            }
             out.push(data[i]);
             i += 1;
         }

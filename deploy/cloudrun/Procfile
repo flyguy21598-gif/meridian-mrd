@@ -1,1 +1,1 @@
-web: ./meridian-node --node-id meridian-cloudrun-explorer --data-dir /tmp/meridian_data --p2p-addr 127.0.0.1:19401 --public-testnet --public-read-only --peer 167.71.110.87:19401 --peer 165.227.20.55:19401
+web: ./meridian-node --node-id meridian-cloudrun-explorer --public-testnet --public-read-only --http-addr 127.0.0.1:18400 --p2p-addr 0.0.0.0:19401 --peer 104.236.10.219:19401 --peer 142.93.90.122:19401 --data-dir /tmp/meridian-data

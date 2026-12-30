@@ -344,14 +344,14 @@ fn finding5_backup_to_never_overwrites_existing_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Finding #7 (LOW): Public testnet genesis timestamp must match 2026-12-24T00:00:00Z (1_798_070_400).
+/// Finding #7 (LOW): Public testnet genesis timestamp must match 2026-12-30T00:00:00Z (1_798_588_800).
 #[test]
-fn finding7_public_testnet_genesis_timestamp_is_2026_12_24() {
-    // 2026-12-24T00:00:00Z == 1_798_070_400
-    assert_eq!(PUBLIC_TESTNET_GENESIS_TIMESTAMP, 1_798_070_400);
+fn finding7_public_testnet_genesis_timestamp_is_2026_12_30() {
+    // 2026-12-30T00:00:00Z == 1_798_588_800
+    assert_eq!(PUBLIC_TESTNET_GENESIS_TIMESTAMP, 1_798_588_800);
     let params = ChainParams::public_testnet();
     let genesis = build_genesis_block(&params);
     println!("PUBLIC_TESTNET_GENESIS_HASH={}", genesis.hash().to_hex());
-    assert_eq!(genesis.header.timestamp, 1_798_070_400);
+    assert_eq!(genesis.header.timestamp, 1_798_588_800);
     assert_eq!(genesis.transactions[0].chain_id, params.network_magic);
 }

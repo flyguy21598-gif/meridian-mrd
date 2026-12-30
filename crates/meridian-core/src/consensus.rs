@@ -67,11 +67,11 @@ pub enum ConsensusError {
 
 /// P2P wire magic for the Meridian public testnet (`"PTMR"`), distinct from private testnet (`0x544D5244`).
 pub const PUBLIC_TESTNET_MAGIC: u32 = 0x5054_4D52;
-/// Fixed genesis timestamp for the Meridian public testnet (`2026-12-24T00:00:00Z`).
-pub const PUBLIC_TESTNET_GENESIS_TIMESTAMP: u64 = 1_798_070_400;
+/// Fixed genesis timestamp for the Meridian public testnet (`2026-12-30T00:00:00Z`).
+pub const PUBLIC_TESTNET_GENESIS_TIMESTAMP: u64 = 1_798_588_800;
 /// Pinned zero-premine genesis block hash for the Meridian public testnet (`--public-testnet`).
 pub const PUBLIC_TESTNET_GENESIS_HASH_HEX: &str =
-    "a12342458654d2d33004d6927ee10ecebc204b5fa5374af66be2442465406956";
+    "00430ecdd4956133578fe3f59e783dd8bcc97dc8448a5da0ba2848784691797f";
 
 #[derive(Debug, Clone)]
 pub struct ChainParams {
@@ -143,7 +143,7 @@ impl ChainParams {
 
     /// Public WAN testnet preset with isolated wire magic (`0x50544D52`), 30-second target
     /// block interval, 60-block LWMA window, 10-block coinbase maturity, and a distinct
-    /// deterministic zero-premine genesis timestamp (`2026-12-24T00:00:00Z`).
+    /// deterministic zero-premine genesis timestamp (`2026-12-30T00:00:00Z`).
     /// Note: `PUBLIC_MAINNET_LAUNCH_BLOCKED` remains `true`; this is strictly a non-monetary testnet.
     pub fn public_testnet() -> Self {
         let mut p = Self::private_testnet();

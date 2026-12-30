@@ -30,10 +30,8 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Install Python oracle dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          pip install cryptography dilithium-py argon2-cffi blake3
+      - name: Install Python oracle dependencies (hash-pinned)
+        run: python3 -m pip install --require-hashes -r scripts/oracle/requirements.txt
 
       - name: Build release workspace (--locked)
         run: cargo build --workspace --release --locked
@@ -75,8 +73,10 @@ jobs:
         run: |
           bash scripts/testnet_up.sh
           sleep 6
-          curl -sf http://127.0.0.1:18401/api/v1/info | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['mainnet_launch_blocked'] is True; assert d['tip']['height'] > 0; print('Node 1 height:', d['tip']['height'])"
-          curl -sf -X POST http://127.0.0.1:18401/api/v1/admin/backup | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['bytes'] > 0; print('Backup bytes:', d['bytes'])"
+          curl -sf http://127.0.0.1:18401/api/v1/info -o /tmp/node_info.json
+          python3 -c "import json; d=json.load(open('/tmp/node_info.json')); assert d['mainnet_launch_blocked'] is True; assert d['tip']['height'] > 0; print('Node 1 height:', d['tip']['height'])"
+          curl -sf -X POST http://127.0.0.1:18401/api/v1/admin/backup -o /tmp/node_backup.json
+          python3 -c "import json; d=json.load(open('/tmp/node_backup.json')); assert d['bytes'] > 0; print('Backup bytes:', d['bytes'])"
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Origin: https://evil.example" http://127.0.0.1:18401/api/v1/mine/once)
           test "$STATUS" = "403"
           bash scripts/testnet_down.sh

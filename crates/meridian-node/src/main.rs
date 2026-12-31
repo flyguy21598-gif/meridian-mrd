@@ -976,18 +976,42 @@ async fn api_wallet_send(
     })))
 }
 
+/// Format `amount_arcs` as exact decimal MRD without floating-point rounding.
+fn format_exact_mrd_decimal(amount_arcs: u64) -> String {
+    let whole = amount_arcs / ARCS_PER_MRD;
+    let frac = amount_arcs % ARCS_PER_MRD;
+    format!("{whole}.{frac:08}")
+}
+
+/// RFC 3986 unreserved-set percent encoding for URI query values (UTF-8 safe).
+fn percent_encode_uri_component(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for &b in input.as_bytes() {
+        let unreserved = b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~');
+        if unreserved {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Build a canonical `meridian:` payment URI preserving exact integer amounts and UTF-8 memos.
+fn build_merchant_payment_uri(address: &str, amount_arcs: u64, memo: Option<&str>) -> String {
+    let amount_str = format_exact_mrd_decimal(amount_arcs);
+    let memo_part = memo
+        .filter(|s| !s.is_empty())
+        .map(|m| format!("&memo={}", percent_encode_uri_component(m)))
+        .unwrap_or_default();
+    format!("meridian:{address}?amount={amount_str}{memo_part}")
+}
+
 async fn api_merchant_invoice(
     Json(req): Json<MerchantInvoiceReq>,
 ) -> Result<Json<MerchantInvoiceResp>, (StatusCode, String)> {
     Address::decode(&req.address).map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
-    let mrd_val = req.amount_arcs as f64 / ARCS_PER_MRD as f64;
-    let memo_part = req
-        .memo
-        .as_deref()
-        .filter(|s| !s.is_empty())
-        .map(|m| format!("&memo={}", m.replace(' ', "%20")))
-        .unwrap_or_default();
-    let uri = format!("meridian:{}?amount={:.8}{}", req.address, mrd_val, memo_part);
+    let uri = build_merchant_payment_uri(&req.address, req.amount_arcs, req.memo.as_deref());
     let qr_svg = render_iso_qr_svg(&uri)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("qr encode failed: {e}")))?;
     Ok(Json(MerchantInvoiceResp {
@@ -1014,6 +1038,45 @@ fn render_iso_qr_svg(payload: &str) -> Result<String, qrcode::types::QrError> {
 mod tests {
     use super::*;
 
+    fn percent_decode_uri_component(input: &str) -> String {
+        let bytes = input.as_bytes();
+        let mut out = Vec::with_capacity(bytes.len());
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i] == b'%' && i + 2 < bytes.len() {
+                let hex_str = std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap();
+                out.push(u8::from_str_radix(hex_str, 16).unwrap());
+                i += 3;
+            } else {
+                out.push(bytes[i]);
+                i += 1;
+            }
+        }
+        String::from_utf8(out).unwrap()
+    }
+
+    fn parse_merchant_payment_uri(uri: &str) -> (String, u64, Option<String>) {
+        let rest = uri.strip_prefix("meridian:").expect("meridian: scheme");
+        let (addr, query) = rest.split_once('?').expect("query params");
+        let mut amount_arcs = None;
+        let mut memo = None;
+        for pair in query.split('&') {
+            let (k, v) = pair.split_once('=').expect("k=v pair");
+            match k {
+                "amount" => {
+                    let (w, f) = v.split_once('.').expect("decimal amount");
+                    assert_eq!(f.len(), 8, "amount must have 8 fractional digits");
+                    let whole: u64 = w.parse().unwrap();
+                    let frac: u64 = f.parse().unwrap();
+                    amount_arcs = Some(whole * ARCS_PER_MRD + frac);
+                }
+                "memo" => memo = Some(percent_decode_uri_component(v)),
+                other => panic!("unexpected query param: {other}"),
+            }
+        }
+        (addr.to_string(), amount_arcs.expect("amount present"), memo)
+    }
+
     #[test]
     fn merchant_qr_svg_is_valid_iso_18004_qr_code() {
         let uri = "meridian:tmrd1qtestaddress000000000000000000000000000000?amount=1.25000000&memo=coffee";
@@ -1024,5 +1087,27 @@ mod tests {
         assert!(svg.contains("<svg"));
         assert!(svg.contains("</svg>"));
         assert!(svg.contains("<path"));
+    }
+
+    #[test]
+    fn merchant_invoice_roundtrips_exact_amounts_and_special_char_memos() {
+        let addr = meridian_crypto::Keypair::generate().address(Network::Testnet).encode();
+        // Includes 1 arc, standard amount, and >2^53 arcs (where f64 would lose exact precision!)
+        let cases: &[(u64, Option<&str>)] = &[
+            (1, None),
+            (125_000_000, Some("Coffee & Tea")),
+            (9_007_199_254_740_993, Some("Order #42: 100% paid + tip=5? (café)")),
+            (u64::MAX, Some("max-u64-exact-check")),
+        ];
+        for &(amount_arcs, memo) in cases {
+            let uri = build_merchant_payment_uri(&addr, amount_arcs, memo);
+            let (parsed_addr, parsed_arcs, parsed_memo) = parse_merchant_payment_uri(&uri);
+            assert_eq!(parsed_addr, addr);
+            assert_eq!(parsed_arcs, amount_arcs, "exact integer amount must round-trip without f64 loss");
+            assert_eq!(parsed_memo.as_deref(), memo, "memo with reserved URI chars/UTF-8 must round-trip");
+            // Verify ISO/IEC 18004 QR encoding succeeds for every case
+            let svg = render_iso_qr_svg(&uri).expect("QR SVG encode must succeed");
+            assert!(svg.contains("<svg") && svg.contains("<path"));
+        }
     }
 }

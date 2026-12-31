@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+pub mod reservoir;
+
 use serde::{Deserialize, Serialize};
 
 /// Currency metadata constants.

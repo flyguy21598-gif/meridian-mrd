@@ -1,6 +1,6 @@
 {
   "all_fuzz_properties_passed": true,
-  "binary_sha256": "db4d2e5e793ff0d17f6e7c55682f3a0bd857726a7297fd25cff417bfbbe74537",
+  "binary_sha256": "3636c08dd3d90123fb08be6d19247eca137685e07b0fd17abf6ef478d91a844a",
   "iterations_per_target": 5000,
   "panics": 0,
   "seed": 20261224,

@@ -41,11 +41,11 @@ jobs:
 
       - name: Run static consensus guardrails & PoW thread-reproducibility
         run: |
-          ./target/release/meridian-audit guardrails
-          ./target/release/meridian-audit pow-repro --nonces 4096
+          ./target/release/meridian-audit guardrails --out /tmp/ci_guardrails.json
+          ./target/release/meridian-audit pow-repro --out /tmp/ci_pow_repro.json --nonces 4096
 
       - name: Run seeded fuzzing & property harness (5,000 iters/target)
-        run: ./target/release/meridian-audit fuzz --iters 5000
+        run: ./target/release/meridian-audit fuzz --out /tmp/ci_fuzz.json --iters 5000
 
       - name: Run TigerBeetle-style Deterministic Simulation Testing (DST, 8 seeds x 6 nodes)
         run: ./target/release/meridian-audit dst --out /tmp/ci_dst_report.json --sweep 8 --nodes 6 --ticks 36

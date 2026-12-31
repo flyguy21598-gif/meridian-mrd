@@ -89,12 +89,16 @@ def main():
             if not ok:
                 errors.append(f"invalid release binary {rel}: {reason}")
             files_to_hash.append(p)
-    # 3. experiments/data, experiments/graphs, docs
+    # 3. Rust source tree (crates/**/*.rs) for full source-bound provenance
+    for p in sorted((ROOT / "crates").rglob("*.rs")):
+        if p.is_file():
+            files_to_hash.append(p)
+    # 4. experiments/data, experiments/graphs, docs
     for sub in ["experiments/data", "experiments/graphs", "docs"]:
         for p in sorted((ROOT / sub).rglob("*")):
             if p.is_file():
                 files_to_hash.append(p)
-    # 4. artifacts/ (excluding verify_manifest.json itself)
+    # 5. artifacts/ (excluding verify_manifest.json itself)
     for p in sorted((ROOT / "artifacts").rglob("*")):
         if p.is_file() and p.name != "verify_manifest.json":
             files_to_hash.append(p)

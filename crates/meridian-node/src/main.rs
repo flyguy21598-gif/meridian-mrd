@@ -13,7 +13,7 @@ use meridian_core::{
     TxOutput, PUBLIC_MAINNET_LAUNCH_BLOCKED,
 };
 use meridian_crypto::{
-    encode_recovery_token, generate_merkle_proof, hash_domain, verify_merkle_proof, Address,
+    encode_recovery_token, generate_merkle_proof, verify_merkle_proof, Address,
     EncryptedKeystore, Hash256, KdfParams, Network,
 };
 use meridian_monetary::{format_mrd, ARCS_PER_MRD, CURRENCY_NAME, CURRENCY_TICKER};
@@ -89,6 +89,7 @@ struct NodeInfoResponse {
     currency_name: &'static str,
     currency_ticker: &'static str,
     version: &'static str,
+    git_commit: &'static str,
     node_id: String,
     preset: &'static str,
     network_magic: String,
@@ -546,6 +547,7 @@ async fn api_info(State(st): State<Arc<AppState>>) -> Json<NodeInfoResponse> {
         currency_name: CURRENCY_NAME,
         currency_ticker: CURRENCY_TICKER,
         version: env!("CARGO_PKG_VERSION"),
+        git_commit: env!("MERIDIAN_GIT_COMMIT"),
         node_id: st.p2p.node_id.clone(),
         preset: st.preset,
         network_magic,
@@ -938,7 +940,8 @@ async fn api_merchant_invoice(
         .map(|m| format!("&memo={}", m.replace(' ', "%20")))
         .unwrap_or_default();
     let uri = format!("meridian:{}?amount={:.8}{}", req.address, mrd_val, memo_part);
-    let qr_svg = render_deterministic_matrix_svg(&uri);
+    let qr_svg = render_iso_qr_svg(&uri)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("qr encode failed: {e}")))?;
     Ok(Json(MerchantInvoiceResp {
         payment_uri: uri,
         address: req.address,
@@ -947,63 +950,31 @@ async fn api_merchant_invoice(
     }))
 }
 
-/// Render a clean 21x21 deterministic SVG payment code matrix (with standard 3-corner finder patterns)
-/// encoding the payment URI payload for local offline UI rendering with zero external dependencies.
-fn render_deterministic_matrix_svg(payload: &str) -> String {
-    let n = 21usize;
-    let mut grid = vec![vec![false; n]; n];
-    // 3 standard finder patterns
-    let draw_finder = |g: &mut Vec<Vec<bool>>, r0: usize, c0: usize| {
-        for r in 0..7 {
-            for c in 0..7 {
-                let border = r == 0 || r == 6 || c == 0 || c == 6;
-                let center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-                g[r0 + r][c0 + c] = border || center;
-            }
-        }
-    };
-    draw_finder(&mut grid, 0, 0);
-    draw_finder(&mut grid, 0, n - 7);
-    draw_finder(&mut grid, n - 7, 0);
+/// Render a standards-compliant ISO/IEC 18004 QR Code SVG encoding the exact payment URI.
+fn render_iso_qr_svg(payload: &str) -> Result<String, qrcode::types::QrError> {
+    let code = qrcode::QrCode::with_error_correction_level(payload.as_bytes(), qrcode::EcLevel::M)?;
+    let svg = code
+        .render::<qrcode::render::svg::Color>()
+        .min_dimensions(200, 200)
+        .dark_color(qrcode::render::svg::Color("#0b0f17"))
+        .light_color(qrcode::render::svg::Color("#ffffff"))
+        .build();
+    Ok(svg)
+}
 
-    // Deterministic data bits from BLAKE3 XOF of the payment URI
-    let mut stream = [0u8; 64];
-    let h1 = hash_domain("meridian/qr-matrix/v1", payload.as_bytes());
-    let h2 = hash_domain("meridian/qr-matrix/v2", h1.as_bytes());
-    stream[..32].copy_from_slice(h1.as_bytes());
-    stream[32..].copy_from_slice(h2.as_bytes());
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let mut bit_idx = 0usize;
-    for r in 0..n {
-        for c in 0..n {
-            let in_tl = r < 8 && c < 8;
-            let in_tr = r < 8 && c >= n - 8;
-            let in_bl = r >= n - 8 && c < 8;
-            if in_tl || in_tr || in_bl {
-                continue;
-            }
-            let byte = stream[(bit_idx / 8) % stream.len()];
-            grid[r][c] = ((byte >> (bit_idx % 8)) & 1) == 1;
-            bit_idx += 1;
-        }
+    #[test]
+    fn merchant_qr_svg_is_valid_iso_18004_qr_code() {
+        let uri = "meridian:tmrd1qtestaddress000000000000000000000000000000?amount=1.25000000&memo=coffee";
+        let code = qrcode::QrCode::with_error_correction_level(uri.as_bytes(), qrcode::EcLevel::M)
+            .expect("URI must encode as valid ISO/IEC 18004 QR code");
+        assert!(code.width() >= 21);
+        let svg = render_iso_qr_svg(uri).expect("SVG render must succeed");
+        assert!(svg.contains("<svg"));
+        assert!(svg.contains("</svg>"));
+        assert!(svg.contains("<path"));
     }
-
-    let cell = 7;
-    let size = n * cell;
-    let mut svg = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}"><rect width="100%" height="100%" fill="#ffffff"/>"##
-    );
-    for r in 0..n {
-        for c in 0..n {
-            if grid[r][c] {
-                svg.push_str(&format!(
-                    r##"<rect x="{}" y="{}" width="{cell}" height="{cell}" fill="#0b0f17"/>"##,
-                    c * cell,
-                    r * cell
-                ));
-            }
-        }
-    }
-    svg.push_str("</svg>");
-    svg
 }

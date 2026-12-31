@@ -107,7 +107,7 @@ pub const WEB_UI_HTML: &str = r##"<!DOCTYPE html>
     <div class="logo">M</div>
     <div>
       <h1>MERIDIAN <span style="color:var(--accent)">(MRD)</span></h1>
-      <small id="t-subtitle">Autonomous Global Monetary Network • Private Testnet</small>
+      <small id="t-subtitle">Autonomous Global Monetary Network • Testnet</small>
     </div>
   </div>
   <div class="controls">
@@ -230,19 +230,27 @@ pub const WEB_UI_HTML: &str = r##"<!DOCTYPE html>
 </main>
 
 <script>
+let CURRENT_PRESET_LABEL = 'Testnet';
+let CURRENT_GIT_COMMIT = '';
 const I18N = {
-  en: { subtitle: "Autonomous Global Monetary Network • Private Testnet", explorer: "Block Explorer", wallet: "Wallet & Payments", merchant: "Merchant QR & SPV", diag: "Diagnostics (Read-Only)", height: "Block Height", supply: "Issued Supply", mempool: "Mempool", peers: "P2P Peers" },
-  es: { subtitle: "Red Monetaria Global Autónoma • Red de Pruebas Privada", explorer: "Explorador de Bloques", wallet: "Billetera y Pagos", merchant: "QR Comerciante y SPV", diag: "Diagnóstico (Solo Lectura)", height: "Altura de Bloque", supply: "Suministro Emitido", mempool: "Mempool", peers: "Pares P2P" },
-  fr: { subtitle: "Réseau Monétaire Mondial Autonome • Testnet Privé", explorer: "Explorateur de Blocs", wallet: "Portefeuille et Paiements", merchant: "QR Marchand et SPV", diag: "Diagnostics (Lecture Seule)", height: "Hauteur de Bloc", supply: "Offre Émise", mempool: "Mempool", peers: "Pairs P2P" },
-  zh: { subtitle: "自主全球货币网络 • 私有测试网", explorer: "区块浏览器", wallet: "钱包与支付", merchant: "商户二维码与SPV", diag: "只读诊断面板", height: "区块高度", supply: "已发行总量", mempool: "交易内存池", peers: "P2P节点" },
-  ar: { subtitle: "الشبكة النقدية العالمية المستقلة • شبكة اختبار خاصة", explorer: "مستكشف الكتل", wallet: "المحفظة والمدفوعات", merchant: "رمز التاجر و SPV", diag: "التشخيص (للقراءة فقط)", height: "ارتفاع الكتلة", supply: "المعروض المصدر", mempool: "ذاكرة المعاملات", peers: "أقران الشبكة" }
+  en: { subtitle: "Autonomous Global Monetary Network", explorer: "Block Explorer", wallet: "Wallet & Payments", merchant: "Merchant QR & SPV", diag: "Diagnostics (Read-Only)", height: "Block Height", supply: "Issued Supply", mempool: "Mempool", peers: "P2P Peers" },
+  es: { subtitle: "Red Monetaria Global Autónoma", explorer: "Explorador de Bloques", wallet: "Billetera y Pagos", merchant: "QR Comerciante y SPV", diag: "Diagnóstico (Solo Lectura)", height: "Altura de Bloque", supply: "Suministro Emitido", mempool: "Mempool", peers: "Pares P2P" },
+  fr: { subtitle: "Réseau Monétaire Mondial Autonome", explorer: "Explorateur de Bloques", wallet: "Portefeuille et Paiements", merchant: "QR Marchand et SPV", diag: "Diagnostics (Lecture Seule)", height: "Hauteur de Bloc", supply: "Offre Émise", mempool: "Mempool", peers: "Pairs P2P" },
+  zh: { subtitle: "自主全球货币网络", explorer: "区块浏览器", wallet: "钱包与支付", merchant: "商户二维码与SPV", diag: "只读诊断面板", height: "区块高度", supply: "已发行总量", mempool: "交易内存池", peers: "P2P节点" },
+  ar: { subtitle: "الشبكة النقدية العالمية المستقلة", explorer: "مستكشف الكتل", wallet: "المحفظة والمدفوعات", merchant: "رمز التاجر و SPV", diag: "التشخيص (للقراءة فقط)", height: "ارتفاع الكتلة", supply: "المعروض المصدر", mempool: "ذاكرة المعاملات", peers: "أقران الشبكة" }
 };
+
+function renderSubtitle(lang) {
+  const t = I18N[lang] || I18N.en;
+  const commitPart = CURRENT_GIT_COMMIT ? ` • ${CURRENT_GIT_COMMIT}` : '';
+  document.getElementById('t-subtitle').textContent = `${t.subtitle} • ${CURRENT_PRESET_LABEL}${commitPart}`;
+}
 
 document.getElementById('lang-select').addEventListener('change', (e) => {
   const lang = e.target.value;
   document.dir = lang === 'ar' ? 'rtl' : 'ltr';
   const t = I18N[lang] || I18N.en;
-  document.getElementById('t-subtitle').textContent = t.subtitle;
+  renderSubtitle(lang);
   document.getElementById('t-nav-explorer').textContent = t.explorer;
   document.getElementById('t-nav-wallet').textContent = t.wallet;
   document.getElementById('t-nav-merchant').textContent = t.merchant;
@@ -270,6 +278,10 @@ async function refreshAll() {
   ]);
   if (infoR.ok) {
     const d = infoR.data;
+    const presetLabels = { 'public-testnet': 'Public Testnet', 'private-testnet': 'Private Testnet', 'fast-test': 'Fast Test' };
+    CURRENT_PRESET_LABEL = presetLabels[d.preset] || d.preset || 'Testnet';
+    CURRENT_GIT_COMMIT = d.git_commit || '';
+    renderSubtitle(document.getElementById('lang-select').value);
     document.getElementById('s-height').textContent = d.tip.height;
     document.getElementById('s-tip').textContent = d.tip.hash.slice(0, 22) + '…';
     document.getElementById('s-supply').textContent = (d.tip.total_supply_arcs / 1e8).toFixed(4) + ' MRD';

@@ -12,24 +12,24 @@
       "bytes": 57558
     },
     "target/release/meridian-node": {
-      "sha256": "89833322c026f083367c11a5fa6431f47f62b7c4afd7845473ed91696a40f3f7",
-      "bytes": 7245872
+      "sha256": "fb87d586c84254277b9f784c69c8ee56f6e8762b6a7bc06733314c09ef2f4209",
+      "bytes": 7269208
     },
     "target/release/meridian-cli": {
       "sha256": "a1c579e039edf4f33e775392e0adfa9de3192c7d080a883ace3eb9d7a19e920e",
       "bytes": 5258736
     },
     "target/release/meridian-lab": {
-      "sha256": "27903561922da367c238faa06d7aba198e5b99b1aa8503d8c5b3681684ff73da",
-      "bytes": 5261424
+      "sha256": "ddf4c9aa08018f1737efee1d5e516d6090245e65109ad36b519cd81c6a810f12",
+      "bytes": 5264320
     },
     "target/release/meridian-validator": {
-      "sha256": "5854a1ad1a9475b2dad9d8a3891908f7562ce01a69b897adb54baf92654cf046",
-      "bytes": 5095120
+      "sha256": "60b569a05ac8cdb9654ed5d7158987c8cd06660009479a3addc1f27aa9f7897b",
+      "bytes": 5169760
     },
     "target/release/meridian-audit": {
-      "sha256": "e766887a4f439a596a67b7a7abdea4ce1bff8adce1cd55e104f7ca32a54b72e7",
-      "bytes": 6003600
+      "sha256": "db4d2e5e793ff0d17f6e7c55682f3a0bd857726a7297fd25cff417bfbbe74537",
+      "bytes": 6003384
     },
     "crates/meridian-audit/src/common.rs": {
       "sha256": "b593e414de2d07fc00c7987b5110cd87c00d922baec059a955f747cc5b5da233",
@@ -184,8 +184,8 @@
       "bytes": 14127
     },
     "crates/meridian-net/src/lib.rs": {
-      "sha256": "e276a00b2a743e5e81dda6c0898a0df0230f52057c343e00e74866b8f9a4dbb9",
-      "bytes": 49186
+      "sha256": "078b27ef2feb04812ed492d643b25d4ebe2ea262409304399b184ff9458d9422",
+      "bytes": 55260
     },
     "crates/meridian-net/src/protocol.rs": {
       "sha256": "bd816eba9d449ac96983caf30b9ae34f3169c6fadd5e36008e6431b054240635",
@@ -196,8 +196,8 @@
       "bytes": 568
     },
     "crates/meridian-node/src/main.rs": {
-      "sha256": "661243970be7fea1d85d5e2a9b649c081b4f2674ca56def8cab821d71a46c755",
-      "bytes": 34427
+      "sha256": "39541a98a3e2f13052a7f43fac63305de3756003ece008b0f90851424c4bbb0a",
+      "bytes": 36427
     },
     "crates/meridian-node/src/web_ui.rs": {
       "sha256": "7f1e49d14dc8c2f62c0a1a6c985a5e4d5f26f11b746a9e6cecfb0e5e95e85863",
@@ -456,11 +456,11 @@
       "bytes": 5392
     },
     "artifacts/fuzz/fuzz_report.json": {
-      "sha256": "b3d57bfa5aca8e21e5383ebcb4bffecd521136d2ef54009eb6bfb8221aea14cf",
+      "sha256": "63ad5c62e99b70c25f8b37f34ca7a9235820b4484e6f60acafeb6d279bedf97f",
       "bytes": 763
     },
     "artifacts/guardrails/guardrails_report.json": {
-      "sha256": "c6af3289eb1dcee721feafebfb7486dccc388feabe658d0b5ec4d7ff525203a8",
+      "sha256": "0c5b76886e45abaf96288977b47c2c484428e2c0bde633cd7f0185757942e7a5",
       "bytes": 594
     },
     "artifacts/monetary/monetary_stress.csv": {
@@ -476,7 +476,7 @@
       "bytes": 737
     },
     "artifacts/pow/pow_repro.json": {
-      "sha256": "bb749135c291613396f0e0714ee0a7daf6d072b8b52e42b7c278055a10fe8f27",
+      "sha256": "385200dd54beb4bf829d8a74f1adfbe40987b5301cf1a7891c48bee300fb5df4",
       "bytes": 1552
     },
     "artifacts/pq/pq_stress.json": {

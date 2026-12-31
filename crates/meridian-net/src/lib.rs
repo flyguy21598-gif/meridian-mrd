@@ -1120,4 +1120,124 @@ mod tests {
         let added = p.resolve_dns_seeds(&["localhost".to_string()], 19401).await;
         assert!(added >= 1, "localhost DNS seed must resolve at least 1 address");
     }
+
+    #[tokio::test]
+    async fn deep_fork_over_256_blocks_syncs_and_matches_utxo_state() {
+        use meridian_core::ChainParams;
+        use meridian_crypto::{Keypair, Network};
+        use meridian_pow::{mine_nonce, PowAlgorithm};
+
+        let chain_a = Arc::new(Mutex::new(Blockchain::open_in_memory(ChainParams::fast_test()).unwrap()));
+        let chain_b = Arc::new(Mutex::new(Blockchain::open_in_memory(ChainParams::fast_test()).unwrap()));
+
+        let shared_addr = Keypair::generate().address(Network::Testnet);
+        let addr_a = Keypair::generate().address(Network::Testnet);
+        let addr_b = Keypair::generate().address(Network::Testnet);
+
+        let now = Blockchain::now_unix_secs();
+        let step = chain_a.lock().unwrap().params.target_block_time_secs.max(1);
+        // Anchor block 1 in the past so height 281 lands right around `now` (never future-dated during P2P sync)
+        // and LWMA sees steady target_block_time_secs spacing (no artificial difficulty spike).
+        let base_ts = now.saturating_sub(300 * step);
+
+        // Mine 1 shared block above genesis so both nodes share a common ancestor at height 1.
+        let shared_block = {
+            let mut ca = chain_a.lock().unwrap();
+            let ts = base_ts;
+            let mut tpl = ca.build_block_template(shared_addr.clone(), PowAlgorithm::Hybrid, 0, 1).unwrap();
+            tpl.header.timestamp = ts;
+            let dag = ca.get_or_build_dag(tpl.header.height).unwrap();
+            let res = mine_nonce(PowAlgorithm::Hybrid, &tpl.header.pow_commitment(), tpl.header.bits, &dag, &ca.params.pow_config, 0, 1_000_000, None).unwrap();
+            tpl.header.nonce = res.nonce;
+            ca.submit_block_with_time(tpl.clone(), now).unwrap();
+            tpl
+        };
+        chain_b.lock().unwrap().submit_block_with_time(shared_block, now).unwrap();
+
+        // Mine a 265-block lighter fork on node A (height 266) and a 280-block heavier fork on node B (height 281).
+        // Both forks exceed the 256-block GetBlocksFrom batch window, exercising multi-batch side-chain sync + deep reorg.
+        {
+            let mut ca = chain_a.lock().unwrap();
+            for i in 0..265u64 {
+                let ts = base_ts + (i + 1) * step;
+                let mut tpl = ca.build_block_template(addr_a.clone(), PowAlgorithm::Hybrid, 0, 1000 + i).unwrap();
+                tpl.header.timestamp = ts;
+                let dag = ca.get_or_build_dag(tpl.header.height).unwrap();
+                let res = mine_nonce(PowAlgorithm::Hybrid, &tpl.header.pow_commitment(), tpl.header.bits, &dag, &ca.params.pow_config, 0, 1_000_000, None).unwrap();
+                tpl.header.nonce = res.nonce;
+                ca.submit_block_with_time(tpl, now).unwrap();
+            }
+        }
+        {
+            let mut cb = chain_b.lock().unwrap();
+            for i in 0..280u64 {
+                let ts = base_ts + (i + 1) * step;
+                let mut tpl = cb.build_block_template(addr_b.clone(), PowAlgorithm::Hybrid, 0, 2000 + i).unwrap();
+                tpl.header.timestamp = ts;
+                let dag = cb.get_or_build_dag(tpl.header.height).unwrap();
+                let res = mine_nonce(PowAlgorithm::Hybrid, &tpl.header.pow_commitment(), tpl.header.bits, &dag, &cb.params.pow_config, 0, 1_000_000, None).unwrap();
+                tpl.header.nonce = res.nonce;
+                cb.submit_block_with_time(tpl, now).unwrap();
+            }
+        }
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr_b_p2p = listener.local_addr().unwrap().to_string();
+        drop(listener);
+
+        let p2p_b = P2pState::new("deep-fork-b".into(), addr_b_p2p.clone(), chain_b.clone());
+        p2p_b.clone().start_listener().await.unwrap();
+        tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+
+        let p2p_a = P2pState::new("deep-fork-a".into(), "127.0.0.1:0".into(), chain_a.clone());
+        p2p_a.clone().connect_peer(addr_b_p2p).await.unwrap();
+
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(20);
+        loop {
+            let h_a = chain_a.lock().unwrap().tip_meta().unwrap().height;
+            if h_a == 281 {
+                break;
+            }
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "node A stalled during >256-block fork recovery at height {h_a} (expected 281)"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+
+        let (tip_a, utxos_a, supply_a, reorgs_a) = {
+            let ca = chain_a.lock().unwrap();
+            (
+                ca.tip_meta().unwrap(),
+                ca.storage.all_utxos().unwrap(),
+                ca.storage.total_utxo_supply().unwrap(),
+                ca.storage.get_reorg_count().unwrap(),
+            )
+        };
+        let (tip_b, utxos_b, supply_b) = {
+            let cb = chain_b.lock().unwrap();
+            (
+                cb.tip_meta().unwrap(),
+                cb.storage.all_utxos().unwrap(),
+                cb.storage.total_utxo_supply().unwrap(),
+            )
+        };
+
+        // Header/tip agreement
+        assert_eq!(tip_a.height, 281);
+        assert_eq!(tip_a.hash, tip_b.hash, "tip hashes must match after deep fork recovery");
+        assert_eq!(tip_a.cum_work, tip_b.cum_work);
+        assert!(reorgs_a >= 1, "node A must record at least one reorg");
+
+        // Complete UTXO-state agreement (independent of header agreement)
+        assert_eq!(supply_a, supply_b, "total UTXO supply must match bit-for-bit");
+        assert_eq!(utxos_a, utxos_b, "complete UTXO sets must match bit-for-bit");
+        let addr_a_str = addr_a.encode();
+        assert!(
+            !utxos_a.iter().any(|u| u.3 == addr_a_str),
+            "no orphaned-fork UTXOs may remain after deep reorg"
+        );
+        assert!(p2p_a.stats().await.banned_peers.is_empty(), "node A must not ban peer during deep sync");
+        assert!(p2p_b.stats().await.banned_peers.is_empty(), "node B must not ban peer during deep sync");
+    }
 }

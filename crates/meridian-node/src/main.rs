@@ -323,6 +323,7 @@ async fn main() {
     let app = Router::new()
         .route("/", get(|| async { Html(web_ui::WEB_UI_HTML) }))
         .route("/api/v1/info", get(api_info))
+        .route("/api/v1/state/digest", get(api_state_digest))
         .route("/api/v1/blocks", get(api_blocks))
         .route("/api/v1/block/height/:height", get(api_block_by_height))
         .route("/api/v1/block/hash/:hash", get(api_block_by_hash))
@@ -562,6 +563,53 @@ async fn api_info(State(st): State<Arc<AppState>>) -> Json<NodeInfoResponse> {
         finality_warning: meridian_core::finality::FINALITY_WARNING,
         reorg_risk_at_6_confirmations: meridian_core::finality::risk_table(6),
     })
+}
+
+/// Atomic snapshot of chain tip, 6-block finalized checkpoint, and canonical SHA-256 digest
+/// over the complete sorted UTXO set (matching meridian-audit / Go / Python differential verifiers).
+async fn api_state_digest(
+    State(st): State<Arc<AppState>>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    use sha2::{Digest, Sha256};
+    let chain = st.chain.lock().unwrap();
+    let tip = chain
+        .tip_meta()
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let total_supply = chain
+        .storage
+        .total_utxo_supply()
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let utxos = chain
+        .storage
+        .all_utxos()
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let canonical = serde_json::to_vec(&utxos)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let utxo_set_sha256 = hex::encode(Sha256::digest(&canonical));
+    let checkpoint_height = tip.height.saturating_sub(6);
+    let checkpoint_hash = chain
+        .storage
+        .get_main_hash_by_height(checkpoint_height)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
+        .unwrap_or(Hash256::ZERO);
+    let reorg_count = chain
+        .storage
+        .get_reorg_count()
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    Ok(Json(serde_json::json!({
+        "git_commit": env!("MERIDIAN_GIT_COMMIT"),
+        "node_id": st.p2p.node_id,
+        "preset": st.preset,
+        "height": tip.height,
+        "tip_hash": tip.hash.to_hex(),
+        "cumulative_work": tip.cum_work.to_string(),
+        "total_supply_arcs": total_supply,
+        "utxo_count": utxos.len(),
+        "utxo_set_sha256": utxo_set_sha256,
+        "checkpoint_height": checkpoint_height,
+        "checkpoint_hash": checkpoint_hash.to_hex(),
+        "reorg_count": reorg_count,
+    })))
 }
 
 async fn api_blocks(

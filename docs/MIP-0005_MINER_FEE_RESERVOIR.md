@@ -1,105 +1,104 @@
 # MIP-0005: Protocol-Enforced Fee-Smoothing Reservoir ("Miner-as-Bank")
 
-- **Status:** `DRAFT — SPECIFICATION & QUANTITATIVE SIMULATION ONLY (NOT IN CONSENSUS)`
+- **Status:** `DRAFT — SPECIFICATION & QUANTITATIVE SIMULATION ONLY (CONSENSUS ACTIVATION ON HOLD)`
 - **Control Baseline:** Meridian's existing `HybridBoundedTail` monetary policy (`crates/meridian-monetary/src/lib.rs`) is preserved untouched as the control.
-- **Mainnet Guardrail:** `PUBLIC_MAINNET_LAUNCH_BLOCKED = true` remains unaffected. Consensus activation will **only** be considered if all mathematical, economic, and adversarial gates below remain satisfied under independent review.
+- **Mainnet Guardrail:** `PUBLIC_MAINNET_LAUNCH_BLOCKED = true` remains unaffected. Consensus activation remains **ON HOLD** pending independent review of all invariants, reorg-rollback semantics, and out-of-band fee-bypass boundaries.
 
 ---
 
 ## 1. Motivation
 
-In a conventional UTXO proof-of-work blockchain, 100% of a block's transaction fees are paid immediately to the single miner who finds that block. As block subsidies decay over decades toward the tail floor (`0.50–2.00 MRD/block` in Meridian), transaction fees become the dominant share of miner revenue. Lump-sum fee payouts create two structural hazards:
+In a conventional UTXO proof-of-work blockchain, 100% of a block's transaction fees are paid immediately to the single miner who finds that block. As block subsidies decay over decades toward Meridian's bounded tail floor (`0.50–2.00 MRD/block`), transaction fees become the dominant driver of miner revenue volatility:
 
 1. **Fee-Sniping / Reorg Bribes:** A single congestion-spike block carrying 20x–100x normal fees incentivizes miners to fork the tip and re-mine that block rather than extending the honest chain.
-2. **Volatile Miner Cash Flow:** During quiet mempool hours or prolonged low-fee troughs, small and solo miners experience severe revenue cliffs even while continuously securing the network.
+2. **Volatile Miner Cash Flow:** During quiet mempool hours or prolonged low-fee troughs, small and solo miners experience sharp revenue drops even while continuously securing the network.
 
-**MIP-0005** replaces lump-sum fee payouts with a deterministic, zero-custody, pure-integer **Protocol Fee-Smoothing Reservoir**: every block pays an immediate settlement share directly to the block miner and routes the remainder into an on-chain accounting reservoir that streams a fixed integer fraction (`floor(pool / D)`) to every subsequent block miner. Every miner effectively operates as a self-settled settlement bank receiving steady streaming fee yield without custodians, admin keys, price oracles, or extra currency issuance.
+**MIP-0005** replaces lump-sum fee payouts with a deterministic, zero-custody, pure-integer **Protocol Fee-Smoothing Reservoir**: every block pays an immediate settlement share directly to the block miner and routes the remainder into an on-chain accounting reservoir that streams a fixed integer fraction (`floor(pool / D)`) to every subsequent block miner.
 
 ---
 
-## 2. Exact Integer Accounting Rules
+## 2. Exact Integer Accounting Rules & Kani Formal Verification
 
 Let all amounts be unsigned integers in `arcs` (`1 MRD = 100,000,000 arcs`), using `u128` intermediates with zero floating-point arithmetic.
 
-### Parameters (Simulation Reference)
-- `BPS_DENOM = 10_000`
-- `immediate_share_bps = 4_000` (`40%` immediate settlement to the block miner; `60%` routed to the reservoir)
-- `drip_divisor = 144` (`floor(pool / 144)` ≈ `0.694%` per block; ~100-block / ~1.67-hour half-life at 60s blocks)
-
 ### Per-Block State Transition
-Given previous reservoir balance $B_{h-1} \in \mathbb{Z}_{\ge 0}$ and collected block fees $F_h \in \mathbb{Z}_{\ge 0}$:
+Given previous reservoir balance $B_{h-1} \in \mathbb{Z}_{\ge 0}$, collected block fees $F_h \in \mathbb{Z}_{\ge 0}$, immediate share $s \in [0, 10{,}000]$ bps, and integer divisor $D \ge 1$:
 
-$$I_h = \left\lfloor \frac{F_h \cdot \text{immediate\_share\_bps}}{10{,}000} \right\rfloor$$
-
-$$D_h = F_h - I_h$$
-
-$$P_h = B_{h-1} + D_h$$
-
-$$R_h = \left\lfloor \frac{P_h}{\text{drip\_divisor}} \right\rfloor$$
-
-$$B_h = P_h - R_h$$
+$$I_h = \left\lfloor \frac{F_h \cdot s}{10{,}000} \right\rfloor, \quad D_h = F_h - I_h, \quad P_h = B_{h-1} + D_h, \quad R_h = \left\lfloor \frac{P_h}{D} \right\rfloor, \quad B_h = P_h - R_h$$
 
 $$\text{MinerFeePayout}_h = I_h + R_h$$
 
-### Formal Invariants (Unit-Tested & Kani-Specified in `crates/meridian-monetary/src/reservoir.rs`)
+### Formal Invariants (Kani-Verified in `artifacts/formal/kani_mip0005_proof.txt`)
 1. **Exact Per-Block Conservation:** $I_h + R_h + B_h = B_{h-1} + F_h$ (zero rounding dust created or destroyed).
 2. **Exact Cumulative Conservation:** $\sum_{i=1}^{h} F_i = \sum_{i=1}^{h} I_i + \sum_{i=1}^{h} R_i + B_h$ (residual $= 0$ arcs).
 3. **Zero Currency Creation:** $\sum_{i=1}^{h} (I_i + R_i) \le \sum_{i=1}^{h} F_i$ at every height $h$.
-4. **Non-Exhaustion / No Underflow:** Because $R_h = \lfloor P_h / \text{drip\_divisor} \rfloor \le P_h$ for all $\text{drip\_divisor} \ge 1$, $B_h = P_h - R_h \ge 0$ always holds. Any sub-divisor dust ($P_h < \text{drip\_divisor}$) remains accounted in $B_h$ without underflow.
+4. **Non-Exhaustion / No Underflow:** $R_h \le P_h$ and $B_h \ge 0$ unconditionally for all $D \ge 1$.
 
 ---
 
-## 3. Adversarial & Game-Theoretic Analysis
-
-| Threat | Mechanism & Quantitative Result |
-|---|---|
-| **Fee-Sniping / Tip Reorg** | Peak single-block fee payout drops to **`43.2%`** of the lump-sum control (**`56.8%` reduction** in single-block reorg bribe). |
-| **Self-Fee-Washing / Manipulation** | A miner with hashrate fraction $\alpha \in (0,1)$ paying fake fee $F$ to its own block recovers $sF$ immediately and $\alpha(1-s)F$ in expectation from future drips. Net EV is $-F(1-s)(1-\alpha) < 0$ for every $\alpha < 1$ (strictly negative EV across $\alpha \in \{1\%, 10\%, 25\%, 40\%, 49\%\}$). |
-| **Dominant Pool Advantage** | Every block receives the same deterministic drip $R_h$ regardless of miner identity. 20,000-block Monte Carlo comparison between a 40% dominant pool and a 10% pool confirms per-block revenue neutrality (`<5%` sampling noise) while cutting solo-miner payout variance by ~59%. |
-| **Out-of-Band Fee Bypass** | Retaining a `40%` immediate share plus Meridian's protocol minimum relay/inclusion fee (`100 arcs/byte`) preserves direct inclusion incentives for normal transactions; extreme out-of-band payments remain an economic boundary to monitor before any consensus activation. |
-
----
-
-## 4. Quantitative Simulation Results vs. Untouched Control
+## 3. Full Continuous 52,560,000-Block (100-Year) Simulation vs. Untouched Control
 
 Reproducible via:
 ```bash
 cargo run -p meridian-monetary --example mip0005_report --release --locked
 cargo test -p meridian-monetary --release --locked
+cargo kani -p meridian-monetary
 ```
 
-### 4.1 10,000-Block Bursty Stress Regimes (`immediate_share_bps=4000`, `drip_divisor=144`)
+- **Timeline Coverage:** **100.00% continuous (`52,560,000` consecutive blocks, zero subsampling)** with exact block-by-block rolling 144-block fee-dependent `HybridBoundedTail` subsidies (`consensus_block_subsidy`).
+- **Extended Zero-Fee Blackouts:** **1,094,400 zero-fee blackout blocks** injected continuously (annual 7-day = `10,080`-block zero-fee blackouts in every year + two 30-day = `43,200`-block zero-fee blackouts in Years 50 and 85).
+- **Reference Parameters Shown Below:** `40%` immediate (`4000` bps), `drip_divisor = 144` (see Section 4 for full 16-point parameter sensitivity sweep).
 
-| Metric | Normal Demand (`1.0x`) | Prolonged Low-Fee Drought (`0.1x`) |
+| Metric (Post-Decay Years 31–100: `36,792,000` blocks) | Normal Demand (`1.0x`) Control → Reservoir | Prolonged Low-Fee (`0.1x`) Control → Reservoir |
 |---|---|---|
-| Total Fees Collected (`arcs`) | `427,951,400,000` | `42,540,170,000` |
-| Total Paid by Reservoir (`arcs`) | `425,009,887,328` | `42,357,856,811` |
-| Ending Reservoir Balance (`arcs`) | `2,941,512,672` | `182,313,189` |
+| Total Blocks Simulated | `52,560,000` (100% continuous) | `52,560,000` (100% continuous) |
+| Zero-Fee Blackout Blocks | `1,094,400` | `1,094,400` |
+| Total Fees Collected (`arcs`) | `5,041,162,751,552,496` | `504,116,252,801,489` |
 | **Conservation Residual (`arcs`)** | **`0`** | **`0`** |
-| Control Fee CV (std / mean) | `4.4521` | `4.4590` |
-| **Reservoir Fee CV (std / mean)** | **`1.8372` (`-58.73%`)** | **`1.8303` (`-58.95%`)** |
-| **Fee-Sniping Incentive Ratio** | **`0.4318` (`-56.82%`)** | **`0.4327` (`-56.73%`)** |
-| Control Drought-Floor Fee (`arcs`) | `400,000` | `40,000` |
-| **Reservoir Drought-Floor Fee (`arcs`)** | **`6,039,880` (`15.1x`)** | **`775,389` (`19.4x`)** |
-
-### 4.2 100-Year Comparison Against Untouched `HybridBoundedTail` Control
-
-Block subsidy is **identical** in both arms; only fee timing changes. Conservation residual is `0` at every year.
-
-| Year | Height | Control Subsidy (MRD) | Normal `1.0x` CV (Ctrl → Resv) | Normal `1.0x` Resv Bal (MRD) | Low-Fee `0.1x` CV (Ctrl → Resv) | Low-Fee `0.1x` Resv Bal (MRD) | Residual |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 525,600 | 46.0000 | `4.552 → 1.931` | 7.1592 | `4.552 → 1.931` | 0.7159 | `0` |
-| 10 | 5,256,000 | 10.2551 | `4.448 → 1.851` | 35.6545 | `4.448 → 1.851` | 3.5655 | `0` |
-| 25 | 13,140,000 | 1.3886 / 1.9389 | `4.201 → 1.760` | 63.5755 | `4.201 → 1.760` | 6.3576 | `0` |
-| 50 | 26,280,000 | 1.2094 / 1.9209 | `4.409 → 1.814` | 37.9280 | `4.409 → 1.814` | 3.7928 | `0` |
-| 75 | 39,420,000 | 1.2717 / 1.9272 | `4.564 → 1.906` | 62.1302 | `4.564 → 1.906` | 6.2130 | `0` |
-| 100 | 52,560,000 | 1.1803 / 1.9180 | `4.529 → 1.859` | 56.0952 | `4.529 → 1.859` | 5.6095 | `0` |
+| **Total Miner Income CV (`subsidy + fees`)** | **`3.1766 → 1.2859` (`-59.52%`)** | **`0.3353 → 0.1363` (`-59.36%`)** |
+| Fee-Only CV | `6.2549 → 2.5413` | `6.2549 → 2.5413` |
+| Single-Block Fee-Sniping Ratio | **`0.4171` (`-58.29%` peak bribe)** | **`0.4171` (`-58.29%` peak bribe)** |
+| Max Consecutive Shortfall `< 2.00 MRD/blk` | `180 → 144 blocks` | `180 → 144 blocks` |
+| Max Consecutive Shortfall `< 1.50 MRD/blk` | `137 → 103 blocks` | **`33 → 0 blocks`** |
+| **1% Small-Miner Weekly Cash-Flow CV** | **`0.3246 → 0.1604` (`-50.6%`)** | `0.1051 → 0.1010` |
+| **1% Small-Miner Worst Single-Week Income** | **`95.41 → 122.57 MRD` (`+28.5%`)** | `129.44 → 132.16 MRD` |
+| **1% Solo vs. 40% Pool Revenue/Block Ratio** | **`1.0001` (hashrate-neutral)** | **`1.0001` (hashrate-neutral)** |
+| Peak Reservoir Balance (`MRD`) | `562.34 MRD` | `56.23 MRD` |
 
 ---
 
-## 5. Activation-Gated Consensus Criteria (Future Phase — Not Yet Enabled)
+## 4. Parameter Sensitivity Sweep (Years 50–60 = `5,256,000` Continuous Blocks, `1.0x`)
 
-MIP-0005 will **not** be wired into `meridian-core` consensus until all of the following gates are met:
-1. Independent review of the integer accounting rules, reorg-rollback semantics (`reservoir_balance` stored per block header/meta and rolled back atomically on `disconnect_block_from_state`), and out-of-band fee-bypass sensitivity.
-2. Three-way differential parity implementation across Rust (`meridian-core`), Go (`verifiers/go`), and Python (`scripts/oracle`) with zero-residual checks across reorgs.
-3. Explicit activation height (`mip0005_activation_height`) gated strictly above current testnet heights so existing blocks remain 100% unchanged.
+Sweeping `immediate_share_bps` $\in \{20\%, 40\%, 60\%, 80\%\}$ and `drip_divisor` $\in \{36, 144, 720, 1440\}$ over 10 continuous post-decay years (including a 30-day zero-fee blackout; Control Total Income CV = `3.1636`, Conservation Residual = `0` for all 16 points):
+
+| Immediate Share | Drip Divisor | Total Income CV | CV Reduction | Fee-Sniping Ratio | 40% Pool Self-Wash Loss | Max Shortfall `<2 MRD` | Peak Reservoir (MRD) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| `20%` | `36` | `0.7398` | `76.61%` | `0.2579` | `48.00%` | `195 blks` | `374.57` |
+| `20%` | `144` | `0.6569` | `79.23%` | `0.2201` | `48.00%` | `128 blks` | `560.59` |
+| `20%` | `720` | `0.6495` | `79.47%` | `0.2089` | `48.00%` | `144 blks` | `1,264.26` |
+| `20%` | `1440` | `0.6501` | `79.45%` | `0.2073` | `48.00%` | `144 blks` | `2,089.74` |
+| `40%` | `36` | `1.3282` | `58.02%` | `0.4428` | `36.00%` | `195 blks` | `280.93` |
+| `40%` | `144` | `1.2806` | `59.52%` | `0.4143` | `36.00%` | `144 blks` | `420.44` |
+| `40%` | `720` | `1.2739` | `59.73%` | `0.4065` | `36.00%` | `144 blks` | `948.20` |
+| `40%` | `1440` | `1.2735` | `59.74%` | `0.4053` | `36.00%` | `144 blks` | `1,567.30` |
+| `60%` | `36` | `1.9356` | `38.82%` | `0.6278` | `24.00%` | `195 blks` | `187.29` |
+| `60%` | `144` | `1.9076` | `39.70%` | `0.6093` | `24.00%` | `144 blks` | `280.29` |
+| `60%` | `720` | `1.9028` | `39.85%` | `0.6041` | `24.00%` | `144 blks` | `632.13` |
+| `60%` | `1440` | `1.9024` | `39.86%` | `0.6033` | `24.00%` | `144 blks` | `1,044.87` |
+| `80%` | `36` | `2.5484` | `19.44%` | `0.8127` | `12.00%` | `197 blks` | `93.64` |
+| `80%` | `144` | `2.5354` | `19.86%` | `0.8044` | `12.00%` | `144 blks` | `140.15` |
+| `80%` | `720` | `2.5330` | `19.93%` | `0.8020` | `12.00%` | `147 blks` | `316.07` |
+| `80%` | `1440` | `2.5327` | `19.94%` | `0.8016` | `12.00%` | `147 blks` | `522.43` |
+
+### Key Takeaways from the Sensitivity Sweep
+1. **Diminishing returns beyond `drip_divisor = 144`:** Increasing `D` from `36 → 144` meaningfully cuts shortfall duration (`195 → 144` blocks), whereas `144 → 1440` yields only `+0.22%` additional CV reduction while locking up **3.7x more capital** in the reservoir.
+2. **Immediate share (`s`) is a direct security-vs-bypass trade-off:** Lower `s` (`20%`) maximizes smoothing (`79.2%` CV reduction) and anti-sniping (`0.22x`), but creates the highest incentive for out-of-band fee payments (`80%` of on-chain fees shared). Higher `s` (`40%–60%`) trades some smoothing for much weaker out-of-band bypass pressure. Parameter selection should remain an explicit governance/audit decision rather than assumed optimal.
+
+---
+
+## 5. Activation-Gated Consensus Criteria (Currently ON HOLD)
+
+MIP-0005 will **not** be wired into `meridian-core` consensus until:
+1. Out-of-band fee-bypass game theory and exact `(s, D)` parameter selection are independently reviewed.
+2. Reorg-rollback semantics (`reservoir_balance` persisted per block and restored atomically on `disconnect_block_from_state`) are specified and proven across Rust, Go, and Python differential verifiers.
+3. An explicit future activation height (`mip0005_activation_height`) is gated strictly above live testnet heights.

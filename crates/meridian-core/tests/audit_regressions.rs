@@ -404,11 +404,13 @@ fn hardening_mip0001_v2_coinbase_rejected_before_activation() {
 }
 
 /// Reliability Gate #4: Normal restart + online SQLite backup restore MUST match a clean
-/// genesis-to-tip replay bit-for-bit on tip hash, cumulative work, total supply, and full UTXO set.
+/// genesis-to-tip replay bit-for-bit across 250 blocks with real spends on tip hash,
+/// cumulative work, total supply, and full UTXO set.
 #[test]
 fn reliability_backup_restart_and_clean_replay_match_bit_for_bit() {
     use std::time::Instant;
 
+    const BENCH_BLOCKS: u64 = 250;
     let dir = std::env::temp_dir().join(format!("meridian_rel_recovery_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -418,46 +420,57 @@ fn reliability_backup_restart_and_clean_replay_match_bit_for_bit() {
     let params = ChainParams::fast_test();
     let miner = Keypair::from_secret_bytes(&[77u8; 32]);
     let recipient = Keypair::from_secret_bytes(&[88u8; 32]);
+    let now = Blockchain::now_unix_secs();
+    let step = params.target_block_time_secs.max(1);
+    let base_ts = now.saturating_sub((BENCH_BLOCKS + 10) * step);
 
-    let mut mined_blocks = Vec::new();
+    let mut mined_blocks = Vec::with_capacity(BENCH_BLOCKS as usize);
+    let mut spends_included = 0usize;
     let (live_tip, live_supply, live_utxos) = {
         let mut chain = Blockchain::open(&db_path, params.clone()).unwrap();
-        // Mine 12 blocks including a real spend after coinbase maturity
-        for h in 1..=12u64 {
-            if h == 5 {
+        // Mine 250 blocks with a real spend every 25 blocks once coinbases mature
+        for h in 1..=BENCH_BLOCKS {
+            if h >= 10 && h % 25 == 0 {
                 let (_, _, utxos) = chain.get_balance(&miner.address(Network::Testnet).encode()).unwrap();
-                let spendable = utxos.into_iter().find(|u| u.height == 1).unwrap();
-                let mut tx = Transaction {
-                    version: 1,
-                    chain_id: params.network_magic,
-                    inputs: vec![TxInput { prevout: spendable.outpoint, sequence: 0 }],
-                    outputs: vec![
-                        TxOutput { amount: 1_000_000_000, recipient: recipient.address(Network::Testnet) },
-                        TxOutput { amount: spendable.output.amount - 1_000_100_000, recipient: miner.address(Network::Testnet) },
-                    ],
-                    lock_time: 0,
-                    witnesses: Vec::new(),
-                };
-                tx.sign_ed25519(&[&miner]);
-                chain.submit_transaction(tx).unwrap();
+                if let Some(spendable) = utxos
+                    .into_iter()
+                    .find(|u| (!u.is_coinbase || h >= u.height + params.coinbase_maturity) && u.output.amount > 1_500_000_000)
+                {
+                    let mut tx = Transaction {
+                        version: 1,
+                        chain_id: params.network_magic,
+                        inputs: vec![TxInput { prevout: spendable.outpoint, sequence: 0 }],
+                        outputs: vec![
+                            TxOutput { amount: 1_000_000_000, recipient: recipient.address(Network::Testnet) },
+                            TxOutput { amount: spendable.output.amount - 1_000_100_000, recipient: miner.address(Network::Testnet) },
+                        ],
+                        lock_time: 0,
+                        witnesses: Vec::new(),
+                    };
+                    tx.sign_ed25519(&[&miner]);
+                    chain.submit_transaction(tx).unwrap();
+                    spends_included += 1;
+                }
             }
-            let tpl = chain
+            let mut tpl = chain
                 .build_block_template(miner.address(Network::Testnet), PowAlgorithm::Hybrid, 0, h)
                 .unwrap();
+            tpl.header.timestamp = base_ts + h * step;
             let blk = mine_block_template(&mut chain, tpl);
-            chain.submit_block(blk.clone()).unwrap();
+            chain.submit_block_with_time(blk.clone(), now).unwrap();
             mined_blocks.push(blk);
         }
         let t_backup = Instant::now();
         chain.storage.backup_to(&backup_path).unwrap();
         let backup_ms = t_backup.elapsed().as_millis();
-        println!("reliability_benchmark: online_backup_ms={backup_ms}");
+        println!("reliability_benchmark({BENCH_BLOCKS}blks, {spends_included}spends): online_backup_ms={backup_ms}");
         (
             chain.tip_meta().unwrap(),
             chain.storage.total_utxo_supply().unwrap(),
             chain.storage.all_utxos().unwrap(),
         )
     };
+    assert!(spends_included >= 9, "expected periodic spends across 250-block benchmark");
 
     // 1. Ordinary restart: reopen the persisted SQLite database
     let t_restart = Instant::now();
@@ -479,7 +492,7 @@ fn reliability_backup_restart_and_clean_replay_match_bit_for_bit() {
     let t_replay = Instant::now();
     let mut clean = Blockchain::open_in_memory(params).unwrap();
     for blk in mined_blocks {
-        clean.submit_block(blk).unwrap();
+        clean.submit_block_with_time(blk, now).unwrap();
     }
     let replay_ms = t_replay.elapsed().as_millis();
     assert_eq!(clean.tip_meta().unwrap().hash, live_tip.hash);
@@ -488,7 +501,7 @@ fn reliability_backup_restart_and_clean_replay_match_bit_for_bit() {
     assert_eq!(clean.storage.all_utxos().unwrap(), live_utxos);
 
     println!(
-        "reliability_benchmark: restart_ms={restart_ms} restore_ms={restore_ms} clean_replay_12blks_ms={replay_ms} utxos={}",
+        "reliability_benchmark({BENCH_BLOCKS}blks): restart_ms={restart_ms} restore_ms={restore_ms} clean_replay_ms={replay_ms} utxos={}",
         live_utxos.len()
     );
 

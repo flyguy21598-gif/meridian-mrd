@@ -1108,6 +1108,37 @@ mod tests {
             // Verify ISO/IEC 18004 QR encoding succeeds for every case
             let svg = render_iso_qr_svg(&uri).expect("QR SVG encode must succeed");
             assert!(svg.contains("<svg") && svg.contains("<path"));
+
+            // Independent scanner verification: rasterize SVG -> PNG via rsvg-convert and decode via zbarimg
+            let has_scanners = std::process::Command::new("which")
+                .args(["rsvg-convert", "zbarimg"])
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false);
+            if has_scanners {
+                let tmp = std::env::temp_dir().join(format!("mrd_qr_{}_{amount_arcs}", std::process::id()));
+                let svg_path = tmp.with_extension("svg");
+                let png_path = tmp.with_extension("png");
+                std::fs::write(&svg_path, &svg).unwrap();
+                let conv = std::process::Command::new("rsvg-convert")
+                    .args(["-w", "400", "-h", "400", svg_path.to_str().unwrap(), "-o", png_path.to_str().unwrap()])
+                    .status()
+                    .unwrap();
+                assert!(conv.success(), "rsvg-convert must rasterize QR SVG");
+                let scan = std::process::Command::new("zbarimg")
+                    .args(["--raw", "-q", png_path.to_str().unwrap()])
+                    .output()
+                    .unwrap();
+                let _ = std::fs::remove_file(&svg_path);
+                let _ = std::fs::remove_file(&png_path);
+                assert!(scan.status.success(), "independent zbarimg scanner must decode rendered QR");
+                let decoded = String::from_utf8(scan.stdout).unwrap();
+                assert_eq!(
+                    decoded.trim_end_matches(['\r', '\n']),
+                    uri,
+                    "independent QR scanner output must match payment URI byte-for-byte"
+                );
+            }
         }
     }
 }

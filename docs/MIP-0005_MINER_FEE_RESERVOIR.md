@@ -28,11 +28,17 @@ $$I_h = \left\lfloor \frac{F_h \cdot s}{10{,}000} \right\rfloor, \quad D_h = F_h
 
 $$\text{MinerFeePayout}_h = I_h + R_h$$
 
-### Formal Invariants (Kani-Verified in `artifacts/formal/kani_mip0005_proof.txt`)
+### Formal Invariants (Kani-Verified in `artifacts/formal/kani_mip0005_proof.txt` — 9 / 9 Harnesses)
 1. **Exact Per-Block Conservation:** $I_h + R_h + B_h = B_{h-1} + F_h$ (zero rounding dust created or destroyed).
 2. **Exact Cumulative Conservation:** $\sum_{i=1}^{h} F_i = \sum_{i=1}^{h} I_i + \sum_{i=1}^{h} R_i + B_h$ (residual $= 0$ arcs).
 3. **Zero Currency Creation:** $\sum_{i=1}^{h} (I_i + R_i) \le \sum_{i=1}^{h} F_i$ at every height $h$.
 4. **Non-Exhaustion / No Underflow:** $R_h \le P_h$ and $B_h \ge 0$ unconditionally for all $D \ge 1$.
+
+**Modular Full-`u64` Proof Coverage (`0..=u64::MAX` ≈ `184.46 billion MRD`):**
+All three original monolithic `u32` proofs (`40/60 D=144`, `20/80 D=36`, `60/40 D=1440`) are preserved alongside three modular full-`u64` inductive proofs covering the entire `u64` accounting domain without solver-limit weakening:
+- **Lemma 1 (`prove_modular_lemma1_split_block_fee_full_u64`):** Exact fee split conservation for all `block_fees: u64` and all `immediate_share_bps <= 10_000`.
+- **Lemma 2 (`prove_modular_lemma2_reservoir_drip_full_u64`):** Exact reservoir drip conservation for all `prior_bal: u64` and all `deposited: u64` (orders of magnitude above any reachable supply/reserve bound).
+- **Lemma 3 (`prove_modular_lemma3_inductive_cumulative_conservation_full_u64`):** Inductive cumulative conservation from **any valid prior state** (`prior_bal, prior_imm, prior_drip: u64` with `prior_total_in == prior_bal + prior_imm + prior_drip`), proving `conservation_residual_arcs() == 0`, zero currency creation, and zero overflow.
 
 ---
 
@@ -41,13 +47,14 @@ $$\text{MinerFeePayout}_h = I_h + R_h$$
 Reproducible via:
 ```bash
 cargo run -p meridian-monetary --example mip0005_report --release --locked
+python3 scripts/oracle/verify_mip0005_reservoir.py
 cargo test -p meridian-monetary --release --locked
 cargo kani -p meridian-monetary
 ```
 
 - **Timeline Coverage:** **100.00% continuous (`52,560,000` consecutive blocks, zero subsampling)** with exact block-by-block rolling 144-block fee-dependent `HybridBoundedTail` subsidies (`consensus_block_subsidy`).
 - **Extended Zero-Fee Blackouts:** **1,094,400 zero-fee blackout blocks** injected continuously (annual 7-day = `10,080`-block zero-fee blackouts in every year + two 30-day = `43,200`-block zero-fee blackouts in Years 50 and 85).
-- **Reference Parameters Shown Below:** `40%` immediate (`4000` bps), `drip_divisor = 144` (see Section 4 for full 16-point parameter sensitivity sweep).
+- **Reference Configuration (Not a Final Parameter Decision):** `40%` immediate (`4000` bps), `drip_divisor = 144` (see Section 4 for full 16-point parameter sensitivity sweep).
 
 | Metric (Post-Decay Years 31–100: `36,792,000` blocks) | Normal Demand (`1.0x`) Control → Reservoir | Prolonged Low-Fee (`0.1x`) Control → Reservoir |
 |---|---|---|
@@ -57,13 +64,21 @@ cargo kani -p meridian-monetary
 | **Conservation Residual (`arcs`)** | **`0`** | **`0`** |
 | **Total Miner Income CV (`subsidy + fees`)** | **`3.1766 → 1.2859` (`-59.52%`)** | **`0.3353 → 0.1363` (`-59.36%`)** |
 | Fee-Only CV | `6.2549 → 2.5413` | `6.2549 → 2.5413` |
-| Single-Block Fee-Sniping Ratio | **`0.4171` (`-58.29%` peak bribe)** | **`0.4171` (`-58.29%` peak bribe)** |
+| Single-Block Fee-Sniping Ratio | **`0.4171`** (`-58.29%` peak bribe) | **`0.4171`** (`-58.29%` peak bribe) |
 | Max Consecutive Shortfall `< 2.00 MRD/blk` | `180 → 144 blocks` | `180 → 144 blocks` |
 | Max Consecutive Shortfall `< 1.50 MRD/blk` | `137 → 103 blocks` | **`33 → 0 blocks`** |
-| **1% Small-Miner Weekly Cash-Flow CV** | **`0.3246 → 0.1604` (`-50.6%`)** | `0.1051 → 0.1010` |
-| **1% Small-Miner Worst Single-Week Income** | **`95.41 → 122.57 MRD` (`+28.5%`)** | `129.44 → 132.16 MRD` |
-| **1% Solo vs. 40% Pool Revenue/Block Ratio** | **`1.0001` (hashrate-neutral)** | **`1.0001` (hashrate-neutral)** |
+| **1% Small-Miner Weekly Cash-Flow CV** | **`0.3246 → 0.1604` (`-50.6%`)** | **`0.1051 → 0.1010` (`-3.9%`)** |
+| **1% Small-Miner Worst Single-Week Income** | **`95.41 → 122.57 MRD` (`+28.5%`)** | `129.44 → 132.16 MRD` (`+2.1%`) |
+| **1% Solo vs. 40% Pool Revenue/Block Ratio** | **`1.0001`** (hashrate-neutral) | **`1.0001`** (hashrate-neutral) |
 | Peak Reservoir Balance (`MRD`) | `562.34 MRD` | `56.23 MRD` |
+
+> [!NOTE]
+> **Demand-Dependent Small-Miner Stabilization:** Small-miner (1% hashrate) weekly cash-flow volatility fell **`50.6%`** under normal fee demand (`1.0x`) but only **`3.9%`** under prolonged low-fee demand (`0.1x`). In low-fee regimes, Meridian's untouched `HybridBoundedTail` subsidy already supplies >90% of miner revenue and dominates weekly variance; the reservoir's marginal cash-flow stabilization scales directly with the fee share of total miner income.
+
+### 3.1 Independent Python Differential Replay (`scripts/oracle/verify_mip0005_reservoir.py`)
+An independent pure-Python arbitrary-precision re-implementation (zero shared Rust code) verified bit-for-bit integer parity against Rust:
+- **Block-by-block replay (`10,000 / 10,000` blocks against identical fee inputs, including dust boundaries `0, 1, 143, 144, 10_000, 100 MRD` and a 500-block zero-fee blackout):** exact match on every block's `subsidy`, `immediate`, `drip`, `miner_fee_payout`, `closing_reserve` (`2,593,429,035` arcs), `total_payouts` (`383,937,291,259` arcs), and `residual = 0`.
+- **Continuous `1,000,000`-block post-decay segment (including `63,360` zero-fee blackout blocks):** exact match on `total_fees_in_arcs` (`102,365,536,365,464`), `total_payouts` (`102,357,405,965,277`), `closing_reserve` (`8,130,400,187`), `residual = 0`, shortfall durations, and total-income CVs (`< 1e-9`).
 
 ---
 

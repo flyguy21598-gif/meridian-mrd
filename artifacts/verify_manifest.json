@@ -12,12 +12,12 @@
       "bytes": 57558
     },
     "target/release/meridian-node": {
-      "sha256": "a9156e5ba2be889cbb2b713309cf9342ba17206bae491dbdc0b5e4a936fb450a",
+      "sha256": "b03fc02679d68cab8da085e9c8bf59db840d286bcfa0881a8f199e0c8df6f9c9",
       "bytes": 7268696
     },
     "target/release/meridian-cli": {
-      "sha256": "8e08ad88db7336dfe32dd0a1d975219f4508678605ada8c9cef89c22b08f3d24",
-      "bytes": 5258736
+      "sha256": "96a06ed0acb9b24f8c87742cf961f8ce366eb83a82a487de7998f2cad8ff8c6a",
+      "bytes": 5258728
     },
     "target/release/meridian-lab": {
       "sha256": "81904e57a656b3f7972e54528d21647944e9063578f9d047f1db485f91642532",
@@ -180,16 +180,16 @@
       "bytes": 14771
     },
     "crates/meridian-monetary/examples/mip0005_report.rs": {
-      "sha256": "75494463337dcce81a2624d45614d89e540933dc934b9ad0b9f8768157f7f5f5",
-      "bytes": 4033
+      "sha256": "efab8ae28619fa783462c08ee4d5cbff06934414ad253941f13caea290ba21a0",
+      "bytes": 7797
     },
     "crates/meridian-monetary/src/lib.rs": {
       "sha256": "d701a73f1b8daa0ce896b817ce6498ab8d06a97afe0d2ee04bb62f0498f1a78e",
       "bytes": 14147
     },
     "crates/meridian-monetary/src/reservoir.rs": {
-      "sha256": "d055bfac74c759d98f1d50e67b7b499502e480de737e03e215b38687f3f65ef1",
-      "bytes": 37983
+      "sha256": "3ec719f4e66e61fb7347c91a17a7c996a2fa6920b3cbd3580385ab71b3209dc3",
+      "bytes": 42498
     },
     "crates/meridian-net/src/lib.rs": {
       "sha256": "078b27ef2feb04812ed492d643b25d4ebe2ea262409304399b184ff9458d9422",
@@ -372,8 +372,8 @@
       "bytes": 4519
     },
     "docs/MIP-0005_MINER_FEE_RESERVOIR.md": {
-      "sha256": "cfafc54fd696da294d7e3d097e2705e9abff16ca014f3952202e20adc2d22e16",
-      "bytes": 8385
+      "sha256": "be6828f8c7beee827cd71a210a28933349e6ebd081ac2c1a31696cfef8be40c8",
+      "bytes": 10910
     },
     "docs/MONETARY_POLICY.md": {
       "sha256": "16ff7dc72277e7f2027417fda9df1f8e07b68faf6ab96f476eb2cb953b1732d7",
@@ -468,8 +468,8 @@
       "bytes": 5392
     },
     "artifacts/formal/kani_mip0005_proof.txt": {
-      "sha256": "6359b0c4d9e98824496707db03ecf10d5925ba7c7d21563a3c078381a317c7c9",
-      "bytes": 258904
+      "sha256": "9932b511bd1671e6d7f72e5b7ed6a43e31e19f9c7ec78b4e7b01815a53f26911",
+      "bytes": 281966
     },
     "artifacts/fuzz/fuzz_report.json": {
       "sha256": "e7af733781ebee57fe70d066c84c51c3bcfe3eaf99f1c97697c1c55550d4b299",

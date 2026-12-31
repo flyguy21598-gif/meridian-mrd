@@ -741,7 +741,10 @@ impl P2pState {
                         }
                     }
                     NetMessage::Blocks(blocks) => {
+                        let batch_len = blocks.len();
                         let mut progressed = false;
+                        let mut last_accepted: Option<Hash256> = None;
+                        let mut last_dup: Option<Hash256> = None;
                         for blk in blocks {
                             *self.blocks_received.write().await += 1;
                             let res = self.chain.lock().unwrap().submit_block_from(
@@ -752,12 +755,15 @@ impl P2pState {
                             match res {
                                 Ok(acc) => {
                                     progressed = true;
+                                    last_accepted = Some(acc.block_hash);
                                     if let Some(p) = self.peers.write().await.get_mut(&registered_key)
                                     {
                                         p.tip_height = p.tip_height.max(acc.height);
                                     }
                                 }
-                                Err(meridian_core::ChainError::DuplicateBlock(_)) => {}
+                                Err(meridian_core::ChainError::DuplicateBlock(h)) => {
+                                    last_dup = Some(h);
+                                }
                                 Err(meridian_core::ChainError::Consensus(
                                     meridian_core::ConsensusError::UnknownParent(_),
                                 )) => {
@@ -797,12 +803,28 @@ impl P2pState {
                                 }
                             }
                         }
-                        if progressed {
-                            // Continue pulling if peer still ahead
-                            let _ = tx_out.send(NetMessage::GetBlocksFrom {
-                                locator_hashes: self.build_block_locators(),
-                                max_blocks: 256,
-                            });
+                        // Advance deep side-chain sync past one 256-block batch by prepending the
+                        // last accepted (or full-batch duplicate side-chain) hash to locators.
+                        let cursor = last_accepted.or_else(|| {
+                            if batch_len >= 64 {
+                                last_dup
+                            } else {
+                                None
+                            }
+                        });
+                        if progressed || cursor.is_some() {
+                            let mut locators = self.build_block_locators();
+                            if let Some(h) = cursor {
+                                if !locators.contains(&h) {
+                                    locators.insert(0, h);
+                                }
+                            }
+                            if progressed || locators.first() == cursor.as_ref() {
+                                let _ = tx_out.send(NetMessage::GetBlocksFrom {
+                                    locator_hashes: locators,
+                                    max_blocks: 256,
+                                });
+                            }
                         }
                     }
                     NetMessage::NewBlock(blk) => {
@@ -851,7 +873,21 @@ impl P2pState {
                             Err(meridian_core::ChainError::Consensus(
                                 meridian_core::ConsensusError::OrphanRejected(r),
                             )) => {
-                                if self
+                                if r.contains("ahead of tip") {
+                                    // Peer is ahead of our tip (e.g. deep catch-up): request sync instead of banning.
+                                    let due = last_orphan_sync.map_or(true, |t| {
+                                        t.elapsed().as_millis() >= ORPHAN_SYNC_MIN_INTERVAL_MS
+                                    });
+                                    if due {
+                                        last_orphan_sync = Some(Instant::now());
+                                        let _ = tx_out.send(NetMessage::GetBlocksFrom {
+                                            locator_hashes: self.build_block_locators(),
+                                            max_blocks: 256,
+                                        });
+                                    } else {
+                                        self.orphan_syncs_suppressed.fetch_add(1, Ordering::Relaxed);
+                                    }
+                                } else if self
                                     .penalize_peer(&registered_key, ORPHAN_REJECTED_PENALTY, &r)
                                     .await
                                 {

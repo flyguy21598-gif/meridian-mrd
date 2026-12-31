@@ -408,6 +408,7 @@ async fn main() {
     });
 
     // Deliberate invalid block & incompatible protocol version injection on Node 2
+    let _ = wait_sync(&client, &node2.http_url, 5).await;
     let tip_blk: Block = client
         .get(format!("{}/api/v1/block/height/5", node2.http_url))
         .send()

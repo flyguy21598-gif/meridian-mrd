@@ -1,0 +1,14 @@
+{
+  "address_hrp": "tmrd",
+  "coinbase_maturity": 2,
+  "fee_window_blocks": 30,
+  "genesis_bits": 537919487,
+  "genesis_timestamp": 1767225600,
+  "mip0005_activation_height": 5,
+  "mip0005_drip_divisor": 144,
+  "mip0005_immediate_share_bps": 4000,
+  "num_nodes": 1,
+  "preset": "fast-test-mip0005",
+  "scenario": "mip0005_activated_30blks_reorg",
+  "seed": 14
+}

@@ -284,6 +284,32 @@ impl Storage {
         }
     }
 
+    pub fn get_block_reservoir_balance(&self, hash: &Hash256) -> Result<u128, StorageError> {
+        let key = format!("resv_bal_{}", hash.to_hex());
+        match self.get_meta(&key)? {
+            Some(s) => s
+                .parse::<u128>()
+                .map_err(|e| StorageError::Corrupt(format!("invalid reservoir balance: {e}"))),
+            None => Ok(0),
+        }
+    }
+
+    pub fn set_block_reservoir_balance(
+        &self,
+        hash: &Hash256,
+        balance_arcs: u128,
+    ) -> Result<(), StorageError> {
+        let key = format!("resv_bal_{}", hash.to_hex());
+        self.set_meta(&key, &balance_arcs.to_string())
+    }
+
+    pub fn current_reservoir_balance(&self) -> Result<u128, StorageError> {
+        match self.get_tip_hash()? {
+            Some(tip) => self.get_block_reservoir_balance(&tip),
+            None => Ok(0),
+        }
+    }
+
     pub fn get_reorg_count(&self) -> Result<u64, StorageError> {
         Ok(self
             .get_meta("reorg_count")?

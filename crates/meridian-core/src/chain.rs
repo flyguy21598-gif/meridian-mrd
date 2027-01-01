@@ -1,5 +1,5 @@
 use crate::consensus::{
-    build_genesis_block, validate_block_body, validate_block_precheck, validate_header_context,
+    build_genesis_block, validate_block_precheck, validate_header_context,
     validate_header_pow, validate_tx_stateful, ChainParams, ConsensusError,
     PUBLIC_MAINNET_LAUNCH_BLOCKED,
 };
@@ -389,10 +389,27 @@ impl Blockchain {
 
         let avg_fees = self.trailing_avg_fees(&tip.hash)?;
         let subsidy = consensus_block_subsidy(next_height, avg_fees);
+        let fee_payout: u64 = if next_height >= self.params.mip0005_activation_height {
+            let prior_resv = self.storage.get_block_reservoir_balance(&tip.hash)?;
+            let (immediate, deposited) = meridian_monetary::reservoir::split_block_fee(
+                total_fees,
+                self.params.mip0005_config.immediate_share_bps,
+            )
+            .map_err(|e| ConsensusError::TxError(format!("MIP-0005 split error: {e}")))?;
+            let (drip, _) = meridian_monetary::reservoir::compute_reservoir_drip(
+                prior_resv,
+                deposited,
+                self.params.mip0005_config.drip_divisor,
+            )
+            .map_err(|e| ConsensusError::TxError(format!("MIP-0005 drip error: {e}")))?;
+            u64::try_from(immediate.saturating_add(drip)).unwrap_or(u64::MAX)
+        } else {
+            total_fees
+        };
         let mut coinbase = Transaction::new_coinbase(
             self.params.network,
             next_height,
-            subsidy.saturating_add(total_fees),
+            subsidy.saturating_add(fee_payout),
             Some(miner_address),
             extra_nonce,
             format!("Meridian block #{next_height}"),
@@ -546,11 +563,18 @@ impl Blockchain {
         // Case A: Direct extension of active main chain
         if parent_meta.hash == cur_tip.hash {
             let avg_fees = self.trailing_avg_fees(&parent_meta.hash)?;
+            let prior_resv = self.storage.get_block_reservoir_balance(&parent_meta.hash)?;
             let lookup = |op: &OutPoint| self.storage.get_utxo(op).ok().flatten();
-            let total_fees = validate_block_body(&block, &lookup, avg_fees, &self.params)?;
+            let (total_fees, next_resv) = crate::consensus::validate_block_body_with_reservoir(
+                &block,
+                &lookup,
+                avg_fees,
+                prior_resv,
+                &self.params,
+            )?;
 
             self.storage.with_transaction(|| -> Result<(), ChainError> {
-                self.apply_block_to_state(&block, new_cum_work, total_fees)?;
+                self.apply_block_to_state(&block, new_cum_work, total_fees, next_resv)?;
                 self.storage.set_meta("tip_hash", &bhash.to_hex())?;
                 Ok(())
             })?;
@@ -619,10 +643,17 @@ impl Blockchain {
                     .get_block_meta(&blk.header.prev_hash)?
                     .ok_or(ConsensusError::UnknownParent(blk.header.prev_hash))?;
                 let avg_fees = self.trailing_avg_fees(&pmeta.hash)?;
+                let prior_resv = self.storage.get_block_reservoir_balance(&pmeta.hash)?;
                 let lookup = |op: &OutPoint| self.storage.get_utxo(op).ok().flatten();
-                let fees = validate_block_body(blk, &lookup, avg_fees, &self.params)?;
+                let (fees, next_resv) = crate::consensus::validate_block_body_with_reservoir(
+                    blk,
+                    &lookup,
+                    avg_fees,
+                    prior_resv,
+                    &self.params,
+                )?;
                 let cw = pmeta.cum_work.saturating_add(block_work(blk.header.bits));
-                self.apply_block_to_state(blk, cw, fees)?;
+                self.apply_block_to_state(blk, cw, fees, next_resv)?;
                 connected_txs.extend(blk.transactions.clone());
             }
 
@@ -653,6 +684,7 @@ impl Blockchain {
         block: &Block,
         cum_work: u128,
         total_fees: u64,
+        next_reservoir_balance: u128,
     ) -> Result<(), ChainError> {
         let bhash = block.hash();
         let mut spent_utxos = Vec::new();
@@ -692,6 +724,8 @@ impl Blockchain {
         }
 
         self.storage.put_block(block, cum_work, total_fees, true)?;
+        self.storage
+            .set_block_reservoir_balance(&bhash, next_reservoir_balance)?;
         self.storage.put_undo(
             &bhash,
             &BlockUndo {
@@ -850,6 +884,7 @@ impl Blockchain {
 #[cfg(test)]
 mod public_testnet_tests {
     use super::*;
+    use crate::consensus::validate_block_body;
     use crate::consensus::PUBLIC_TESTNET_MAGIC;
 
     #[test]

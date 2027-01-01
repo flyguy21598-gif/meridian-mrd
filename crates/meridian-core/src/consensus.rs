@@ -108,6 +108,11 @@ pub struct ChainParams {
     pub max_aux_proof_hex_len: usize,
     /// Height at which MIP-0001 (`tx.version == 2` binary witness encoding) activates.
     pub mip0001_activation_height: u64,
+    /// Height at which MIP-0005 (protocol fee-smoothing reservoir) activates.
+    /// Defaults to `u64::MAX` (dormant) on all standard presets (`public_testnet`, `private_testnet`, `fast_test`).
+    pub mip0005_activation_height: u64,
+    /// Reference MIP-0005 fee-smoothing reservoir configuration (used only at/above `mip0005_activation_height`).
+    pub mip0005_config: meridian_monetary::reservoir::ReservoirConfig,
 }
 
 impl ChainParams {
@@ -138,6 +143,8 @@ impl ChainParams {
             dag_cache_epochs: 2,
             max_aux_proof_hex_len: 2048,
             mip0001_activation_height: 0,
+            mip0005_activation_height: u64::MAX,
+            mip0005_config: meridian_monetary::reservoir::ReservoirConfig::default(),
         }
     }
 
@@ -624,6 +631,20 @@ pub fn validate_block_body(
     trailing_avg_fees_arcs: u64,
     params: &ChainParams,
 ) -> Result<u64, ConsensusError> {
+    validate_block_body_with_reservoir(block, utxo_lookup, trailing_avg_fees_arcs, 0, params)
+        .map(|(fees, _)| fees)
+}
+
+/// Validate block body and return `(total_fees_arcs, ending_reservoir_balance_arcs)`.
+/// When `block.header.height < params.mip0005_activation_height`, enforces untouched control rules
+/// (`coinbase <= subsidy + total_fees`) and returns `ending_reservoir_balance_arcs = 0`.
+pub fn validate_block_body_with_reservoir(
+    block: &Block,
+    utxo_lookup: &dyn Fn(&OutPoint) -> Option<UtxoEntry>,
+    trailing_avg_fees_arcs: u64,
+    prior_reservoir_balance_arcs: u128,
+    params: &ChainParams,
+) -> Result<(u64, u128), ConsensusError> {
     if block.transactions.is_empty() {
         return Err(ConsensusError::EmptyBlock);
     }
@@ -788,10 +809,32 @@ pub fn validate_block_body(
         }
     }
 
-    // Validate coinbase total output <= deterministic subsidy + total fees BEFORE parallel sigs
+    // Validate coinbase total output <= deterministic subsidy + fee payout BEFORE parallel sigs
     let subsidy = consensus_block_subsidy(block.header.height, trailing_avg_fees_arcs);
+    let (allowed_fee_payout, next_reservoir_balance): (u64, u128) =
+        if block.header.height >= params.mip0005_activation_height {
+            let (immediate, deposited) = meridian_monetary::reservoir::split_block_fee(
+                total_fees,
+                params.mip0005_config.immediate_share_bps,
+            )
+            .map_err(|e| ConsensusError::TxError(format!("MIP-0005 fee split error: {e}")))?;
+            let (drip, ending_balance) = meridian_monetary::reservoir::compute_reservoir_drip(
+                prior_reservoir_balance_arcs,
+                deposited,
+                params.mip0005_config.drip_divisor,
+            )
+            .map_err(|e| ConsensusError::TxError(format!("MIP-0005 drip error: {e}")))?;
+            let payout_u128 = immediate
+                .checked_add(drip)
+                .ok_or_else(|| ConsensusError::TxError("MIP-0005 fee payout overflow".into()))?;
+            let payout_u64 = u64::try_from(payout_u128)
+                .map_err(|_| ConsensusError::TxError("MIP-0005 fee payout exceeds u64".into()))?;
+            (payout_u64, ending_balance)
+        } else {
+            (total_fees, 0u128)
+        };
     let max_allowed = subsidy
-        .checked_add(total_fees)
+        .checked_add(allowed_fee_payout)
         .ok_or_else(|| ConsensusError::TxError("coinbase max overflow".into()))?;
     let actual_cb_out: u64 = cb
         .outputs
@@ -859,5 +902,5 @@ pub fn validate_block_body(
         }
     }
 
-    Ok(total_fees)
+    Ok((total_fees, next_reservoir_balance))
 }

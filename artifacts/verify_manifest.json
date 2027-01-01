@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 246,
+  "total_attested_files": 251,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -12,24 +12,28 @@
       "bytes": 57558
     },
     "target/release/meridian-node": {
-      "sha256": "9ab11cc16bcd20c1e8a136a5e89e46acb2438f181f899313dee0d56ef41038d2",
-      "bytes": 7268696
+      "sha256": "03574fbc3834728411951297d121dbc0cbefd90c58d50bd799a8a57d1f71f8d3",
+      "bytes": 7273800
     },
     "target/release/meridian-cli": {
-      "sha256": "f793052e5e4e9e99335fa22402f5e8e52ec4c557c816cc8aa12b625adce79532",
-      "bytes": 5258728
+      "sha256": "1a8fb7a61c313bcc9f278ae3dc5bf43430a4d480b2be4ef647277097b0298703",
+      "bytes": 5258736
     },
     "target/release/meridian-lab": {
-      "sha256": "81904e57a656b3f7972e54528d21647944e9063578f9d047f1db485f91642532",
-      "bytes": 5264320
+      "sha256": "0bd595f0944736c3056ed446c151cc61fb4683f31ed1daa17a9a1e09c948572d",
+      "bytes": 5269648
     },
     "target/release/meridian-validator": {
-      "sha256": "60b569a05ac8cdb9654ed5d7158987c8cd06660009479a3addc1f27aa9f7897b",
-      "bytes": 5169760
+      "sha256": "208a0aee0d33d23e75dd7ed74a21b20e85347d1eacc3199706c30671857d848d",
+      "bytes": 5169776
     },
     "target/release/meridian-audit": {
-      "sha256": "3636c08dd3d90123fb08be6d19247eca137685e07b0fd17abf6ef478d91a844a",
-      "bytes": 6004528
+      "sha256": "bd46c4513ff93da5c2a9a22be9e8a53049304985954d4018d9b3e4c7075b35d4",
+      "bytes": 6009896
+    },
+    "crates/meridian-audit/examples/small_miner_viability.rs": {
+      "sha256": "57207c5f88dde2f9b9e3dbdb9a643c830c725ef3dce82d5f42b3d36b437627fe",
+      "bytes": 22975
     },
     "crates/meridian-audit/src/common.rs": {
       "sha256": "b593e414de2d07fc00c7987b5110cd87c00d922baec059a955f747cc5b5da233",
@@ -259,6 +263,10 @@
       "sha256": "1be97f22a2ad686849311fe71fdcfdc0b0b62da8f17d9439c3e201fe51a1cda8",
       "bytes": 4649
     },
+    "experiments/data/mip0005_small_miner_viability.json": {
+      "sha256": "8474af89f564c05c9a62abfc79843d9f2ca6b5e787462c5ec61bc4ae329ad078",
+      "bytes": 261953
+    },
     "experiments/data/simulation_experiments.csv": {
       "sha256": "347512b8a8b48051b9ce6445ab0bdc2685627b9e25c3cd0c58e15bf28d3a8884",
       "bytes": 20833
@@ -403,6 +411,14 @@
       "sha256": "4dd5d756b1bd0fc37d5449fa7cfc172c6a409eced6bfc2835e3bea701b075504",
       "bytes": 4193
     },
+    "docs/mip/MIP-0005-small-miner-viability-results.md": {
+      "sha256": "9a69476114f72aa19e4fde0c5c8966810bf65eee39a5388285c344c1a95af88a",
+      "bytes": 5753
+    },
+    "docs/mip/MIP-0005-small-miner-viability-spec.md": {
+      "sha256": "1496df0a9d928b55a51ca76f5a25b0243667d3267eb02511f25959150f8a85d7",
+      "bytes": 6596
+    },
     "docs/protocol/01_PROOF_BEFORE_COMPLETION.md": {
       "sha256": "37a7883c78d94a7fb4a99762b3f4c7df28bc3c2019acc6ca83adb1fe8d89e54c",
       "bytes": 494
@@ -474,6 +490,10 @@
     "scripts/oracle/verify_mip0005_reservoir.py": {
       "sha256": "a01f32c079f49a23b07d4f50325fba6b10bae33decd4352e122c88f4d7acbcf2",
       "bytes": 11340
+    },
+    "scripts/oracle/verify_small_miner_viability.py": {
+      "sha256": "dd5ab3789d490a140dc8a29fb4eba71146d9e638a82a8e5114b0a00a4fa7a2e6",
+      "bytes": 10499
     },
     "deploy/cloudrun-gateway/package.json": {
       "sha256": "b8b924ce286f3f949adb3f9060d288af1559b538bc446b8e162227a0bbd73238",

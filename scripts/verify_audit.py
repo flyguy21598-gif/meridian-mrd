@@ -93,8 +93,8 @@ def main():
     for p in sorted((ROOT / "crates").rglob("*.rs")):
         if p.is_file():
             files_to_hash.append(p)
-    # 4. experiments/data, experiments/graphs, docs
-    for sub in ["experiments/data", "experiments/graphs", "docs"]:
+    # 4. experiments/data, experiments/graphs, docs, scripts/oracle, deploy/cloudrun-gateway
+    for sub in ["experiments/data", "experiments/graphs", "docs", "scripts/oracle", "deploy/cloudrun-gateway"]:
         for p in sorted((ROOT / sub).rglob("*")):
             if p.is_file():
                 files_to_hash.append(p)

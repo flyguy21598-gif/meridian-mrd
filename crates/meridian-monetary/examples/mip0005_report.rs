@@ -20,13 +20,14 @@ fn main() {
             0x4D52_4405_u64,
         );
         println!(
-            "{{\"total_blocks\":{},\"zero_fee_blackout_blocks\":{},\"total_fees_in_arcs\":{},\"total_paid_reservoir_arcs\":{},\"ending_reservoir_balance_arcs\":{},\"conservation_residual_arcs\":{},\"post_decay_control_total_income_cv\":{:.15},\"post_decay_reservoir_total_income_cv\":{:.15},\"max_shortfall_below_2_00_mrd_control_blocks\":{},\"max_shortfall_below_2_00_mrd_reservoir_blocks\":{},\"max_shortfall_below_1_50_mrd_control_blocks\":{},\"max_shortfall_below_1_50_mrd_reservoir_blocks\":{}}}",
+            "{{\"total_blocks\":{},\"zero_fee_blackout_blocks\":{},\"total_fees_in_arcs\":{},\"total_paid_reservoir_arcs\":{},\"ending_reservoir_balance_arcs\":{},\"conservation_residual_arcs\":{},\"rolling_state_digest_hex\":\"{}\",\"post_decay_control_total_income_cv\":{:.15},\"post_decay_reservoir_total_income_cv\":{:.15},\"max_shortfall_below_2_00_mrd_control_blocks\":{},\"max_shortfall_below_2_00_mrd_reservoir_blocks\":{},\"max_shortfall_below_1_50_mrd_control_blocks\":{},\"max_shortfall_below_1_50_mrd_reservoir_blocks\":{}}}",
             rep.total_blocks,
             rep.zero_fee_blackout_blocks,
             rep.total_fees_in_arcs,
             rep.total_paid_reservoir_arcs,
             rep.ending_reservoir_balance_arcs,
             rep.conservation_residual_arcs,
+            rep.rolling_state_digest_hex,
             rep.post_decay_control_total_income_cv,
             rep.post_decay_reservoir_total_income_cv,
             rep.max_shortfall_below_2_00_mrd_control_blocks,

@@ -90,39 +90,40 @@ pub fn compute_reservoir_drip(
 }
 
 impl FeeReservoirState {
-    /// Apply one block's collected transaction fees using pure integer math.
+    /// Atomic accounting commit for a single block's fee split and reservoir drip.
     ///
-    /// Invariants guaranteed for all valid configs (`immediate_share_bps <= 10_000`, `drip_divisor >= 1`):
-    /// 1. Exact per-block conservation: `immediate + drip + ending_balance == prev_balance + block_fees`
-    /// 2. Exact cumulative conservation: `total_fees_in == total_immediate + total_dripped + balance`
-    /// 3. Zero currency creation: `total_immediate + total_dripped <= total_fees_in`
-    /// 4. Non-exhaustion / no underflow: `ending_balance >= 0` and `drip <= prev_balance + deposit`
-    pub fn apply_block_fees(
+    /// Computes all checked additions before mutating `self`, guaranteeing that any
+    /// overflow error leaves the prior `FeeReservoirState` completely unchanged.
+    pub fn apply_fee_accounting_step(
         &mut self,
         block_fees_arcs: u64,
-        cfg: &ReservoirConfig,
+        immediate: u128,
+        deposited: u128,
+        drip: u128,
+        ending_balance: u128,
     ) -> Result<ReservoirStep, &'static str> {
         let fees = block_fees_arcs as u128;
-        let (immediate, deposited) = split_block_fee(block_fees_arcs, cfg.immediate_share_bps)?;
-        let (drip, ending_balance) =
-            compute_reservoir_drip(self.balance_arcs, deposited, cfg.drip_divisor)?;
         let total_miner_fee_payout = immediate
             .checked_add(drip)
             .ok_or("miner fee payout overflow")?;
-
-        self.balance_arcs = ending_balance;
-        self.total_fees_in_arcs = self
+        let new_total_fees_in = self
             .total_fees_in_arcs
             .checked_add(fees)
             .ok_or("total_fees_in overflow")?;
-        self.total_immediate_arcs = self
+        let new_total_immediate = self
             .total_immediate_arcs
             .checked_add(immediate)
             .ok_or("total_immediate overflow")?;
-        self.total_dripped_arcs = self
+        let new_total_dripped = self
             .total_dripped_arcs
             .checked_add(drip)
             .ok_or("total_dripped overflow")?;
+
+        // All fallible checks succeeded — commit atomically.
+        self.balance_arcs = ending_balance;
+        self.total_fees_in_arcs = new_total_fees_in;
+        self.total_immediate_arcs = new_total_immediate;
+        self.total_dripped_arcs = new_total_dripped;
 
         debug_assert_eq!(
             self.total_fees_in_arcs,
@@ -138,6 +139,25 @@ impl FeeReservoirState {
             total_miner_fee_payout_arcs: total_miner_fee_payout,
             ending_balance_arcs: ending_balance,
         })
+    }
+
+    /// Apply one block's collected transaction fees using pure integer math.
+    ///
+    /// Invariants guaranteed for all valid configs (`immediate_share_bps <= 10_000`, `drip_divisor >= 1`):
+    /// 1. Exact per-block conservation: `immediate + drip + ending_balance == prev_balance + block_fees`
+    /// 2. Exact cumulative conservation: `total_fees_in == total_immediate + total_dripped + balance`
+    /// 3. Zero currency creation: `total_immediate + total_dripped <= total_fees_in`
+    /// 4. Non-exhaustion / no underflow: `ending_balance >= 0` and `drip <= prev_balance + deposit`
+    /// 5. Error atomicity: any `Err` leaves `self` completely unchanged.
+    pub fn apply_block_fees(
+        &mut self,
+        block_fees_arcs: u64,
+        cfg: &ReservoirConfig,
+    ) -> Result<ReservoirStep, &'static str> {
+        let (immediate, deposited) = split_block_fee(block_fees_arcs, cfg.immediate_share_bps)?;
+        let (drip, ending_balance) =
+            compute_reservoir_drip(self.balance_arcs, deposited, cfg.drip_divisor)?;
+        self.apply_fee_accounting_step(block_fees_arcs, immediate, deposited, drip, ending_balance)
     }
 
     /// Exact conservation residual: MUST always be 0.
@@ -411,6 +431,9 @@ pub struct FullContinuousReport {
     pub total_paid_reservoir_arcs: u128,
     pub ending_reservoir_balance_arcs: u128,
     pub conservation_residual_arcs: i128,
+    /// Sequential 128-bit FNV-1a rolling commitment over EVERY block transition
+    /// `(h, fee, subsidy, immediate, drip, ending_balance, total_paid)` from start_height..=end_height.
+    pub rolling_state_digest_hex: String,
     /// Post-decay era (Years 31–100, heights 15,768,001..=52,560,000) where fees dominate security.
     pub post_decay_control_total_income_cv: f64,
     pub post_decay_reservoir_total_income_cv: f64,
@@ -537,6 +560,11 @@ pub fn run_continuous_segment_simulation(
     let mut cached_epoch: u64 = u64::MAX;
     let mut cached_smooth: u64 = 0;
 
+    // 128-bit FNV-1a rolling commitment across EVERY sequential block transition
+    const FNV1A_128_OFFSET: u128 = 0x6c62272e07bb0142_62b821756295c58d;
+    const FNV1A_128_PRIME: u128 = 0x0000000001000000_000000000000013b;
+    let mut state_chain_hash: u128 = FNV1A_128_OFFSET;
+
     for h in start_height..=end_height {
         // Exact rolling average of trailing 144 blocks' fees feeding untouched HybridBoundedTail subsidy
         let trailing_avg_fee = if ring_count == 0 {
@@ -568,6 +596,20 @@ pub fn run_continuous_segment_simulation(
         let step = state.apply_block_fees(fee, cfg).expect("valid config");
         if step.ending_balance_arcs > peak_balance_arcs {
             peak_balance_arcs = step.ending_balance_arcs;
+        }
+
+        let total_paid_now = state.total_immediate_arcs + state.total_dripped_arcs;
+        for word in [
+            h as u128,
+            fee as u128,
+            subsidy,
+            step.immediate_payout_arcs,
+            step.drip_payout_arcs,
+            step.ending_balance_arcs,
+            total_paid_now,
+        ] {
+            state_chain_hash ^= word;
+            state_chain_hash = state_chain_hash.wrapping_mul(FNV1A_128_PRIME);
         }
 
         if h >= post_decay_measure_start {
@@ -676,6 +718,7 @@ pub fn run_continuous_segment_simulation(
         total_paid_reservoir_arcs: state.total_immediate_arcs + state.total_dripped_arcs,
         ending_reservoir_balance_arcs: state.balance_arcs,
         conservation_residual_arcs: state.conservation_residual_arcs(),
+        rolling_state_digest_hex: format!("{state_chain_hash:032x}"),
         post_decay_control_total_income_cv: ctrl_tot_cv,
         post_decay_reservoir_total_income_cv: resv_tot_cv,
         post_decay_total_income_cv_reduction_pct: tot_cv_red,
@@ -893,6 +936,50 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn apply_block_fees_errors_leave_prior_state_intact() {
+        let base = FeeReservoirState {
+            balance_arcs: 500_000,
+            total_fees_in_arcs: 1_000_000,
+            total_immediate_arcs: 300_000,
+            total_dripped_arcs: 200_000,
+        };
+
+        // 1. Invalid immediate_share_bps (> 10_000)
+        let mut s = base;
+        assert!(s.apply_block_fees(10_000, &ReservoirConfig { immediate_share_bps: 10_001, drip_divisor: 144 }).is_err());
+        assert_eq!(s, base);
+
+        // 2. Invalid drip_divisor (0)
+        let mut s = base;
+        assert!(s.apply_block_fees(10_000, &ReservoirConfig { immediate_share_bps: 4_000, drip_divisor: 0 }).is_err());
+        assert_eq!(s, base);
+
+        // 3. Reservoir balance overflow
+        let bal_ovf = FeeReservoirState { balance_arcs: u128::MAX, ..base };
+        let mut s = bal_ovf;
+        assert!(s.apply_block_fees(10_000, &ReservoirConfig::default()).is_err());
+        assert_eq!(s, bal_ovf);
+
+        // 4. total_fees_in_arcs overflow
+        let fees_ovf = FeeReservoirState { total_fees_in_arcs: u128::MAX, ..base };
+        let mut s = fees_ovf;
+        assert!(s.apply_block_fees(10_000, &ReservoirConfig::default()).is_err());
+        assert_eq!(s, fees_ovf);
+
+        // 5. total_immediate_arcs overflow
+        let imm_ovf = FeeReservoirState { total_immediate_arcs: u128::MAX, ..base };
+        let mut s = imm_ovf;
+        assert!(s.apply_block_fees(10_000, &ReservoirConfig::default()).is_err());
+        assert_eq!(s, imm_ovf);
+
+        // 6. total_dripped_arcs overflow
+        let drip_ovf = FeeReservoirState { total_dripped_arcs: u128::MAX, ..base };
+        let mut s = drip_ovf;
+        assert!(s.apply_block_fees(10_000, &ReservoirConfig::default()).is_err());
+        assert_eq!(s, drip_ovf);
+    }
 }
 
 #[allow(unexpected_cfgs)]
@@ -972,7 +1059,7 @@ mod kani_reservoir_proofs {
         assert!(step.drip_payout_arcs <= (prev_bal as u128) + step.deposited_arcs);
     }
 
-    /// Modular Proof Lemma 1 (FULL u64 domain: 0..=u64::MAX = 184.46B MRD, reference 40/60 split):
+    /// Modular Proof Lemma 1 (FULL u64 domain: 0..=u64::MAX, fixed to reference 40/60 split):
     /// Proves `split_block_fee` preserves exact integer conservation with zero dust or overflow.
     #[kani::proof]
     fn prove_modular_lemma1_split_block_fee_full_u64() {
@@ -983,9 +1070,8 @@ mod kani_reservoir_proofs {
         assert!(deposited <= block_fees as u128);
     }
 
-    /// Modular Proof Lemma 2 (FULL u64 balance + FULL u64 deposit = 184.46B MRD each):
-    /// Proves `compute_reservoir_drip` preserves exact integer conservation with zero underflow
-    /// for reference D=144.
+    /// Modular Proof Lemma 2 (FULL u64 balance + FULL u64 deposit, fixed to reference D=144):
+    /// Proves `compute_reservoir_drip` preserves exact integer conservation with zero underflow.
     #[kani::proof]
     fn prove_modular_lemma2_reservoir_drip_full_u64() {
         let prior_bal: u64 = kani::any();
@@ -998,50 +1084,71 @@ mod kani_reservoir_proofs {
         assert!(ending_bal <= pool);
     }
 
-    /// Modular Proof Lemma 3 (FULL u64 inductive cumulative composition from ANY valid prior state):
-    /// Given ANY valid prior cumulative state `(prior_bal, prior_imm, prior_drip)` with
-    /// `prior_total_in == prior_bal + prior_imm + prior_drip`, ANY `block_fees: u64`,
-    /// ANY split `(immediate, deposited)` satisfying Lemma 1, and ANY drip `(drip, ending_bal)`
-    /// satisfying Lemma 2 (for all D >= 2, `drip <= (u64::MAX + u64::MAX)/2 == u64::MAX`),
-    /// proves exact cumulative conservation (`residual == 0`), zero currency creation, and
-    /// zero overflow across the entire u64 domain (0..=184.46B MRD).
+    /// Modular Proof Lemma 3 (TRUE inductive cumulative proof invoking the ACTUAL production
+    /// `FeeReservoirState::apply_fee_accounting_step` over ANY valid `u128` prior cumulative state):
+    ///
+    /// Inductive invariant I(st):
+    ///   st.total_fees_in_arcs == st.total_immediate_arcs + st.total_dripped_arcs + st.balance_arcs
+    ///
+    /// For ANY valid prior `u128` state satisfying I(prior), ANY `block_fees: u64`, ANY split
+    /// satisfying Lemma 1, and ANY drip satisfying Lemma 2:
+    ///   - If `apply_fee_accounting_step` returns `Ok(step)`: I(post) holds identically,
+    ///     `post.total_fees_in_arcs == prior.total_fees_in_arcs + block_fees`, and
+    ///     `post.total_immediate_arcs + post.total_dripped_arcs <= post.total_fees_in_arcs`.
+    ///   - If `apply_fee_accounting_step` returns `Err(_)`: `post == prior` (error atomicity),
+    ///     so I(post) trivially still holds.
     #[kani::proof]
     fn prove_modular_lemma3_inductive_cumulative_conservation_full_u64() {
-        let prior_bal: u64 = kani::any();
-        let prior_imm: u64 = kani::any();
-        let prior_drip: u64 = kani::any();
+        let prior_bal: u128 = kani::any();
+        let prior_imm: u128 = kani::any();
+        let prior_drip: u128 = kani::any();
         let block_fees: u64 = kani::any();
 
-        // Lemma 1 postcondition: immediate + deposited == block_fees
-        let immediate: u64 = kani::any();
-        kani::assume(immediate <= block_fees);
-        let deposited: u128 = (block_fees - immediate) as u128;
-
-        // Lemma 2 postcondition: drip + ending_bal == prior_bal + deposited
-        let pool: u128 = (prior_bal as u128) + deposited;
-        let drip: u64 = kani::any();
-        kani::assume((drip as u128) <= pool);
-        let ending_bal: u128 = pool - (drip as u128);
-
-        // Arbitrary valid prior cumulative state
-        let prior_total_in: u128 =
-            (prior_bal as u128) + (prior_imm as u128) + (prior_drip as u128);
-        let mut st = FeeReservoirState {
-            balance_arcs: prior_bal as u128,
-            total_fees_in_arcs: prior_total_in,
-            total_immediate_arcs: prior_imm as u128,
-            total_dripped_arcs: prior_drip as u128,
+        // Any valid prior u128 state whose components sum without u128 overflow
+        let Some(prior_paid) = prior_imm.checked_add(prior_drip) else {
+            return;
         };
-        assert!(st.conservation_residual_arcs() == 0);
+        let Some(prior_total_in) = prior_paid.checked_add(prior_bal) else {
+            return;
+        };
 
-        // Apply exact state update matching FeeReservoirState::apply_block_fees
-        st.balance_arcs = ending_bal;
-        st.total_fees_in_arcs = st.total_fees_in_arcs.checked_add(block_fees as u128).unwrap();
-        st.total_immediate_arcs = st.total_immediate_arcs.checked_add(immediate as u128).unwrap();
-        st.total_dripped_arcs = st.total_dripped_arcs.checked_add(drip as u128).unwrap();
+        // Lemma 1 postcondition: immediate + deposited == block_fees
+        let immediate_u64: u64 = kani::any();
+        kani::assume(immediate_u64 <= block_fees);
+        let immediate = immediate_u64 as u128;
+        let deposited = (block_fees - immediate_u64) as u128;
 
-        assert!(st.conservation_residual_arcs() == 0);
-        assert!(st.total_fees_in_arcs == prior_total_in + (block_fees as u128));
-        assert!(st.total_immediate_arcs + st.total_dripped_arcs <= st.total_fees_in_arcs);
+        // Lemma 2 postcondition: pool == prior_bal + deposited, drip + ending_bal == pool
+        let Some(pool) = prior_bal.checked_add(deposited) else {
+            return;
+        };
+        let drip: u128 = kani::any();
+        kani::assume(drip <= pool);
+        let ending_bal = pool - drip;
+
+        let prior = FeeReservoirState {
+            balance_arcs: prior_bal,
+            total_fees_in_arcs: prior_total_in,
+            total_immediate_arcs: prior_imm,
+            total_dripped_arcs: prior_drip,
+        };
+        let mut st = prior;
+
+        // Invoke the ACTUAL production accounting function (not a hand-modeled copy)
+        match st.apply_fee_accounting_step(block_fees, immediate, deposited, drip, ending_bal) {
+            Ok(step) => {
+                assert!(step.immediate_payout_arcs + step.drip_payout_arcs == step.total_miner_fee_payout_arcs);
+                assert!(st.total_fees_in_arcs == prior_total_in + (block_fees as u128));
+                assert!(
+                    st.total_fees_in_arcs
+                        == st.total_immediate_arcs + st.total_dripped_arcs + st.balance_arcs
+                );
+                assert!(st.total_immediate_arcs + st.total_dripped_arcs <= st.total_fees_in_arcs);
+            }
+            Err(_) => {
+                // Error atomicity: prior state must remain bit-for-bit intact
+                assert!(st == prior);
+            }
+        }
     }
 }

@@ -1,0 +1,7 @@
+# Protect Engineering Acceptance Protocol, lockfile, independent verifier, and CI gate
+/AGENTS.md @flyguy21598-gif
+/CLAUDE.md @flyguy21598-gif
+/.github/CODEOWNERS @flyguy21598-gif
+/docs/protocol/ @flyguy21598-gif
+/scripts/verify_acceptance.py @flyguy21598-gif
+/.github/workflows/acceptance.yml @flyguy21598-gif

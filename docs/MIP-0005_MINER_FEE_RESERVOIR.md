@@ -34,15 +34,18 @@ $$\text{MinerFeePayout}_h = I_h + R_h$$
 3. **Zero Currency Creation:** $\sum_{i=1}^{h} (I_i + R_i) \le \sum_{i=1}^{h} F_i$ at every height $h$.
 4. **Non-Exhaustion / No Underflow:** $R_h \le P_h$ and $B_h \ge 0$ unconditionally for all $D \ge 1$.
 
-**Modular Full-`u64` Proof Coverage (`0..=u64::MAX` ≈ `184.46 billion MRD`):**
-All three original monolithic `u32` proofs (`40/60 D=144`, `20/80 D=36`, `60/40 D=1440`) are preserved alongside three modular full-`u64` inductive proofs covering the entire `u64` accounting domain without solver-limit weakening:
-- **Lemma 1 (`prove_modular_lemma1_split_block_fee_full_u64`):** Exact fee split conservation for all `block_fees: u64` and all `immediate_share_bps <= 10_000`.
-- **Lemma 2 (`prove_modular_lemma2_reservoir_drip_full_u64`):** Exact reservoir drip conservation for all `prior_bal: u64` and all `deposited: u64` (orders of magnitude above any reachable supply/reserve bound).
-- **Lemma 3 (`prove_modular_lemma3_inductive_cumulative_conservation_full_u64`):** Inductive cumulative conservation from **any valid prior state** (`prior_bal, prior_imm, prior_drip: u64` with `prior_total_in == prior_bal + prior_imm + prior_drip`), proving `conservation_residual_arcs() == 0`, zero currency creation, and zero overflow.
+**Exact Modular Proof Scope (No Overstatement):**
+All three original monolithic `u32` proofs (`40/60 D=144`, `20/80 D=36`, `60/40 D=1440`) are preserved alongside three modular proofs:
+- **Lemma 1 (`prove_modular_lemma1_split_block_fee_full_u64`):** Invokes `split_block_fee` over `0..=u64::MAX` **fixed to the `40/60` (`4000` bps) reference split** (not arbitrary `s`).
+- **Lemma 2 (`prove_modular_lemma2_reservoir_drip_full_u64`):** Invokes `compute_reservoir_drip` over `0..=u64::MAX` balance and deposit **fixed to the `D=144` reference divisor** (not arbitrary `D`).
+- **Lemma 3 (`prove_modular_lemma3_inductive_cumulative_conservation_full_u64`):** Invokes the **actual production `FeeReservoirState::apply_fee_accounting_step` function** over **any valid `u128` prior cumulative state** (`prior_total_in == prior_bal + prior_imm + prior_drip`), proving true mathematical induction (`Ok` preserves `total_fees_in == total_immediate + total_dripped + balance` and zero currency creation; `Err` preserves `st == prior` bit-for-bit via atomic error handling).
 
 ---
 
 ## 3. Full Continuous 52,560,000-Block (100-Year) Simulation vs. Untouched Control
+
+> [!NOTE]
+> The stabilization results below are measured within this synthetic fee-demand model and do **not** constitute proven real-world miner profitability.
 
 Reproducible via:
 ```bash
@@ -76,9 +79,9 @@ cargo kani -p meridian-monetary
 > **Demand-Dependent Small-Miner Stabilization:** Small-miner (1% hashrate) weekly cash-flow volatility fell **`50.6%`** under normal fee demand (`1.0x`) but only **`3.9%`** under prolonged low-fee demand (`0.1x`). In low-fee regimes, Meridian's untouched `HybridBoundedTail` subsidy already supplies >90% of miner revenue and dominates weekly variance; the reservoir's marginal cash-flow stabilization scales directly with the fee share of total miner income.
 
 ### 3.1 Independent Python Differential Replay (`scripts/oracle/verify_mip0005_reservoir.py`)
-An independent pure-Python arbitrary-precision re-implementation (zero shared Rust code) verified bit-for-bit integer parity against Rust:
+Attested in `artifacts/verify_manifest.json` and executed on every CI push (`.github/workflows/ci.yml`), an independent pure-Python arbitrary-precision re-implementation (zero shared Rust code) verifies bit-for-bit integer parity against Rust:
 - **Block-by-block replay (`10,000 / 10,000` blocks against identical fee inputs, including dust boundaries `0, 1, 143, 144, 10_000, 100 MRD` and a 500-block zero-fee blackout):** exact match on every block's `subsidy`, `immediate`, `drip`, `miner_fee_payout`, `closing_reserve` (`2,593,429,035` arcs), `total_payouts` (`383,937,291,259` arcs), and `residual = 0`.
-- **Continuous `1,000,000`-block post-decay segment (including `63,360` zero-fee blackout blocks):** exact match on `total_fees_in_arcs` (`102,365,536,365,464`), `total_payouts` (`102,357,405,965,277`), `closing_reserve` (`8,130,400,187`), `residual = 0`, shortfall durations, and total-income CVs (`< 1e-9`).
+- **Continuous `1,000,000`-block post-decay segment (including `63,360` zero-fee blackout blocks):** exact match on every aggregate (`total_fees_in_arcs = 102,365,536,365,464`, `total_payouts = 102,357,405,965,277`, `closing_reserve = 8,130,400,187`, `residual = 0`, shortfall durations, CVs `< 1e-9`) **plus** an exact 128-bit FNV-1a sequential per-transition state commitment (`rolling_state_digest_hex`) folded over every single block transition `(h, fee, subsidy, immediate, drip, ending_balance, total_paid)`.
 
 ---
 

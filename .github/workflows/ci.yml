@@ -61,6 +61,10 @@ jobs:
           python3 scripts/oracle/diff_crypto_and_chain.py crypto /tmp/ci_crypto.json ./target/release/meridian-audit /tmp/ci_crypto_diff.json
           ./target/release/meridian-audit replay-verify --out /tmp/ci_replay_verify.json
           python3 scripts/oracle/diff_crypto_and_chain.py replay artifacts/replay /tmp/ci_chain_diff.json
+          python3 scripts/oracle/verify_mip0005_reservoir.py
+
+      - name: Run stateless Cloud Run explorer gateway automated tests
+        run: node --test deploy/cloudrun-gateway/server.test.mjs
 
       - name: Run live 5-node independent validator (EV-01..EV-11, 20/20 acceptance criteria)
         run: |

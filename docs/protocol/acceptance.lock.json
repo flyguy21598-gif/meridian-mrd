@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "protocol": "docs/protocol/ENGINEERING_ACCEPTANCE.md",
+  "invariants": {
+    "mainnet_launch_blocked_file": "crates/meridian-core/src/consensus.rs",
+    "mainnet_launch_blocked_pattern": "pub const PUBLIC_MAINNET_LAUNCH_BLOCKED:\\s*bool\\s*=\\s*true;",
+    "frozen_research_tag": "mip0005-research-v1",
+    "frozen_research_commit": "561b9f8",
+    "min_rust_tests": 60,
+    "min_gateway_tests": 5,
+    "min_kani_monetary_harnesses": 9
+  },
+  "protected_files": {
+    "AGENTS.md": {
+      "sha256": "beb8b6ff0647d697ddd1a864a593655464615f656c5c8cf3fc5b1c4cafe9a02f",
+      "bytes": 1365
+    },
+    "CLAUDE.md": {
+      "sha256": "db7135d835270c1f52db02130d49ddb95aed563e311aa2e04d8f42600e809545",
+      "bytes": 592
+    },
+    ".github/CODEOWNERS": {
+      "sha256": "59272a559aa77b2fed0dbe3f6dd92e27cf8a33f4380fe77a127717d00017eb70",
+      "bytes": 311
+    },
+    "docs/protocol/ENGINEERING_ACCEPTANCE.md": {
+      "sha256": "496d972e0118a0de7bbd68300dd96d405de797bde1ec092271852fba681dfaaa",
+      "bytes": 3888
+    },
+    "scripts/verify_acceptance.py": {
+      "sha256": "393cd068860ff6eebbfb3cf6447735145a7368403d3a2d690cf6b61e34637410",
+      "bytes": 9633
+    },
+    ".github/workflows/acceptance.yml": {
+      "sha256": "4e696715900576a4125349f249d7395b5f52074cd185c30d522f9c9ae0df36f7",
+      "bytes": 1447
+    },
+    "scripts/verify_audit.py": {
+      "sha256": "bb1c29f7615ba490cde55b69c106b79b62d2d052ae90a56653745795ddcff32f",
+      "bytes": 9085
+    },
+    "scripts/oracle/verify_mip0005_reservoir.py": {
+      "sha256": "a01f32c079f49a23b07d4f50325fba6b10bae33decd4352e122c88f4d7acbcf2",
+      "bytes": 11340
+    },
+    "deploy/cloudrun-gateway/server.test.mjs": {
+      "sha256": "2db09f63574c9c398fe56ff19452b11286a6fead72a9e66aae2e220d9a506f24",
+      "bytes": 7874
+    }
+  }
+}

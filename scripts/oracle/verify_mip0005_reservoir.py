@@ -95,6 +95,11 @@ def replay_python(start_h: int, end_h: int, demand_mult: float, immediate_bps: i
         100.0 * ARCS_PER_MRD,
     )
 
+    fnv_offset = 0x6C62272E07BB014262B821756295C58D
+    fnv_prime = 0x0000000001000000000000000000013B
+    mask128 = (1 << 128) - 1
+    state_chain_hash = fnv_offset
+
     for idx, h in enumerate(range(start_h, end_h + 1)):
         trailing_avg = 0 if ring_count == 0 else (ring_sum // min(ring_count, fee_window))
         epoch = (h - 1) // DECAY_EPOCH_BLOCKS
@@ -140,6 +145,10 @@ def replay_python(start_h: int, end_h: int, demand_mult: float, immediate_bps: i
         total_fees_in += fee
         total_immediate += immediate
         total_dripped += drip
+        total_paid_now = total_immediate + total_dripped
+
+        for word in (h, fee, subsidy, immediate, drip, balance, total_paid_now):
+            state_chain_hash = ((state_chain_hash ^ word) * fnv_prime) & mask128
 
         tot_ctrl = subsidy + fee
         tot_resv = subsidy + immediate + drip
@@ -190,6 +199,7 @@ def replay_python(start_h: int, end_h: int, demand_mult: float, immediate_bps: i
         "total_paid_reservoir_arcs": total_immediate + total_dripped,
         "ending_reservoir_balance_arcs": balance,
         "conservation_residual_arcs": residual,
+        "rolling_state_digest_hex": f"{state_chain_hash:032x}",
         "post_decay_control_total_income_cv": ctrl_cv,
         "post_decay_reservoir_total_income_cv": resv_cv,
         "max_shortfall_below_2_00_mrd_control_blocks": max_sf2_ctrl,
@@ -275,6 +285,7 @@ def main():
         "total_paid_reservoir_arcs",
         "ending_reservoir_balance_arcs",
         "conservation_residual_arcs",
+        "rolling_state_digest_hex",
         "max_shortfall_below_2_00_mrd_control_blocks",
         "max_shortfall_below_2_00_mrd_reservoir_blocks",
         "max_shortfall_below_1_50_mrd_control_blocks",
@@ -292,6 +303,7 @@ def main():
         f"blocks={py['total_blocks']} zero_fee_blackouts={py['zero_fee_blackout_blocks']} "
         f"total_fees_in_arcs={py['total_fees_in_arcs']} total_payouts={py['total_paid_reservoir_arcs']} "
         f"closing_reserve={py['ending_reservoir_balance_arcs']} residual={py['conservation_residual_arcs']} "
+        f"seq_digest={py['rolling_state_digest_hex']} "
         f"ctrl_cv={py['post_decay_control_total_income_cv']:.6f} "
         f"resv_cv={py['post_decay_reservoir_total_income_cv']:.6f}"
     )

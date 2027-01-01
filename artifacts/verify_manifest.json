@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 225,
+  "total_attested_files": 238,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -12,11 +12,11 @@
       "bytes": 57558
     },
     "target/release/meridian-node": {
-      "sha256": "b03fc02679d68cab8da085e9c8bf59db840d286bcfa0881a8f199e0c8df6f9c9",
+      "sha256": "9ab11cc16bcd20c1e8a136a5e89e46acb2438f181f899313dee0d56ef41038d2",
       "bytes": 7268696
     },
     "target/release/meridian-cli": {
-      "sha256": "96a06ed0acb9b24f8c87742cf961f8ce366eb83a82a487de7998f2cad8ff8c6a",
+      "sha256": "f793052e5e4e9e99335fa22402f5e8e52ec4c557c816cc8aa12b625adce79532",
       "bytes": 5258728
     },
     "target/release/meridian-lab": {
@@ -180,16 +180,16 @@
       "bytes": 14771
     },
     "crates/meridian-monetary/examples/mip0005_report.rs": {
-      "sha256": "efab8ae28619fa783462c08ee4d5cbff06934414ad253941f13caea290ba21a0",
-      "bytes": 7797
+      "sha256": "89ad05914b7405c9c025a291c798a70b325599a07c41d1c9c6be71697b697089",
+      "bytes": 7875
     },
     "crates/meridian-monetary/src/lib.rs": {
       "sha256": "d701a73f1b8daa0ce896b817ce6498ab8d06a97afe0d2ee04bb62f0498f1a78e",
       "bytes": 14147
     },
     "crates/meridian-monetary/src/reservoir.rs": {
-      "sha256": "3ec719f4e66e61fb7347c91a17a7c996a2fa6920b3cbd3580385ab71b3209dc3",
-      "bytes": 42498
+      "sha256": "28cf394117fabd47fa8cd78688b21e1ec7ab2fb5087b5f31ae8394e618301479",
+      "bytes": 46904
     },
     "crates/meridian-net/src/lib.rs": {
       "sha256": "078b27ef2feb04812ed492d643b25d4ebe2ea262409304399b184ff9458d9422",
@@ -372,8 +372,8 @@
       "bytes": 4519
     },
     "docs/MIP-0005_MINER_FEE_RESERVOIR.md": {
-      "sha256": "be6828f8c7beee827cd71a210a28933349e6ebd081ac2c1a31696cfef8be40c8",
-      "bytes": 10910
+      "sha256": "f6e03a41e2146e2fb9162edc874a579dd4e9ce6b21777ed405cd303be682d5bc",
+      "bytes": 11421
     },
     "docs/MONETARY_POLICY.md": {
       "sha256": "16ff7dc72277e7f2027417fda9df1f8e07b68faf6ab96f476eb2cb953b1732d7",
@@ -402,6 +402,58 @@
     "docs/claims_registry.json": {
       "sha256": "4dd5d756b1bd0fc37d5449fa7cfc172c6a409eced6bfc2835e3bea701b075504",
       "bytes": 4193
+    },
+    "docs/protocol/ENGINEERING_ACCEPTANCE.md": {
+      "sha256": "496d972e0118a0de7bbd68300dd96d405de797bde1ec092271852fba681dfaaa",
+      "bytes": 3888
+    },
+    "docs/protocol/acceptance.lock.json": {
+      "sha256": "518bd4f2eeec403bc285d7434ffa8cc842cf1305b9a7180642cc8709fd6b6770",
+      "bytes": 1822
+    },
+    "scripts/oracle/__pycache__/blake3_ref.cpython-312.pyc": {
+      "sha256": "d6c7010a8b0d44a834e5583e86c3e63dd6771b17bb46f8f6f2b8c65e53067cb6",
+      "bytes": 7700
+    },
+    "scripts/oracle/__pycache__/core_oracle.cpython-312.pyc": {
+      "sha256": "976bd1c9e3043533150a81f91142c9d73e8abd797efd5b0d2be600abe3ba8e3c",
+      "bytes": 12997
+    },
+    "scripts/oracle/blake3_ref.py": {
+      "sha256": "b321a94337cb11388ae29ab82f9f96c572009b2f21c0ac529ce2e5062c61769c",
+      "bytes": 3146
+    },
+    "scripts/oracle/core_oracle.py": {
+      "sha256": "afdedc107d18e5b0b41a27839322dcd1591de6f14feb460bb3093dbba015bae1",
+      "bytes": 6236
+    },
+    "scripts/oracle/diff_crypto_and_chain.py": {
+      "sha256": "092eac7cf5faff5ebc652611ec0aa6961fe03f370468a114312fb62872fcb5ac",
+      "bytes": 16657
+    },
+    "scripts/oracle/diff_vectors.py": {
+      "sha256": "60bb751cc919a4391a6ecddcfa542ad2e924bd0c05a28d9e1b9cbe389fe8313f",
+      "bytes": 2639
+    },
+    "scripts/oracle/requirements.txt": {
+      "sha256": "2b0dd6418efa035da12e7eb2223fe56eda1a555c21ef6131938522402d0b228c",
+      "bytes": 26313
+    },
+    "scripts/oracle/verify_mip0005_reservoir.py": {
+      "sha256": "a01f32c079f49a23b07d4f50325fba6b10bae33decd4352e122c88f4d7acbcf2",
+      "bytes": 11340
+    },
+    "deploy/cloudrun-gateway/package.json": {
+      "sha256": "b8b924ce286f3f949adb3f9060d288af1559b538bc446b8e162227a0bbd73238",
+      "bytes": 164
+    },
+    "deploy/cloudrun-gateway/server.mjs": {
+      "sha256": "665a893ae2710cb653ecd9e18d982294eadc36f9b51b2cc40e3bf11928c0ff37",
+      "bytes": 11129
+    },
+    "deploy/cloudrun-gateway/server.test.mjs": {
+      "sha256": "2db09f63574c9c398fe56ff19452b11286a6fead72a9e66aae2e220d9a506f24",
+      "bytes": 7874
     },
     "artifacts/colab_soak/soak_convergence.png": {
       "sha256": "f5295fc6015cb13aae9609aa3520f28163fdfe1ad40046c7fd3caae99fd292fa",
@@ -468,8 +520,8 @@
       "bytes": 5392
     },
     "artifacts/formal/kani_mip0005_proof.txt": {
-      "sha256": "9932b511bd1671e6d7f72e5b7ed6a43e31e19f9c7ec78b4e7b01815a53f26911",
-      "bytes": 281966
+      "sha256": "da9892c3cfcaef03f6c99c022aa837d8799ce8a6272070e998ba5a60e4500cde",
+      "bytes": 316463
     },
     "artifacts/fuzz/fuzz_report.json": {
       "sha256": "e7af733781ebee57fe70d066c84c51c3bcfe3eaf99f1c97697c1c55550d4b299",

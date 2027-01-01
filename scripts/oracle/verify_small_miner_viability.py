@@ -260,10 +260,83 @@ def main():
                 expected = compute_crossover_interval(grid, pool_arm)
                 assert ci[key] == expected, f"{reg['regime']}/{ot['opex_tier']}/{key}: {ci[key]} != {expected}"
 
+    # 3. Independently verify raw per-trial CSV hash, all 4,200 opex_85 rows, weekly payout timing, and Clopper-Pearson 95% CIs
+    import csv
+    import math
+
+    def cp95(k: int, n: int):
+        def btail(lo_j, hi_j, p):
+            return sum(math.comb(n, j) * (p ** j) * ((1.0 - p) ** (n - j)) for j in range(lo_j, hi_j + 1))
+
+        if k == 0:
+            lo = 0.0
+        else:
+            a, b = 0.0, k / n
+            for _ in range(64):
+                m = 0.5 * (a + b)
+                if btail(k, n, m) < 0.025:
+                    a = m
+                else:
+                    b = m
+            lo = 0.5 * (a + b)
+        if k == n:
+            hi = 1.0
+        else:
+            a, b = k / n, 1.0
+            for _ in range(64):
+                m = 0.5 * (a + b)
+                if btail(0, k, m) > 0.025:
+                    a = m
+                else:
+                    b = m
+            hi = 0.5 * (a + b)
+        return [round(lo, 4), round(hi, 4)]
+
+    csv_path = os.path.join(REPO_ROOT, report["raw_trials_csv"])
+    csv_sha = hashlib.sha256(open(csv_path, "rb").read()).hexdigest()
+    assert csv_sha == report["raw_trials_csv_sha256"], "raw_trials_csv_sha256 mismatch"
+
+    grouped = {}
+    with open(csv_path, newline="") as f:
+        reader = csv.DictReader(f)
+        rows = list(reader)
+    assert len(rows) == report["raw_trials_csv_rows"] == 4200, f"unexpected CSV row count {len(rows)}"
+    for r in rows:
+        grouped.setdefault((r["regime"], int(r["hashrate_ppm"])), []).append(r)
+
+    arm_col_map = [
+        ("control_solo", "control_solo_net", "control_solo_cmin"),
+        ("mip0005_solo", "mip0005_solo_net", "mip0005_solo_cmin"),
+        ("control_pool_1pct", "control_pool_1pct_net", "control_pool_1pct_cmin"),
+        ("mip0005_pool_1pct", "mip0005_pool_1pct_net", "mip0005_pool_1pct_cmin"),
+        ("control_pool_1pct_weekly_7d", "control_pool_1pct_wk7_net", "control_pool_1pct_wk7_cmin"),
+        ("mip0005_pool_1pct_weekly_7d", "mip0005_pool_1pct_wk7_net", "mip0005_pool_1pct_wk7_cmin"),
+    ]
+    ci_checks = 0
+    for reg in report["regimes"]:
+        opex85 = [ot for ot in reg["opex_tiers"] if ot["opex_tier"] == "opex_85"][0]
+        for grow in opex85["grid"]:
+            trows = grouped[(reg["regime"], grow["hashrate_ppm"])]
+            assert len(trows) == 200
+            opex = grow["abs_daily_opex_arcs"]
+            for arm_key, net_col, cmin_col in arm_col_map:
+                arm_json = grow["arms"][arm_key]
+                nets = sorted(int(r[net_col]) for r in trows)
+                cmins = sorted(int(r[cmin_col]) for r in trows)
+                ins30 = sum(1 for c in cmins if c > opex * 30)
+                ins90 = sum(1 for c in cmins if c > opex * 90)
+                assert nets[100] == arm_json["median_net_annual_arcs"], f"{reg['regime']}/{arm_key} median mismatch"
+                assert cmins[189] == arm_json["min_capital_p95_arcs"], f"{reg['regime']}/{arm_key} p95 cap mismatch"
+                assert ins30 == arm_json["insolvent_30d_count"], f"{reg['regime']}/{arm_key} ins30 mismatch"
+                assert cp95(ins30, 200) == arm_json["p_insolvency_30d_ci95"], f"{reg['regime']}/{arm_key} ci30 mismatch"
+                assert cp95(ins90, 200) == arm_json["p_insolvency_90d_ci95"], f"{reg['regime']}/{arm_key} ci90 mismatch"
+                ci_checks += 1
+
     print(
         f"[MEASURED] SMALL-MINER VIABILITY PYTHON VERIFIER PASS: "
-        f"spec_sha256={spec_sha[:16]} replayed_blocks={3 * DAYS_PER_YEAR * BLOCKS_PER_DAY} "
-        f"regimes=3 crossover_checks=36 residual=0"
+        f"spec_sha256={spec_sha} csv_sha256={csv_sha} "
+        f"replayed_blocks={3 * DAYS_PER_YEAR * BLOCKS_PER_DAY} "
+        f"raw_csv_rows={len(rows)} ci_checks={ci_checks} crossover_checks=36 residual=0"
     )
 
 

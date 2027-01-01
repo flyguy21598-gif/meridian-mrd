@@ -139,6 +139,71 @@ struct ArmTrialStats {
     insolvent_counts: [usize; 4], // for WORKING_CAP_DAYS = [14, 30, 60, 90]
 }
 
+fn log_factorial(n: usize) -> f64 {
+    let mut s = 0.0f64;
+    for i in 2..=n {
+        s += (i as f64).ln();
+    }
+    s
+}
+
+fn binom_pmf(k: usize, n: usize, p: f64) -> f64 {
+    if p <= 0.0 {
+        return if k == 0 { 1.0 } else { 0.0 };
+    }
+    if p >= 1.0 {
+        return if k == n { 1.0 } else { 0.0 };
+    }
+    let log_c = log_factorial(n) - log_factorial(k) - log_factorial(n - k);
+    (log_c + (k as f64) * p.ln() + ((n - k) as f64) * (1.0 - p).ln()).exp()
+}
+
+/// Exact two-sided 95% Clopper-Pearson binomial confidence interval [lo, hi].
+fn clopper_pearson_95(k: usize, n: usize) -> (f64, f64) {
+    let alpha_half = 0.025f64;
+    let lo = if k == 0 {
+        0.0
+    } else {
+        let mut a = 0.0f64;
+        let mut b = (k as f64) / (n as f64);
+        for _ in 0..64 {
+            let mid = 0.5 * (a + b);
+            // Upper tail P(X >= k | p = mid)
+            let mut tail = 0.0f64;
+            for j in k..=n {
+                tail += binom_pmf(j, n, mid);
+            }
+            if tail < alpha_half {
+                a = mid;
+            } else {
+                b = mid;
+            }
+        }
+        0.5 * (a + b)
+    };
+    let hi = if k == n {
+        1.0
+    } else {
+        let mut a = (k as f64) / (n as f64);
+        let mut b = 1.0f64;
+        for _ in 0..64 {
+            let mid = 0.5 * (a + b);
+            // Lower tail P(X <= k | p = mid)
+            let mut tail = 0.0f64;
+            for j in 0..=k {
+                tail += binom_pmf(j, n, mid);
+            }
+            if tail > alpha_half {
+                a = mid;
+            } else {
+                b = mid;
+            }
+        }
+        0.5 * (a + b)
+    };
+    ((lo * 10_000.0).round() / 10_000.0, (hi * 10_000.0).round() / 10_000.0)
+}
+
 impl ArmTrialStats {
     fn new() -> Self {
         Self {
@@ -148,7 +213,7 @@ impl ArmTrialStats {
         }
     }
 
-    fn record_trial(&mut self, daily_payouts: &[u128; DAYS_PER_YEAR], abs_daily_opex: u128) {
+    fn record_trial(&mut self, daily_payouts: &[u128; DAYS_PER_YEAR], abs_daily_opex: u128) -> (i128, u128) {
         let opex = abs_daily_opex as i128;
         let mut cum_net: i128 = 0;
         let mut min_cum_net: i128 = 0;
@@ -171,6 +236,7 @@ impl ArmTrialStats {
                 self.insolvent_counts[ci] += 1;
             }
         }
+        (cum_net, c_min)
     }
 
     fn summarize(&self, abs_daily_opex: u128) -> Value {
@@ -190,6 +256,8 @@ impl ArmTrialStats {
         let cap_p95 = sorted_cap[idx_p95];
         let cap_p99 = sorted_cap[idx_p99];
         let opex_f = (abs_daily_opex.max(1)) as f64;
+        let (ci30_lo, ci30_hi) = clopper_pearson_95(self.insolvent_counts[1], n);
+        let (ci90_lo, ci90_hi) = clopper_pearson_95(self.insolvent_counts[3], n);
 
         json!({
             "mean_net_annual_arcs": mean_net.round() as i64,
@@ -200,10 +268,13 @@ impl ArmTrialStats {
             "min_capital_p95_days": ((cap_p95 as f64) / opex_f * 100.0).round() / 100.0,
             "min_capital_p99_arcs": cap_p99 as u64,
             "min_capital_p99_days": ((cap_p99 as f64) / opex_f * 100.0).round() / 100.0,
+            "insolvent_30d_count": self.insolvent_counts[1],
             "p_insolvency_14d": (self.insolvent_counts[0] as f64) / (n as f64),
             "p_insolvency_30d": (self.insolvent_counts[1] as f64) / (n as f64),
+            "p_insolvency_30d_ci95": [ci30_lo, ci30_hi],
             "p_insolvency_60d": (self.insolvent_counts[2] as f64) / (n as f64),
             "p_insolvency_90d": (self.insolvent_counts[3] as f64) / (n as f64),
+            "p_insolvency_90d_ci95": [ci90_lo, ci90_hi],
         })
     }
 }
@@ -244,6 +315,11 @@ fn main() {
     let mut regime_reports = Vec::new();
     let mut trial_verification_samples = Vec::new();
     let mut total_blocks_simulated: u64 = 0;
+    let mut raw_csv_lines: Vec<String> = Vec::with_capacity(3 * NUM_TRIALS * HASHRATES_PPM.len() + 1);
+    raw_csv_lines.push(
+        "regime,trial,hashrate_ppm,abs_daily_opex_arcs,control_solo_net,control_solo_cmin,mip0005_solo_net,mip0005_solo_cmin,control_pool_1pct_net,control_pool_1pct_cmin,mip0005_pool_1pct_net,mip0005_pool_1pct_cmin,control_pool_1pct_wk7_net,control_pool_1pct_wk7_cmin,mip0005_pool_1pct_wk7_net,mip0005_pool_1pct_wk7_cmin"
+            .to_string(),
+    );
 
     for reg in regimes {
         // Storage: [opex_tier_idx][hashrate_idx] for each arm
@@ -267,6 +343,12 @@ fn main() {
                     .map(|_| (0..HASHRATES_PPM.len()).map(|_| ArmTrialStats::new()).collect())
                     .collect()
             })
+            .collect();
+        let mut ctrl_pool_wk7: Vec<Vec<ArmTrialStats>> = (0..3)
+            .map(|_| (0..HASHRATES_PPM.len()).map(|_| ArmTrialStats::new()).collect())
+            .collect();
+        let mut mip_pool_wk7: Vec<Vec<ArmTrialStats>> = (0..3)
+            .map(|_| (0..HASHRATES_PPM.len()).map(|_| ArmTrialStats::new()).collect())
             .collect();
 
         let mut max_reservoir_residual: u128 = 0;
@@ -394,14 +476,19 @@ fn main() {
                 }));
             }
 
-            // Record all 4 arms across all opex tiers and hashrates
+            // Record all 4 arms (+ 7-day weekly pool payout timing sensitivity) across all opex tiers and hashrates
             for (oi, &(_, opex_bps)) in OPEX_TIERS_BPS.iter().enumerate() {
                 for (hi, &h_ppm) in HASHRATES_PPM.iter().enumerate() {
                     let abs_daily_opex = (opex_bps as u128 * (h_ppm as u128) * reg.expected_net_daily_arcs)
                         / (10_000u128 * 1_000_000u128);
 
-                    ctrl_solo[oi][hi].record_trial(&day_solo_ctrl[hi], abs_daily_opex);
-                    mip_solo[oi][hi].record_trial(&day_solo_mip[hi], abs_daily_opex);
+                    let (cs_net, cs_cmin) = ctrl_solo[oi][hi].record_trial(&day_solo_ctrl[hi], abs_daily_opex);
+                    let (ms_net, ms_cmin) = mip_solo[oi][hi].record_trial(&day_solo_mip[hi], abs_daily_opex);
+
+                    let mut cp1_res = (0i128, 0u128);
+                    let mut mp1_res = (0i128, 0u128);
+                    let mut cp1_wk7_res = (0i128, 0u128);
+                    let mut mp1_wk7_res = (0i128, 0u128);
 
                     for (pi, &pf_bps) in POOL_FEES_BPS.iter().enumerate() {
                         let keep_bps = (10_000 - pf_bps) as u128;
@@ -413,8 +500,53 @@ fn main() {
                             p_mip[d] = (day_net_mip[d] * (h_ppm as u128) * keep_bps)
                                 / (1_000_000u128 * 10_000u128);
                         }
-                        ctrl_pool[pi][oi][hi].record_trial(&p_ctrl, abs_daily_opex);
-                        mip_pool[pi][oi][hi].record_trial(&p_mip, abs_daily_opex);
+                        let r_cp = ctrl_pool[pi][oi][hi].record_trial(&p_ctrl, abs_daily_opex);
+                        let r_mp = mip_pool[pi][oi][hi].record_trial(&p_mip, abs_daily_opex);
+
+                        if pi == 0 {
+                            cp1_res = r_cp;
+                            mp1_res = r_mp;
+                            // Payout-timing sensitivity: 7-day weekly pool settlement (days 6, 13, ..., 363, 364)
+                            let mut p_ctrl_wk7 = [0u128; DAYS_PER_YEAR];
+                            let mut p_mip_wk7 = [0u128; DAYS_PER_YEAR];
+                            let mut acc_c = 0u128;
+                            let mut acc_m = 0u128;
+                            for d in 0..DAYS_PER_YEAR {
+                                acc_c += p_ctrl[d];
+                                acc_m += p_mip[d];
+                                if d % 7 == 6 || d + 1 == DAYS_PER_YEAR {
+                                    p_ctrl_wk7[d] = acc_c;
+                                    p_mip_wk7[d] = acc_m;
+                                    acc_c = 0;
+                                    acc_m = 0;
+                                }
+                            }
+                            cp1_wk7_res = ctrl_pool_wk7[oi][hi].record_trial(&p_ctrl_wk7, abs_daily_opex);
+                            mp1_wk7_res = mip_pool_wk7[oi][hi].record_trial(&p_mip_wk7, abs_daily_opex);
+                        }
+                    }
+
+                    // Export raw per-trial data for the primary competitive benchmark (opex_85, oi == 1)
+                    if oi == 1 {
+                        raw_csv_lines.push(format!(
+                            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                            reg.name,
+                            trial,
+                            h_ppm,
+                            abs_daily_opex,
+                            cs_net,
+                            cs_cmin,
+                            ms_net,
+                            ms_cmin,
+                            cp1_res.0,
+                            cp1_res.1,
+                            mp1_res.0,
+                            mp1_res.1,
+                            cp1_wk7_res.0,
+                            cp1_wk7_res.1,
+                            mp1_wk7_res.0,
+                            mp1_wk7_res.1
+                        ));
                     }
                 }
             }
@@ -439,6 +571,8 @@ fn main() {
                 let s_mp1 = mip_pool[0][oi][hi].summarize(abs_daily_opex);
                 let s_cp2 = ctrl_pool[1][oi][hi].summarize(abs_daily_opex);
                 let s_mp2 = mip_pool[1][oi][hi].summarize(abs_daily_opex);
+                let s_cp1_wk7 = ctrl_pool_wk7[oi][hi].summarize(abs_daily_opex);
+                let s_mp1_wk7 = mip_pool_wk7[oi][hi].summarize(abs_daily_opex);
 
                 let ms_solvent_30d = s_ms["p_insolvency_30d"].as_f64().unwrap() <= 0.05;
                 let ms_mean = s_ms["mean_net_annual_arcs"].as_i64().unwrap();
@@ -465,6 +599,8 @@ fn main() {
                         "mip0005_pool_1pct": s_mp1,
                         "control_pool_2pct": s_cp2,
                         "mip0005_pool_2pct": s_mp2,
+                        "control_pool_1pct_weekly_7d": s_cp1_wk7,
+                        "mip0005_pool_1pct_weekly_7d": s_mp1_wk7,
                     }
                 }));
             }
@@ -491,9 +627,22 @@ fn main() {
         }));
     }
 
+    let csv_path = repo_root.join("experiments/data/mip0005_small_miner_viability_trials.csv");
+    let csv_content = raw_csv_lines.join("\n") + "\n";
+    std::fs::write(&csv_path, csv_content.as_bytes()).expect("write raw trials csv");
+    let raw_trials_csv_sha256 = hex::encode(Sha256::digest(csv_content.as_bytes()));
+
     let report = json!({
         "spec_file": "docs/mip/MIP-0005-small-miner-viability-spec.md",
         "spec_sha256": spec_sha256,
+        "raw_trials_csv": "experiments/data/mip0005_small_miner_viability_trials.csv",
+        "raw_trials_csv_sha256": raw_trials_csv_sha256,
+        "raw_trials_csv_rows": raw_csv_lines.len() - 1,
+        "payout_timing_model": {
+            "solo_credit_cadence": "daily (blocks mined on day d credited on day d; coinbase_maturity=10 blocks = 10 min)",
+            "pool_primary_cadence": "daily end-of-day pro-rata settlement (1,440 blocks/day)",
+            "pool_sensitivity_cadence": "weekly 7-day settlement (days 6, 13, ..., 363, 364)"
+        },
         "blocks_per_year": BLOCKS_PER_YEAR,
         "trials_per_regime": NUM_TRIALS,
         "total_blocks_simulated": total_blocks_simulated,
@@ -510,9 +659,11 @@ fn main() {
     let out_path = repo_root.join("experiments/data/mip0005_small_miner_viability.json");
     std::fs::write(&out_path, serde_json::to_string_pretty(&report).unwrap()).expect("write report");
     println!(
-        "Wrote {} (total_blocks_simulated={}, spec_sha256={})",
+        "Wrote {} + {} (total_blocks_simulated={}, spec_sha256={}, csv_sha256={})",
         out_path.display(),
+        csv_path.display(),
         total_blocks_simulated,
-        &spec_sha256[..16]
+        spec_sha256,
+        raw_trials_csv_sha256
     );
 }

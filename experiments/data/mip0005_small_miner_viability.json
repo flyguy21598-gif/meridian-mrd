@@ -8,8 +8,8 @@
     "solo_credit_cadence": "daily (blocks mined on day d credited on day d; coinbase_maturity=10 blocks = 10 min)"
   },
   "raw_trials_csv": "experiments/data/mip0005_small_miner_viability_trials.csv",
-  "raw_trials_csv_rows": 4200,
-  "raw_trials_csv_sha256": "2fbace710063e598bc5edc5b18822a4dde3a731ccc1fefa1f654aa5d487e4905",
+  "raw_trials_csv_rows": 12600,
+  "raw_trials_csv_sha256": "f934527b7207fd4f5b514a71ed9e8d5043d406532a1a17116d4e60fbf142a426",
   "regimes": [
     {
       "expected_net_daily_arcs": 7065360000000,
@@ -12186,61 +12186,82 @@
   "total_blocks_simulated": 315360000,
   "trial_verification_samples": [
     {
-      "abs_daily_opex_arcs": 30027780000,
       "closing_reservoir_arcs": 10162518433,
-      "control_pool_1pct_cmin_arcs": 0,
-      "control_pool_1pct_net_arcs": 1804925745000,
-      "control_solo_cmin_arcs": 19255560000,
-      "control_solo_net_arcs": 1756910300000,
-      "hashrate_ppm": 5000,
-      "mip0005_pool_1pct_cmin_arcs": 0,
-      "mip0005_pool_1pct_net_arcs": 1804875440344,
-      "mip0005_solo_cmin_arcs": 19213713195,
-      "mip0005_solo_net_arcs": 1760089748215,
-      "opex_tier": "opex_85",
       "regime": "phase1_normal",
       "regime_id": 1,
       "seed": 21270101,
       "total_fees_in_arcs": 55921100000000,
-      "trial": 0
+      "trial": 0,
+      "verified_hashrates_ppm": [
+        100,
+        500,
+        5000
+      ]
     },
     {
-      "abs_daily_opex_arcs": 1224000000,
+      "closing_reservoir_arcs": 8591113377,
+      "regime": "phase1_normal",
+      "regime_id": 1,
+      "seed": 21270102,
+      "total_fees_in_arcs": 56054250000000,
+      "trial": 1,
+      "verified_hashrates_ppm": [
+        100,
+        500,
+        5000
+      ]
+    },
+    {
       "closing_reservoir_arcs": 8330856382,
-      "control_pool_1pct_cmin_arcs": 0,
-      "control_pool_1pct_net_arcs": 123212644597,
-      "control_solo_cmin_arcs": 2239466647,
-      "control_solo_net_arcs": 113215867314,
-      "hashrate_ppm": 5000,
-      "mip0005_pool_1pct_cmin_arcs": 0,
-      "mip0005_pool_1pct_net_arcs": 123171406931,
-      "mip0005_solo_cmin_arcs": 485071182,
-      "mip0005_solo_net_arcs": 118426254847,
-      "opex_tier": "opex_85",
       "regime": "fee_dominated_normal",
       "regime_id": 2,
       "seed": 22270101,
       "total_fees_in_arcs": 62230760000000,
-      "trial": 0
+      "trial": 0,
+      "verified_hashrates_ppm": [
+        100,
+        500,
+        5000
+      ]
     },
     {
-      "abs_daily_opex_arcs": 1224000000,
+      "closing_reservoir_arcs": 7827247803,
+      "regime": "fee_dominated_normal",
+      "regime_id": 2,
+      "seed": 22270102,
+      "total_fees_in_arcs": 62312060000000,
+      "trial": 1,
+      "verified_hashrates_ppm": [
+        100,
+        500,
+        5000
+      ]
+    },
+    {
       "closing_reservoir_arcs": 18329634821,
-      "control_pool_1pct_cmin_arcs": 0,
-      "control_pool_1pct_net_arcs": 141128232039,
-      "control_solo_cmin_arcs": 452666666,
-      "control_solo_net_arcs": 159232667218,
-      "hashrate_ppm": 5000,
-      "mip0005_pool_1pct_cmin_arcs": 0,
-      "mip0005_pool_1pct_net_arcs": 141037500388,
-      "mip0005_solo_cmin_arcs": 112545866,
-      "mip0005_solo_net_arcs": 156702109730,
-      "opex_tier": "opex_85",
       "regime": "fee_dominated_blackout",
       "regime_id": 3,
       "seed": 23270101,
       "total_fees_in_arcs": 63587100000000,
-      "trial": 0
+      "trial": 0,
+      "verified_hashrates_ppm": [
+        100,
+        500,
+        5000
+      ]
+    },
+    {
+      "closing_reservoir_arcs": 13064302964,
+      "regime": "fee_dominated_blackout",
+      "regime_id": 3,
+      "seed": 23270102,
+      "total_fees_in_arcs": 63553960000000,
+      "trial": 1,
+      "verified_hashrates_ppm": [
+        100,
+        500,
+        5000
+      ]
     }
   ],
   "trials_per_regime": 200

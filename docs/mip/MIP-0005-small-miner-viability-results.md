@@ -4,9 +4,9 @@
   - Full SHA-256: `1496df0a9d928b55a51ca76f5a25b0243667d3267eb02511f25959150f8a85d7`
 - **Simulator:** [`crates/meridian-audit/examples/small_miner_viability.rs`](../../crates/meridian-audit/examples/small_miner_viability.rs) (`315,360,000` blocks simulated = `3` regimes × `200` paired 1-year trials × `525,600` blocks/year, `max_reservoir_residual_arcs = 0`)
 - **Aggregated Dataset:** [`experiments/data/mip0005_small_miner_viability.json`](../../experiments/data/mip0005_small_miner_viability.json)
-- **Raw Per-Trial Dataset (`opex_85`, 4,200 rows):** [`experiments/data/mip0005_small_miner_viability_trials.csv`](../../experiments/data/mip0005_small_miner_viability_trials.csv)
-  - Full SHA-256: `2fbace710063e598bc5edc5b18822a4dde3a731ccc1fefa1f654aa5d487e4905`
-- **Independent Verifier:** [`scripts/oracle/verify_small_miner_viability.py`](../../scripts/oracle/verify_small_miner_viability.py) (`1,576,800` blocks independently replayed bit-for-bit, `4,200/4,200` raw CSV rows verified, `126/126` Clopper-Pearson 95% CIs verified, `36/36` crossover interval checks passed, `residual = 0`)
+- **Raw Per-Trial Dataset (ALL 3 opex tiers × ALL 8 arms, 12,600 rows):** [`experiments/data/mip0005_small_miner_viability_trials.csv`](../../experiments/data/mip0005_small_miner_viability_trials.csv)
+  - Full SHA-256: `f934527b7207fd4f5b514a71ed9e8d5043d406532a1a17116d4e60fbf142a426`
+- **Independent Verifier & CI Research Gate:** [`scripts/oracle/verify_small_miner_viability.py`](../../scripts/oracle/verify_small_miner_viability.py) (enforced by [`.github/workflows/mip0005-viability-research.yml`](../../.github/workflows/mip0005-viability-research.yml)): independently replays `3,153,600` blocks (`6` full-year trials × `0.01%` / `0.05%` / `0.50%` × `3` opex tiers × `8` arms = `432` exact `(net, cmin)` pairs), verifies all `12,600/12,600` raw CSV rows, recomputes all `504/504` arm summaries & Clopper-Pearson 95% CIs, and recomputes all `36/36` claimed crossover intervals directly from the raw CSV (`residual = 0`).
 
 ## Executive Verdict (Falsification-First)
 

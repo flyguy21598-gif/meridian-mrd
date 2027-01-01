@@ -1,0 +1,49 @@
+name: MIP-0005 Small-Miner Viability Research Gate
+
+on:
+  push:
+    branches: [ main, "research/mip0005-small-miner-viability" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mip0005-viability-research-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Meridian
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Cache Cargo artifacts
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Attest exact SHA-256 of frozen spec, simulator, JSON dataset, and 12,600-row raw CSV
+        run: |
+          sha256sum \
+            docs/mip/MIP-0005-small-miner-viability-spec.md \
+            docs/mip/MIP-0005-small-miner-viability-results.md \
+            crates/meridian-audit/examples/small_miner_viability.rs \
+            scripts/oracle/verify_small_miner_viability.py \
+            experiments/data/mip0005_small_miner_viability.json \
+            experiments/data/mip0005_small_miner_viability_trials.csv
+
+      - name: Verify committed JSON & 12,600-row raw CSV are bit-for-bit reproducible from pinned Rust simulator
+        run: |
+          cargo run --release --locked -p meridian-audit --example small_miner_viability
+          git diff --exit-code experiments/data/mip0005_small_miner_viability.json experiments/data/mip0005_small_miner_viability_trials.csv
+
+      - name: Run independent Python verifier (3.15M-block boundary replay + 12,600 raw rows + 504 CIs + 36 crossovers)
+        run: python3 scripts/oracle/verify_small_miner_viability.py

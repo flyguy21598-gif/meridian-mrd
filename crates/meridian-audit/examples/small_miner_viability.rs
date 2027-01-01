@@ -315,9 +315,9 @@ fn main() {
     let mut regime_reports = Vec::new();
     let mut trial_verification_samples = Vec::new();
     let mut total_blocks_simulated: u64 = 0;
-    let mut raw_csv_lines: Vec<String> = Vec::with_capacity(3 * NUM_TRIALS * HASHRATES_PPM.len() + 1);
+    let mut raw_csv_lines: Vec<String> = Vec::with_capacity(3 * 3 * NUM_TRIALS * HASHRATES_PPM.len() + 1);
     raw_csv_lines.push(
-        "regime,trial,hashrate_ppm,abs_daily_opex_arcs,control_solo_net,control_solo_cmin,mip0005_solo_net,mip0005_solo_cmin,control_pool_1pct_net,control_pool_1pct_cmin,mip0005_pool_1pct_net,mip0005_pool_1pct_cmin,control_pool_1pct_wk7_net,control_pool_1pct_wk7_cmin,mip0005_pool_1pct_wk7_net,mip0005_pool_1pct_wk7_cmin"
+        "regime,opex_tier,trial,hashrate_ppm,abs_daily_opex_arcs,control_solo_net,control_solo_cmin,mip0005_solo_net,mip0005_solo_cmin,control_pool_1pct_net,control_pool_1pct_cmin,mip0005_pool_1pct_net,mip0005_pool_1pct_cmin,control_pool_2pct_net,control_pool_2pct_cmin,mip0005_pool_2pct_net,mip0005_pool_2pct_cmin,control_pool_1pct_wk7_net,control_pool_1pct_wk7_cmin,mip0005_pool_1pct_wk7_net,mip0005_pool_1pct_wk7_cmin"
             .to_string(),
     );
 
@@ -427,57 +427,21 @@ fn main() {
             }
             assert_eq!(residual, 0, "reservoir conservation violated");
 
-            // Emit exact trial-0 verification sample for independent Python replay check
-            if trial == 0 {
-                let sample_hi = 3; // 0.50% hashrate (5_000 ppm)
-                let sample_opex = (8500u128 * (HASHRATES_PPM[sample_hi] as u128) * reg.expected_net_daily_arcs)
-                    / (10_000u128 * 1_000_000u128);
-                let mut pool_ctrl_1pct = [0u128; DAYS_PER_YEAR];
-                let mut pool_mip_1pct = [0u128; DAYS_PER_YEAR];
-                for d in 0..DAYS_PER_YEAR {
-                    pool_ctrl_1pct[d] = (day_net_ctrl[d] * (HASHRATES_PPM[sample_hi] as u128) * 9_900u128)
-                        / (1_000_000u128 * 10_000u128);
-                    pool_mip_1pct[d] = (day_net_mip[d] * (HASHRATES_PPM[sample_hi] as u128) * 9_900u128)
-                        / (1_000_000u128 * 10_000u128);
-                }
-                let calc_cmin_and_net = |payouts: &[u128; DAYS_PER_YEAR]| -> (i64, u64) {
-                    let mut c: i128 = 0;
-                    let mut m: i128 = 0;
-                    for &p in payouts {
-                        c += (p as i128) - (sample_opex as i128);
-                        if c < m {
-                            m = c;
-                        }
-                    }
-                    (c as i64, if m < 0 { (-m) as u64 } else { 0 })
-                };
-                let (sc_net, sc_cmin) = calc_cmin_and_net(&day_solo_ctrl[sample_hi]);
-                let (sm_net, sm_cmin) = calc_cmin_and_net(&day_solo_mip[sample_hi]);
-                let (pc_net, pc_cmin) = calc_cmin_and_net(&pool_ctrl_1pct);
-                let (pm_net, pm_cmin) = calc_cmin_and_net(&pool_mip_1pct);
+            // Emit exact trial 0 & trial 1 verification seeds/totals for independent Python replay across 0.01%, 0.05%, and 0.50%
+            if trial < 2 {
                 trial_verification_samples.push(json!({
                     "regime": reg.name,
                     "regime_id": reg.id,
                     "trial": trial,
                     "seed": SEED_BASE + reg.id * 1_000_000 + (trial as u64),
-                    "hashrate_ppm": HASHRATES_PPM[sample_hi],
-                    "opex_tier": "opex_85",
-                    "abs_daily_opex_arcs": sample_opex as u64,
                     "total_fees_in_arcs": resv.total_fees_in_arcs as u64,
                     "closing_reservoir_arcs": resv.balance_arcs as u64,
-                    "control_solo_net_arcs": sc_net,
-                    "control_solo_cmin_arcs": sc_cmin,
-                    "mip0005_solo_net_arcs": sm_net,
-                    "mip0005_solo_cmin_arcs": sm_cmin,
-                    "control_pool_1pct_net_arcs": pc_net,
-                    "control_pool_1pct_cmin_arcs": pc_cmin,
-                    "mip0005_pool_1pct_net_arcs": pm_net,
-                    "mip0005_pool_1pct_cmin_arcs": pm_cmin,
+                    "verified_hashrates_ppm": [100, 500, 5_000],
                 }));
             }
 
-            // Record all 4 arms (+ 7-day weekly pool payout timing sensitivity) across all opex tiers and hashrates
-            for (oi, &(_, opex_bps)) in OPEX_TIERS_BPS.iter().enumerate() {
+            // Record all 4 arms (+ 2% pool + 7-day weekly pool payout timing sensitivity) across all opex tiers and hashrates
+            for (oi, &(opex_name, opex_bps)) in OPEX_TIERS_BPS.iter().enumerate() {
                 for (hi, &h_ppm) in HASHRATES_PPM.iter().enumerate() {
                     let abs_daily_opex = (opex_bps as u128 * (h_ppm as u128) * reg.expected_net_daily_arcs)
                         / (10_000u128 * 1_000_000u128);
@@ -487,6 +451,8 @@ fn main() {
 
                     let mut cp1_res = (0i128, 0u128);
                     let mut mp1_res = (0i128, 0u128);
+                    let mut cp2_res = (0i128, 0u128);
+                    let mut mp2_res = (0i128, 0u128);
                     let mut cp1_wk7_res = (0i128, 0u128);
                     let mut mp1_wk7_res = (0i128, 0u128);
 
@@ -523,31 +489,37 @@ fn main() {
                             }
                             cp1_wk7_res = ctrl_pool_wk7[oi][hi].record_trial(&p_ctrl_wk7, abs_daily_opex);
                             mp1_wk7_res = mip_pool_wk7[oi][hi].record_trial(&p_mip_wk7, abs_daily_opex);
+                        } else {
+                            cp2_res = r_cp;
+                            mp2_res = r_mp;
                         }
                     }
 
-                    // Export raw per-trial data for the primary competitive benchmark (opex_85, oi == 1)
-                    if oi == 1 {
-                        raw_csv_lines.push(format!(
-                            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
-                            reg.name,
-                            trial,
-                            h_ppm,
-                            abs_daily_opex,
-                            cs_net,
-                            cs_cmin,
-                            ms_net,
-                            ms_cmin,
-                            cp1_res.0,
-                            cp1_res.1,
-                            mp1_res.0,
-                            mp1_res.1,
-                            cp1_wk7_res.0,
-                            cp1_wk7_res.1,
-                            mp1_wk7_res.0,
-                            mp1_wk7_res.1
-                        ));
-                    }
+                    // Export raw per-trial data for ALL 3 opex tiers and ALL 8 arms (12,600 rows total)
+                    raw_csv_lines.push(format!(
+                        "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                        reg.name,
+                        opex_name,
+                        trial,
+                        h_ppm,
+                        abs_daily_opex,
+                        cs_net,
+                        cs_cmin,
+                        ms_net,
+                        ms_cmin,
+                        cp1_res.0,
+                        cp1_res.1,
+                        mp1_res.0,
+                        mp1_res.1,
+                        cp2_res.0,
+                        cp2_res.1,
+                        mp2_res.0,
+                        mp2_res.1,
+                        cp1_wk7_res.0,
+                        cp1_wk7_res.1,
+                        mp1_wk7_res.0,
+                        mp1_wk7_res.1
+                    ));
                 }
             }
         }

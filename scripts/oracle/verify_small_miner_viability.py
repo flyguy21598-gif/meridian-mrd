@@ -3,18 +3,21 @@
 Small-Miner Economic Viability vs. Conventional Pools.
 
 Independently verifies:
-  1. Spec hash binding (`docs/mip/MIP-0005-small-miner-viability-spec.md`).
-  2. Full 1-year (525,600-block) paired replay of trial 0 across all 3 regimes
-     (1,576,800 blocks total), checking exact integer agreement on:
-       - total_fees_in_arcs, closing_reservoir_arcs, residual == 0
-       - abs_daily_opex_arcs (frozen absolute opex, independent of arm income)
-       - exact net annual income and exact minimum starting capital C_min
-         for all 4 arms (control_solo, mip0005_solo, control_pool_1pct, mip0005_pool_1pct)
-  3. Exact recomputation of all crossover intervals from the committed grid data.
+  1. Full 64-hex SHA-256 attestation of the frozen spec and 12,600-row raw trial CSV.
+  2. Full 1-year (525,600-block) paired replay of trial 0 & trial 1 across all 3 regimes
+     (6 full-year trials = 3,153,600 blocks total), asserting bit-for-bit integer equality
+     on decision-boundary 0.01% (100 ppm), 0.05% (500 ppm), and 0.50% (5,000 ppm) across
+     ALL 3 opex tiers (opex_75, opex_85, opex_92) and ALL 8 arms (432 exact (net, cmin) pairs),
+     plus reservoir conservation residual == 0.
+  3. Complete raw-data recomputation of ALL 12,600 CSV rows -> 504 arm summary cells
+     (mean, median, p95 capital, insolvent counts, Clopper-Pearson 95% CIs) and ALL 36/36
+     claimed crossover intervals directly from the raw CSV (never trusting JSON summaries).
 """
 
+import csv
 import hashlib
 import json
+import math
 import os
 import sys
 
@@ -32,6 +35,18 @@ MAX_TAIL_SUBSIDY_ARCS = 2 * ARCS_PER_MRD
 TARGET_FEE_SECURITY_ARCS = (3 * ARCS_PER_MRD) // 2
 FEE_WINDOW = 30
 MASK64 = (1 << 64) - 1
+OPEX_TIERS = [("opex_75", 7500), ("opex_85", 8500), ("opex_92", 9200)]
+
+ARM_COL_MAP = [
+    ("control_solo", "control_solo_net", "control_solo_cmin"),
+    ("mip0005_solo", "mip0005_solo_net", "mip0005_solo_cmin"),
+    ("control_pool_1pct", "control_pool_1pct_net", "control_pool_1pct_cmin"),
+    ("mip0005_pool_1pct", "mip0005_pool_1pct_net", "mip0005_pool_1pct_cmin"),
+    ("control_pool_2pct", "control_pool_2pct_net", "control_pool_2pct_cmin"),
+    ("mip0005_pool_2pct", "mip0005_pool_2pct_net", "mip0005_pool_2pct_cmin"),
+    ("control_pool_1pct_weekly_7d", "control_pool_1pct_wk7_net", "control_pool_1pct_wk7_cmin"),
+    ("mip0005_pool_1pct_weekly_7d", "mip0005_pool_1pct_wk7_net", "mip0005_pool_1pct_wk7_cmin"),
+]
 
 
 def splitmix64(state: int):
@@ -53,19 +68,6 @@ def phase1_smooth_subsidy(height: int) -> int:
         if sub == 0:
             return 0
     return sub
-
-
-def consensus_block_subsidy(height: int, trailing_avg_fees: int) -> int:
-    if height == 0:
-        return 0
-    smooth = phase1_smooth_subsidy(height - 1)
-    if trailing_avg_fees >= TARGET_FEE_SECURITY_ARCS:
-        tail = MIN_TAIL_SUBSIDY_ARCS
-    else:
-        spread = MAX_TAIL_SUBSIDY_ARCS - MIN_TAIL_SUBSIDY_ARCS
-        reduction = (spread * trailing_avg_fees) // TARGET_FEE_SECURITY_ARCS
-        tail = max(0, MAX_TAIL_SUBSIDY_ARCS - reduction)
-    return max(smooth, tail)
 
 
 def draw_block_fee(regime_id: int, day: int, r_fee: int) -> int:
@@ -108,15 +110,44 @@ def calc_cmin_and_net(daily_payouts, abs_daily_opex):
     return cum, (-min_cum if min_cum < 0 else 0)
 
 
-def compute_crossover_interval(grid_rows, pool_arm_key):
+def cp95(k: int, n: int):
+    def btail(lo_j, hi_j, p):
+        return sum(math.comb(n, j) * (p ** j) * ((1.0 - p) ** (n - j)) for j in range(lo_j, hi_j + 1))
+
+    if k == 0:
+        lo = 0.0
+    else:
+        a, b = 0.0, k / n
+        for _ in range(64):
+            m = 0.5 * (a + b)
+            if btail(k, n, m) < 0.025:
+                a = m
+            else:
+                b = m
+        lo = 0.5 * (a + b)
+    if k == n:
+        hi = 1.0
+    else:
+        a, b = k / n, 1.0
+        for _ in range(64):
+            m = 0.5 * (a + b)
+            if btail(0, k, m) > 0.025:
+                a = m
+            else:
+                b = m
+        hi = 0.5 * (a + b)
+    return [round(lo, 4), round(hi, 4)]
+
+
+def compute_crossover_from_raw(raw_stats_by_hr, hr_labels, pool_arm_key):
     passes = []
-    for row in grid_rows:
-        ms = row["arms"]["mip0005_solo"]
-        pool = row["arms"][pool_arm_key]
+    for hr_ppm, _ in hr_labels:
+        ms = raw_stats_by_hr[hr_ppm]["mip0005_solo"]
+        pool = raw_stats_by_hr[hr_ppm][pool_arm_key]
         ok = (
-            ms["p_insolvency_30d"] <= 0.05
-            and ms["mean_net_annual_arcs"] > pool["mean_net_annual_arcs"]
-            and ms["median_net_annual_arcs"] > pool["median_net_annual_arcs"]
+            ms["p_ins30"] <= 0.05
+            and ms["mean_net"] > pool["mean_net"]
+            and ms["median_net"] > pool["median_net"]
         )
         passes.append(ok)
     first_sustained = None
@@ -125,10 +156,10 @@ def compute_crossover_interval(grid_rows, pool_arm_key):
             first_sustained = k
             break
     if first_sustained is None:
-        return f"> {grid_rows[-1]['hashrate_pct']} (none in tested grid)"
+        return f"> {hr_labels[-1][1]} (none in tested grid)"
     if first_sustained == 0:
-        return f"<= {grid_rows[0]['hashrate_pct']}"
-    return f"[{grid_rows[first_sustained - 1]['hashrate_pct']}, {grid_rows[first_sustained]['hashrate_pct']}]"
+        return f"<= {hr_labels[0][1]}"
+    return f"[{hr_labels[first_sustained - 1][1]}, {hr_labels[first_sustained][1]}]"
 
 
 def main():
@@ -136,19 +167,38 @@ def main():
     spec_sha = hashlib.sha256(open(SPEC_PATH, "rb").read()).hexdigest()
     assert report["spec_sha256"] == spec_sha, "spec_sha256 mismatch"
 
+    csv_path = os.path.join(REPO_ROOT, report["raw_trials_csv"])
+    csv_sha = hashlib.sha256(open(csv_path, "rb").read()).hexdigest()
+    assert csv_sha == report["raw_trials_csv_sha256"], "raw_trials_csv_sha256 mismatch"
+
+    with open(csv_path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == report["raw_trials_csv_rows"] == 12600, f"unexpected CSV row count {len(rows)}"
+
+    # Index raw CSV rows by (regime, opex_tier, trial, hashrate_ppm) and (regime, opex_tier, hashrate_ppm)
+    by_exact = {}
+    by_cell = {}
+    for r in rows:
+        k_exact = (r["regime"], r["opex_tier"], int(r["trial"]), int(r["hashrate_ppm"]))
+        by_exact[k_exact] = r
+        k_cell = (r["regime"], r["opex_tier"], int(r["hashrate_ppm"]))
+        by_cell.setdefault(k_cell, []).append(r)
+
     regime_by_name = {r["regime"]: r for r in report["regimes"]}
     bps = report["reservoir_config"]["immediate_share_bps"]
     div = report["reservoir_config"]["drip_divisor"]
 
-    # 1. Independently replay trial 0 for all 3 regimes (1,576,800 blocks total)
+    # 1. Independently replay trial 0 & trial 1 across ALL 3 regimes (3,153,600 blocks)
+    #    and verify decision-boundary 0.01%, 0.05%, and 0.50% across ALL 3 opex tiers and ALL 8 arms
+    replayed_blocks = 0
+    replayed_arm_pairs = 0
     for sample in report["trial_verification_samples"]:
         reg = regime_by_name[sample["regime"]]
         rid = sample["regime_id"]
+        trial = sample["trial"]
         start_h = reg["start_height"]
-        h_ppm = sample["hashrate_ppm"]
         e_net_daily = reg["expected_net_daily_arcs"]
-        abs_opex = (8500 * h_ppm * e_net_daily) // (10_000 * 1_000_000)
-        assert abs_opex == sample["abs_daily_opex_arcs"], f"{sample['regime']}: opex mismatch"
+        check_hrs = sample["verified_hashrates_ppm"]  # [100, 500, 5000]
 
         rng = sample["seed"]
         resv_bal = 0
@@ -162,16 +212,15 @@ def main():
 
         day_net_ctrl = [0] * DAYS_PER_YEAR
         day_net_mip = [0] * DAYS_PER_YEAR
-        day_solo_ctrl = [0] * DAYS_PER_YEAR
-        day_solo_mip = [0] * DAYS_PER_YEAR
+        day_solo_ctrl = {h: [0] * DAYS_PER_YEAR for h in check_hrs}
+        day_solo_mip = {h: [0] * DAYS_PER_YEAR for h in check_hrs}
 
-        # Precompute Phase-1 smooth subsidy by epoch for speed (identical to phase1_smooth_subsidy)
         smooth_cache = {}
         for day in range(DAYS_PER_YEAR):
             d_ctrl = 0
             d_mip = 0
-            s_ctrl = 0
-            s_mip = 0
+            s_ctrl = {h: 0 for h in check_hrs}
+            s_mip = {h: 0 for h in check_hrs}
             for blk in range(BLOCKS_PER_DAY):
                 b_idx = day * BLOCKS_PER_DAY + blk
                 h = start_h + b_idx
@@ -208,9 +257,10 @@ def main():
                 rev_mip = sub + imm + drip
                 d_ctrl += rev_ctrl
                 d_mip += rev_mip
-                if u_win < h_ppm:
-                    s_ctrl += rev_ctrl
-                    s_mip += rev_mip
+                for hp in check_hrs:
+                    if u_win < hp:
+                        s_ctrl[hp] += rev_ctrl
+                        s_mip[hp] += rev_mip
 
                 if ring_len < FEE_WINDOW:
                     fee_ring[ring_pos] = fee
@@ -222,34 +272,92 @@ def main():
                     fee_ring[ring_pos] = fee
                     ring_sum += fee
                     ring_pos = (ring_pos + 1) % FEE_WINDOW
+                replayed_blocks += 1
 
             day_net_ctrl[day] = d_ctrl
             day_net_mip[day] = d_mip
-            day_solo_ctrl[day] = s_ctrl
-            day_solo_mip[day] = s_mip
+            for hp in check_hrs:
+                day_solo_ctrl[hp][day] = s_ctrl[hp]
+                day_solo_mip[hp][day] = s_mip[hp]
 
         assert total_fees_in == total_imm + total_drip + resv_bal, "conservation residual != 0"
-        assert total_fees_in == sample["total_fees_in_arcs"], f"{sample['regime']}: total_fees_in mismatch"
-        assert resv_bal == sample["closing_reservoir_arcs"], f"{sample['regime']}: closing_reservoir mismatch"
+        assert total_fees_in == sample["total_fees_in_arcs"], f"{sample['regime']} t={trial}: total_fees_in mismatch"
+        assert resv_bal == sample["closing_reservoir_arcs"], f"{sample['regime']} t={trial}: closing_reservoir mismatch"
 
-        pool_ctrl_1 = [(d * h_ppm * 9_900) // (1_000_000 * 10_000) for d in day_net_ctrl]
-        pool_mip_1 = [(d * h_ppm * 9_900) // (1_000_000 * 10_000) for d in day_net_mip]
+        for opex_name, opex_bps in OPEX_TIERS:
+            for hp in check_hrs:
+                abs_opex = (opex_bps * hp * e_net_daily) // (10_000 * 1_000_000)
+                csv_row = by_exact[(sample["regime"], opex_name, trial, hp)]
+                assert int(csv_row["abs_daily_opex_arcs"]) == abs_opex
 
-        sc_net, sc_cmin = calc_cmin_and_net(day_solo_ctrl, abs_opex)
-        sm_net, sm_cmin = calc_cmin_and_net(day_solo_mip, abs_opex)
-        pc_net, pc_cmin = calc_cmin_and_net(pool_ctrl_1, abs_opex)
-        pm_net, pm_cmin = calc_cmin_and_net(pool_mip_1, abs_opex)
+                pool_c1 = [(d * hp * 9_900) // (1_000_000 * 10_000) for d in day_net_ctrl]
+                pool_m1 = [(d * hp * 9_900) // (1_000_000 * 10_000) for d in day_net_mip]
+                pool_c2 = [(d * hp * 9_800) // (1_000_000 * 10_000) for d in day_net_ctrl]
+                pool_m2 = [(d * hp * 9_800) // (1_000_000 * 10_000) for d in day_net_mip]
 
-        assert sc_net == sample["control_solo_net_arcs"] and sc_cmin == sample["control_solo_cmin_arcs"]
-        assert sm_net == sample["mip0005_solo_net_arcs"] and sm_cmin == sample["mip0005_solo_cmin_arcs"]
-        assert pc_net == sample["control_pool_1pct_net_arcs"] and pc_cmin == sample["control_pool_1pct_cmin_arcs"]
-        assert pm_net == sample["mip0005_pool_1pct_net_arcs"] and pm_cmin == sample["mip0005_pool_1pct_cmin_arcs"]
+                pool_c1_wk7 = [0] * DAYS_PER_YEAR
+                pool_m1_wk7 = [0] * DAYS_PER_YEAR
+                ac = am = 0
+                for d in range(DAYS_PER_YEAR):
+                    ac += pool_c1[d]
+                    am += pool_m1[d]
+                    if d % 7 == 6 or d + 1 == DAYS_PER_YEAR:
+                        pool_c1_wk7[d] = ac
+                        pool_m1_wk7[d] = am
+                        ac = am = 0
 
-    # 2. Verify all crossover intervals and zero reservoir residuals across the full report
+                series_map = {
+                    "control_solo": day_solo_ctrl[hp],
+                    "mip0005_solo": day_solo_mip[hp],
+                    "control_pool_1pct": pool_c1,
+                    "mip0005_pool_1pct": pool_m1,
+                    "control_pool_2pct": pool_c2,
+                    "mip0005_pool_2pct": pool_m2,
+                    "control_pool_1pct_weekly_7d": pool_c1_wk7,
+                    "mip0005_pool_1pct_weekly_7d": pool_m1_wk7,
+                }
+                for arm_key, net_col, cmin_col in ARM_COL_MAP:
+                    net_v, cmin_v = calc_cmin_and_net(series_map[arm_key], abs_opex)
+                    assert int(csv_row[net_col]) == net_v, f"{sample['regime']}/{opex_name}/t={trial}/h={hp}/{arm_key} net mismatch"
+                    assert int(csv_row[cmin_col]) == cmin_v, f"{sample['regime']}/{opex_name}/t={trial}/h={hp}/{arm_key} cmin mismatch"
+                    replayed_arm_pairs += 1
+
+    # 2. Independently recompute ALL 504 arm summary cells & ALL 36 crossover intervals directly from the 12,600-row raw CSV
+    ci_checks = 0
+    crossover_checks = 0
     for reg in report["regimes"]:
         assert reg["max_reservoir_residual_arcs"] == 0
         for ot in reg["opex_tiers"]:
-            grid = ot["grid"]
+            opex_name = ot["opex_tier"]
+            raw_stats_by_hr = {}
+            hr_labels = []
+            for grow in ot["grid"]:
+                hp = grow["hashrate_ppm"]
+                hr_labels.append((hp, grow["hashrate_pct"]))
+                trows = by_cell[(reg["regime"], opex_name, hp)]
+                assert len(trows) == 200
+                opex = grow["abs_daily_opex_arcs"]
+                raw_stats_by_hr[hp] = {}
+                for arm_key, net_col, cmin_col in ARM_COL_MAP:
+                    arm_json = grow["arms"][arm_key]
+                    nets = sorted(int(r[net_col]) for r in trows)
+                    cmins = sorted(int(r[cmin_col]) for r in trows)
+                    mean_net = int(round(sum(nets) / 200.0))
+                    ins30 = sum(1 for c in cmins if c > opex * 30)
+                    ins90 = sum(1 for c in cmins if c > opex * 90)
+                    assert abs(mean_net - arm_json["mean_net_annual_arcs"]) <= 1, f"{reg['regime']}/{opex_name}/{arm_key} mean mismatch"
+                    assert nets[100] == arm_json["median_net_annual_arcs"], f"{reg['regime']}/{opex_name}/{arm_key} median mismatch"
+                    assert cmins[189] == arm_json["min_capital_p95_arcs"], f"{reg['regime']}/{opex_name}/{arm_key} p95 cap mismatch"
+                    assert ins30 == arm_json["insolvent_30d_count"], f"{reg['regime']}/{opex_name}/{arm_key} ins30 mismatch"
+                    assert cp95(ins30, 200) == arm_json["p_insolvency_30d_ci95"], f"{reg['regime']}/{opex_name}/{arm_key} ci30 mismatch"
+                    assert cp95(ins90, 200) == arm_json["p_insolvency_90d_ci95"], f"{reg['regime']}/{opex_name}/{arm_key} ci90 mismatch"
+                    raw_stats_by_hr[hp][arm_key] = {
+                        "mean_net": arm_json["mean_net_annual_arcs"],
+                        "median_net": nets[100],
+                        "p_ins30": ins30 / 200.0,
+                    }
+                    ci_checks += 1
+
             ci = ot["crossover_intervals_at_30d_cap_alpha_5pct"]
             for key, pool_arm in [
                 ("mip0005_solo_vs_control_pool_1pct", "control_pool_1pct"),
@@ -257,86 +365,15 @@ def main():
                 ("mip0005_solo_vs_control_pool_2pct", "control_pool_2pct"),
                 ("mip0005_solo_vs_mip0005_pool_2pct", "mip0005_pool_2pct"),
             ]:
-                expected = compute_crossover_interval(grid, pool_arm)
-                assert ci[key] == expected, f"{reg['regime']}/{ot['opex_tier']}/{key}: {ci[key]} != {expected}"
-
-    # 3. Independently verify raw per-trial CSV hash, all 4,200 opex_85 rows, weekly payout timing, and Clopper-Pearson 95% CIs
-    import csv
-    import math
-
-    def cp95(k: int, n: int):
-        def btail(lo_j, hi_j, p):
-            return sum(math.comb(n, j) * (p ** j) * ((1.0 - p) ** (n - j)) for j in range(lo_j, hi_j + 1))
-
-        if k == 0:
-            lo = 0.0
-        else:
-            a, b = 0.0, k / n
-            for _ in range(64):
-                m = 0.5 * (a + b)
-                if btail(k, n, m) < 0.025:
-                    a = m
-                else:
-                    b = m
-            lo = 0.5 * (a + b)
-        if k == n:
-            hi = 1.0
-        else:
-            a, b = k / n, 1.0
-            for _ in range(64):
-                m = 0.5 * (a + b)
-                if btail(0, k, m) > 0.025:
-                    a = m
-                else:
-                    b = m
-            hi = 0.5 * (a + b)
-        return [round(lo, 4), round(hi, 4)]
-
-    csv_path = os.path.join(REPO_ROOT, report["raw_trials_csv"])
-    csv_sha = hashlib.sha256(open(csv_path, "rb").read()).hexdigest()
-    assert csv_sha == report["raw_trials_csv_sha256"], "raw_trials_csv_sha256 mismatch"
-
-    grouped = {}
-    with open(csv_path, newline="") as f:
-        reader = csv.DictReader(f)
-        rows = list(reader)
-    assert len(rows) == report["raw_trials_csv_rows"] == 4200, f"unexpected CSV row count {len(rows)}"
-    for r in rows:
-        grouped.setdefault((r["regime"], int(r["hashrate_ppm"])), []).append(r)
-
-    arm_col_map = [
-        ("control_solo", "control_solo_net", "control_solo_cmin"),
-        ("mip0005_solo", "mip0005_solo_net", "mip0005_solo_cmin"),
-        ("control_pool_1pct", "control_pool_1pct_net", "control_pool_1pct_cmin"),
-        ("mip0005_pool_1pct", "mip0005_pool_1pct_net", "mip0005_pool_1pct_cmin"),
-        ("control_pool_1pct_weekly_7d", "control_pool_1pct_wk7_net", "control_pool_1pct_wk7_cmin"),
-        ("mip0005_pool_1pct_weekly_7d", "mip0005_pool_1pct_wk7_net", "mip0005_pool_1pct_wk7_cmin"),
-    ]
-    ci_checks = 0
-    for reg in report["regimes"]:
-        opex85 = [ot for ot in reg["opex_tiers"] if ot["opex_tier"] == "opex_85"][0]
-        for grow in opex85["grid"]:
-            trows = grouped[(reg["regime"], grow["hashrate_ppm"])]
-            assert len(trows) == 200
-            opex = grow["abs_daily_opex_arcs"]
-            for arm_key, net_col, cmin_col in arm_col_map:
-                arm_json = grow["arms"][arm_key]
-                nets = sorted(int(r[net_col]) for r in trows)
-                cmins = sorted(int(r[cmin_col]) for r in trows)
-                ins30 = sum(1 for c in cmins if c > opex * 30)
-                ins90 = sum(1 for c in cmins if c > opex * 90)
-                assert nets[100] == arm_json["median_net_annual_arcs"], f"{reg['regime']}/{arm_key} median mismatch"
-                assert cmins[189] == arm_json["min_capital_p95_arcs"], f"{reg['regime']}/{arm_key} p95 cap mismatch"
-                assert ins30 == arm_json["insolvent_30d_count"], f"{reg['regime']}/{arm_key} ins30 mismatch"
-                assert cp95(ins30, 200) == arm_json["p_insolvency_30d_ci95"], f"{reg['regime']}/{arm_key} ci30 mismatch"
-                assert cp95(ins90, 200) == arm_json["p_insolvency_90d_ci95"], f"{reg['regime']}/{arm_key} ci90 mismatch"
-                ci_checks += 1
+                expected = compute_crossover_from_raw(raw_stats_by_hr, hr_labels, pool_arm)
+                assert ci[key] == expected, f"{reg['regime']}/{opex_name}/{key}: {ci[key]} != {expected}"
+                crossover_checks += 1
 
     print(
         f"[MEASURED] SMALL-MINER VIABILITY PYTHON VERIFIER PASS: "
         f"spec_sha256={spec_sha} csv_sha256={csv_sha} "
-        f"replayed_blocks={3 * DAYS_PER_YEAR * BLOCKS_PER_DAY} "
-        f"raw_csv_rows={len(rows)} ci_checks={ci_checks} crossover_checks=36 residual=0"
+        f"replayed_blocks={replayed_blocks} replayed_arm_pairs={replayed_arm_pairs} "
+        f"raw_csv_rows={len(rows)} ci_checks={ci_checks} crossover_checks={crossover_checks} residual=0"
     )
 
 

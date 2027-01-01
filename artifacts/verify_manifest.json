@@ -32,8 +32,8 @@
       "bytes": 6009896
     },
     "crates/meridian-audit/examples/small_miner_viability.rs": {
-      "sha256": "857b8b8fe6cde69dc57e48c823e3c9abd28c55212cbc89a0a0cb13a8b9054eaa",
-      "bytes": 29702
+      "sha256": "607bf15fe5a96943caa36b13a87835bf3d647a95f83670d9d344b49dd0cf7df7",
+      "bytes": 28046
     },
     "crates/meridian-audit/src/common.rs": {
       "sha256": "b593e414de2d07fc00c7987b5110cd87c00d922baec059a955f747cc5b5da233",
@@ -264,12 +264,12 @@
       "bytes": 4649
     },
     "experiments/data/mip0005_small_miner_viability.json": {
-      "sha256": "c3edbe06e56970a00d33d5523ac1152bdf376c43e22ac19bae20ab108d371434",
-      "bytes": 487623
+      "sha256": "d80f615f5372b228d518a1519931fb521615cd94eb886eb2fb5143f895b5d35e",
+      "bytes": 487349
     },
     "experiments/data/mip0005_small_miner_viability_trials.csv": {
-      "sha256": "2fbace710063e598bc5edc5b18822a4dde3a731ccc1fefa1f654aa5d487e4905",
-      "bytes": 661749
+      "sha256": "f934527b7207fd4f5b514a71ed9e8d5043d406532a1a17116d4e60fbf142a426",
+      "bytes": 2453883
     },
     "experiments/data/simulation_experiments.csv": {
       "sha256": "347512b8a8b48051b9ce6445ab0bdc2685627b9e25c3cd0c58e15bf28d3a8884",
@@ -416,8 +416,8 @@
       "bytes": 4193
     },
     "docs/mip/MIP-0005-small-miner-viability-results.md": {
-      "sha256": "9221ba883d8abe2a67ca7ec1f4781733abba1346f07bc303ee49af56ee3ef27b",
-      "bytes": 8343
+      "sha256": "4c1024df3197ceb29042b60d0d67152fbf82eb13d4d678f85c81d77f0dda42b6",
+      "bytes": 8681
     },
     "docs/mip/MIP-0005-small-miner-viability-spec.md": {
       "sha256": "1496df0a9d928b55a51ca76f5a25b0243667d3267eb02511f25959150f8a85d7",
@@ -496,8 +496,8 @@
       "bytes": 11340
     },
     "scripts/oracle/verify_small_miner_viability.py": {
-      "sha256": "d6467a3f62223cb297c9d97947645f1b86d3a6f2c7e7232ac84927ccd60289d0",
-      "bytes": 13911
+      "sha256": "5a8de928370abd36a9ddda32a37e54830a02cd0ae85dbc20fd6e22455aa558af",
+      "bytes": 15917
     },
     "deploy/cloudrun-gateway/package.json": {
       "sha256": "b8b924ce286f3f949adb3f9060d288af1559b538bc446b8e162227a0bbd73238",

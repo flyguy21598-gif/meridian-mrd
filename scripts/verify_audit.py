@@ -94,13 +94,23 @@ def main():
         if p.is_file():
             files_to_hash.append(p)
     # 4. experiments/data, experiments/graphs, docs, scripts/oracle, deploy/cloudrun-gateway
+    # Strictly exclude non-reproducible cache/bytecode files (__pycache__, *.pyc, *.pyo, .DS_Store, node_modules)
+    def is_reproducible(path: Path) -> bool:
+        if not path.is_file():
+            return False
+        if any(part in ("__pycache__", "node_modules", ".pytest_cache") for part in path.parts):
+            return False
+        if path.suffix in (".pyc", ".pyo") or path.name == ".DS_Store":
+            return False
+        return True
+
     for sub in ["experiments/data", "experiments/graphs", "docs", "scripts/oracle", "deploy/cloudrun-gateway"]:
         for p in sorted((ROOT / sub).rglob("*")):
-            if p.is_file():
+            if is_reproducible(p):
                 files_to_hash.append(p)
     # 5. artifacts/ (excluding verify_manifest.json itself)
     for p in sorted((ROOT / "artifacts").rglob("*")):
-        if p.is_file() and p.name != "verify_manifest.json":
+        if is_reproducible(p) and p.name != "verify_manifest.json":
             files_to_hash.append(p)
 
     actual_manifest = {}

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 238,
+  "total_attested_files": 246,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -403,21 +403,53 @@
       "sha256": "4dd5d756b1bd0fc37d5449fa7cfc172c6a409eced6bfc2835e3bea701b075504",
       "bytes": 4193
     },
+    "docs/protocol/01_PROOF_BEFORE_COMPLETION.md": {
+      "sha256": "37a7883c78d94a7fb4a99762b3f4c7df28bc3c2019acc6ca83adb1fe8d89e54c",
+      "bytes": 494
+    },
+    "docs/protocol/02_CONSENSUS_SAFETY_AND_PARITY.md": {
+      "sha256": "a1b1cb00bc134302d7475eb6a277626ea0153e942829c5d631f7a172c44d2cfa",
+      "bytes": 918
+    },
+    "docs/protocol/03_FORMAL_VERIFICATION_AND_BOUNDS.md": {
+      "sha256": "3174342e8d5afa1adb07b88ea158a68615e4c2756c9a00b2499f8221aa81a2c6",
+      "bytes": 854
+    },
+    "docs/protocol/04_REPRODUCIBLE_BUILD_AND_MANIFEST.md": {
+      "sha256": "b5bc81ba242721beb9f8c46af1e2dc2cd5e5b6452435e2b92105cfc64d801c1c",
+      "bytes": 807
+    },
+    "docs/protocol/05_ADVERSARIAL_AND_NEGATIVE_TESTING.md": {
+      "sha256": "822c85ede8367efe5bf4c52ab5cb9694f1cd63fbed23eaef5e8f8188189e5c32",
+      "bytes": 739
+    },
+    "docs/protocol/06_BACKUP_RECOVERY_AND_REPLAY.md": {
+      "sha256": "df1dfc46f9590d3672e88aaca1f3ec45421a4d48354825c5217e128b873ba216",
+      "bytes": 785
+    },
+    "docs/protocol/07_CRYPTOGRAPHY_AND_KEY_HYGIENE.md": {
+      "sha256": "bf44deed312985c3a460ed1f748dd29c0c351365ad40de51c8bac93fd06d49f0",
+      "bytes": 835
+    },
+    "docs/protocol/08_INFRASTRUCTURE_AND_GATEWAY_TRUTH.md": {
+      "sha256": "bb2543ec00c64b6bced8d8052ed66444ad0c08fd3d557acc2919d888edf42b6e",
+      "bytes": 865
+    },
+    "docs/protocol/09_MONETARY_CHANGE_AND_ACTIVATION_GATE.md": {
+      "sha256": "b422080b689dc2fbd3429aa946261e9e221a9e98c3cbffa8366f79fa47332df9",
+      "bytes": 1127
+    },
+    "docs/protocol/10_EVIDENCE_LEDGER_AND_INCIDENT_PRESERVATION.md": {
+      "sha256": "31e240ff7ddc2a2780f043bfb776981f599ea9a0dd481b313966772d5c127dbb",
+      "bytes": 1770
+    },
     "docs/protocol/ENGINEERING_ACCEPTANCE.md": {
       "sha256": "496d972e0118a0de7bbd68300dd96d405de797bde1ec092271852fba681dfaaa",
       "bytes": 3888
     },
     "docs/protocol/acceptance.lock.json": {
-      "sha256": "518bd4f2eeec403bc285d7434ffa8cc842cf1305b9a7180642cc8709fd6b6770",
-      "bytes": 1822
-    },
-    "scripts/oracle/__pycache__/blake3_ref.cpython-312.pyc": {
-      "sha256": "d6c7010a8b0d44a834e5583e86c3e63dd6771b17bb46f8f6f2b8c65e53067cb6",
-      "bytes": 7700
-    },
-    "scripts/oracle/__pycache__/core_oracle.cpython-312.pyc": {
-      "sha256": "976bd1c9e3043533150a81f91142c9d73e8abd797efd5b0d2be600abe3ba8e3c",
-      "bytes": 12997
+      "sha256": "c3aea598df97813d5a579c698ddcc666aa7d56c97d72700ad9d6dba8870e28d1",
+      "bytes": 3530
     },
     "scripts/oracle/blake3_ref.py": {
       "sha256": "b321a94337cb11388ae29ab82f9f96c572009b2f21c0ac529ce2e5062c61769c",

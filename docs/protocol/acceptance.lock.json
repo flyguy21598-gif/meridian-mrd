@@ -27,17 +27,57 @@
       "sha256": "496d972e0118a0de7bbd68300dd96d405de797bde1ec092271852fba681dfaaa",
       "bytes": 3888
     },
+    "docs/protocol/01_PROOF_BEFORE_COMPLETION.md": {
+      "sha256": "37a7883c78d94a7fb4a99762b3f4c7df28bc3c2019acc6ca83adb1fe8d89e54c",
+      "bytes": 494
+    },
+    "docs/protocol/02_CONSENSUS_SAFETY_AND_PARITY.md": {
+      "sha256": "a1b1cb00bc134302d7475eb6a277626ea0153e942829c5d631f7a172c44d2cfa",
+      "bytes": 918
+    },
+    "docs/protocol/03_FORMAL_VERIFICATION_AND_BOUNDS.md": {
+      "sha256": "3174342e8d5afa1adb07b88ea158a68615e4c2756c9a00b2499f8221aa81a2c6",
+      "bytes": 854
+    },
+    "docs/protocol/04_REPRODUCIBLE_BUILD_AND_MANIFEST.md": {
+      "sha256": "b5bc81ba242721beb9f8c46af1e2dc2cd5e5b6452435e2b92105cfc64d801c1c",
+      "bytes": 807
+    },
+    "docs/protocol/05_ADVERSARIAL_AND_NEGATIVE_TESTING.md": {
+      "sha256": "822c85ede8367efe5bf4c52ab5cb9694f1cd63fbed23eaef5e8f8188189e5c32",
+      "bytes": 739
+    },
+    "docs/protocol/06_BACKUP_RECOVERY_AND_REPLAY.md": {
+      "sha256": "df1dfc46f9590d3672e88aaca1f3ec45421a4d48354825c5217e128b873ba216",
+      "bytes": 785
+    },
+    "docs/protocol/07_CRYPTOGRAPHY_AND_KEY_HYGIENE.md": {
+      "sha256": "bf44deed312985c3a460ed1f748dd29c0c351365ad40de51c8bac93fd06d49f0",
+      "bytes": 835
+    },
+    "docs/protocol/08_INFRASTRUCTURE_AND_GATEWAY_TRUTH.md": {
+      "sha256": "bb2543ec00c64b6bced8d8052ed66444ad0c08fd3d557acc2919d888edf42b6e",
+      "bytes": 865
+    },
+    "docs/protocol/09_MONETARY_CHANGE_AND_ACTIVATION_GATE.md": {
+      "sha256": "b422080b689dc2fbd3429aa946261e9e221a9e98c3cbffa8366f79fa47332df9",
+      "bytes": 1127
+    },
+    "docs/protocol/10_EVIDENCE_LEDGER_AND_INCIDENT_PRESERVATION.md": {
+      "sha256": "31e240ff7ddc2a2780f043bfb776981f599ea9a0dd481b313966772d5c127dbb",
+      "bytes": 1770
+    },
     "scripts/verify_acceptance.py": {
-      "sha256": "393cd068860ff6eebbfb3cf6447735145a7368403d3a2d690cf6b61e34637410",
-      "bytes": 9633
+      "sha256": "b0b70fd377b4d7036f3d36fc3374e31e2f9f9a68223b4104c024b1ebf4758a86",
+      "bytes": 10218
     },
     ".github/workflows/acceptance.yml": {
       "sha256": "4e696715900576a4125349f249d7395b5f52074cd185c30d522f9c9ae0df36f7",
       "bytes": 1447
     },
     "scripts/verify_audit.py": {
-      "sha256": "bb1c29f7615ba490cde55b69c106b79b62d2d052ae90a56653745795ddcff32f",
-      "bytes": 9085
+      "sha256": "765ac33f8d0716c03e68be2f054d87b1a0cd4f0981c6ca419bbea05493e46b56",
+      "bytes": 9554
     },
     "scripts/oracle/verify_mip0005_reservoir.py": {
       "sha256": "a01f32c079f49a23b07d4f50325fba6b10bae33decd4352e122c88f4d7acbcf2",

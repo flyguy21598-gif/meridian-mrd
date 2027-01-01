@@ -219,6 +219,9 @@ def check_replay_archives(replay_dir, out_path):
         maturity = int(meta["coinbase_maturity"])
         hrp_prefix = meta["address_hrp"] + "1"
         genesis_bits = int(meta["genesis_bits"])
+        mip0005_act = meta.get("mip0005_activation_height")
+        mip0005_bps = int(meta.get("mip0005_immediate_share_bps", 4000))
+        mip0005_div = int(meta.get("mip0005_drip_divisor", 144))
         blocks = json.load(open(os.path.join(cdir, "blocks.json")))
         outcome = json.load(open(os.path.join(cdir, "outcome.json")))
         # Build block map by hash and find heaviest valid chain from genesis (height 0)
@@ -253,6 +256,7 @@ def check_replay_archives(replay_dir, out_path):
         fee_history = []
         fee_window = int(meta.get("fee_window_blocks", 30))
         total_subsidy_bound = 0
+        reservoir_balance = 0
         strict_rules_ok = True
         for b in chain:
             h = b["header"]["height"]
@@ -298,7 +302,16 @@ def check_replay_archives(replay_dir, out_path):
                         block_fees += in_sum - out_sum
                 for vo, o in enumerate(tx["outputs"]):
                     utxos[(tid, vo)] = (tid, vo, o["amount"], o["recipient"], h, ti == 0)
-            if cb_out > subsidy + block_fees:
+            if mip0005_act is not None and h >= int(mip0005_act):
+                immediate = (block_fees * mip0005_bps) // 10_000
+                deposit = block_fees - immediate
+                pool = reservoir_balance + deposit
+                drip = pool // mip0005_div
+                reservoir_balance = pool - drip
+                max_cb = subsidy + immediate + drip
+            else:
+                max_cb = subsidy + block_fees
+            if cb_out > max_cb:
                 strict_rules_ok = False
             fee_history.append(block_fees)
         canonical = sorted(utxos.values(), key=lambda x: (x[0], x[1]))
@@ -306,19 +319,27 @@ def check_replay_archives(replay_dir, out_path):
         py_utxo_digest = hashlib.sha256(canonical_json).hexdigest()
         py_supply = sum(x[2] for x in canonical)
         rust_node0 = outcome["nodes"][0]
+        exp_reservoir = int(rust_node0.get("reservoir_balance_arcs", 0))
+        reservoir_match = (reservoir_balance == exp_reservoir)
+        conservation_ok = (py_supply + reservoir_balance <= total_subsidy_bound)
+        if "cumulative_subsidies_arcs" in rust_node0:
+            conservation_ok = conservation_ok and (py_supply + reservoir_balance == int(rust_node0["cumulative_subsidies_arcs"]))
         ok = (
             strict_rules_ok
             and best_h == rust_node0["tip_hash"]
             and str(work[best_h]) == rust_node0["cum_work"]
             and py_supply == rust_node0["total_supply_arcs"]
-            and py_supply <= total_subsidy_bound
+            and conservation_ok
+            and reservoir_match
             and py_utxo_digest == rust_node0["utxo_digest_sha256"]
         )
         results.append({
             "case": name, "tip_match": best_h == rust_node0["tip_hash"],
             "work_match": str(work[best_h]) == rust_node0["cum_work"],
             "strict_utxo_and_coinbase_rules": strict_rules_ok,
-            "supply_conserved": py_supply == rust_node0["total_supply_arcs"] and py_supply <= total_subsidy_bound,
+            "supply_conserved": py_supply == rust_node0["total_supply_arcs"] and conservation_ok,
+            "reservoir_balance_arcs": reservoir_balance,
+            "reservoir_match": reservoir_match,
             "utxo_digest_match": py_utxo_digest == rust_node0["utxo_digest_sha256"],
             "all_ok": ok,
         })

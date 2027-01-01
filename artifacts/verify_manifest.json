@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mainnet_launch_blocked": true,
-  "total_attested_files": 247,
+  "total_attested_files": 252,
   "registered_claims_checked": 17,
   "matrix_claims_checked": 21,
   "verification_passed": true,
@@ -82,6 +82,10 @@
     "crates/meridian-audit/src/wal.rs": {
       "sha256": "4f155dd05ef4500656fc35f219580a5002922de46ee9df00d998f92858962616",
       "bytes": 15460
+    },
+    "crates/meridian-audit/tests/mip0005_parity.rs": {
+      "sha256": "a262320ce1ca9be0937e68e9a86440f2f13266e26ceb75b1bf8eecce11d64fff",
+      "bytes": 19389
     },
     "crates/meridian-cli/src/main.rs": {
       "sha256": "75c13a048479edd09d6819f99b9e3dc21ccae34342c882209e2b67dd9a9f6519",
@@ -464,8 +468,8 @@
       "bytes": 6236
     },
     "scripts/oracle/diff_crypto_and_chain.py": {
-      "sha256": "092eac7cf5faff5ebc652611ec0aa6961fe03f370468a114312fb62872fcb5ac",
-      "bytes": 16657
+      "sha256": "18cba25f8ab22f0e3be965495821c24261b48b8c96c5c70fd972808a79e2e93c",
+      "bytes": 17813
     },
     "scripts/oracle/diff_vectors.py": {
       "sha256": "60bb751cc919a4391a6ecddcfa542ad2e924bd0c05a28d9e1b9cbe389fe8313f",
@@ -978,6 +982,22 @@
     "artifacts/replay/replay_verify.json": {
       "sha256": "a9e07edc37b62a38bfb8ed90aac77eae1855eac9ead65578ad3be0c8d8c4877c",
       "bytes": 6817
+    },
+    "artifacts/replay_mip0005/mip0005_activated_30blks/blocks.json": {
+      "sha256": "daaf3213bdb18583bf40c8d0641f65799de148a8c69810ea8fca5708b33575cc",
+      "bytes": 52655
+    },
+    "artifacts/replay_mip0005/mip0005_activated_30blks/meta.json": {
+      "sha256": "3d55281812a3fc4e3c84010f3a3bc4f3dd054f6aa0c0f1db23f7de4a3315e817",
+      "bytes": 361
+    },
+    "artifacts/replay_mip0005/mip0005_activated_30blks/outcome.json": {
+      "sha256": "9e6c33f211a12416c1d604be8e0cecae605cbaeb0cded8457ba52659f3a5c773",
+      "bytes": 530
+    },
+    "artifacts/replay_mip0005/replay_index.json": {
+      "sha256": "cb28f74f1a092b59210606b2de0a58d83874e7bd61b57563b03dd9296800969c",
+      "bytes": 515
     },
     "artifacts/repro_build/repro_build_report.json": {
       "sha256": "9ce1096dc2e81d9640dfb23b5550231388d95641da8d9ff855cefdc87e226bfd",

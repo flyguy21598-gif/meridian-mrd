@@ -22,10 +22,12 @@ type ReplayIndex struct {
 
 type ReplayOutcome struct {
 	Nodes []struct {
-		TipHash         string `json:"tip_hash"`
-		CumWork         string `json:"cum_work"`
-		TotalSupplyArcs uint64 `json:"total_supply_arcs"`
-		UtxoDigest      string `json:"utxo_digest_sha256"`
+		TipHash                 string `json:"tip_hash"`
+		CumWork                 string `json:"cum_work"`
+		TotalSupplyArcs         uint64 `json:"total_supply_arcs"`
+		UtxoDigest              string `json:"utxo_digest_sha256"`
+		ReservoirBalanceArcs    uint64 `json:"reservoir_balance_arcs"`
+		CumulativeSubsidiesArcs uint64 `json:"cumulative_subsidies_arcs"`
 	} `json:"nodes"`
 }
 
@@ -182,29 +184,50 @@ func addU64(a, b uint64) (uint64, error) {
 	return a + b, nil
 }
 
+type MIP0005Config struct {
+	Enabled           bool
+	ActivationHeight  uint64
+	ImmediateShareBps uint64
+	DripDivisor       uint64
+}
+
 // replayChainStrict validates Merkle roots, coinbase outputs, UTXO existence/maturity,
 // per-tx value conservation, overflow safety, and exact per-block coinbase subsidy + fee bounds
-// using a sliding trailing fee window (matching Rust's trailing_avg_fees).
+// using a sliding trailing fee window (matching Rust's trailing_avg_fees), with MIP-0005 disabled.
 func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix string) (utxoDigest string, totalSupply uint64, subsidyBound uint64, err error) {
+	dig, sup, bound, resv, err := replayChainStrictWithMIP0005(chain, coinbaseMaturity, hrpPrefix, MIP0005Config{Enabled: false})
+	if err == nil && resv != 0 {
+		return "", 0, 0, fmt.Errorf("unexpected non-zero reservoir %d with MIP-0005 disabled", resv)
+	}
+	return dig, sup, bound, err
+}
+
+func replayChainStrictWithMIP0005(
+	chain []BlockJSON,
+	coinbaseMaturity uint64,
+	hrpPrefix string,
+	mip MIP0005Config,
+) (utxoDigest string, totalSupply uint64, subsidyBound uint64, reservoirBalance uint64, err error) {
 	const defaultFeeWindow = 30
 	utxos := make(map[utxoKey]utxoEntry)
 	feeHistory := make([]uint64, 0, defaultFeeWindow)
+	resv := new(big.Int)
 	for _, b := range chain {
 		h := b.Header.Height
 		if len(b.Transactions) == 0 {
-			return "", 0, 0, fmt.Errorf("block %d has no transactions", h)
+			return "", 0, 0, 0, fmt.Errorf("block %d has no transactions", h)
 		}
 		txids := make([][32]byte, len(b.Transactions))
 		for i := range b.Transactions {
 			id, err := computeTxID(&b.Transactions[i])
 			if err != nil {
-				return "", 0, 0, err
+				return "", 0, 0, 0, err
 			}
 			txids[i] = id
 		}
 		mr := ComputeMerkleRoot(txids)
 		if hex.EncodeToString(mr[:]) != b.Header.MerkleRoot {
-			return "", 0, 0, fmt.Errorf("block %d merkle root mismatch", h)
+			return "", 0, 0, 0, fmt.Errorf("block %d merkle root mismatch", h)
 		}
 
 		var avgFees uint64
@@ -224,27 +247,27 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 		subsidy := ConsensusBlockSubsidy(h, avgFees)
 		subsidyBound, err = addU64(subsidyBound, subsidy)
 		if err != nil {
-			return "", 0, 0, err
+			return "", 0, 0, 0, err
 		}
 
 		cb := &b.Transactions[0]
 		if len(cb.Inputs) != 0 || len(cb.Witnesses) != 1 || cb.Witnesses[0].Coinbase == nil {
-			return "", 0, 0, fmt.Errorf("block %d tx 0 is not valid coinbase", h)
+			return "", 0, 0, 0, fmt.Errorf("block %d tx 0 is not valid coinbase", h)
 		}
 		if cb.Witnesses[0].Coinbase.Height != h {
-			return "", 0, 0, fmt.Errorf("block %d coinbase height mismatch", h)
+			return "", 0, 0, 0, fmt.Errorf("block %d coinbase height mismatch", h)
 		}
 		var cbOut uint64
 		for _, o := range cb.Outputs {
 			if o.Amount == 0 {
-				return "", 0, 0, fmt.Errorf("block %d zero-value coinbase output", h)
+				return "", 0, 0, 0, fmt.Errorf("block %d zero-value coinbase output", h)
 			}
 			if !strings.HasPrefix(o.Recipient, hrpPrefix) {
-				return "", 0, 0, fmt.Errorf("block %d wrong-network coinbase recipient %s", h, o.Recipient)
+				return "", 0, 0, 0, fmt.Errorf("block %d wrong-network coinbase recipient %s", h, o.Recipient)
 			}
 			cbOut, err = addU64(cbOut, o.Amount)
 			if err != nil {
-				return "", 0, 0, err
+				return "", 0, 0, 0, err
 			}
 		}
 
@@ -254,43 +277,43 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 			tidHex := hex.EncodeToString(txids[ti][:])
 			if ti > 0 {
 				if len(tx.Inputs) == 0 || len(tx.Outputs) == 0 {
-					return "", 0, 0, fmt.Errorf("block %d tx %d empty inputs/outputs", h, ti)
+					return "", 0, 0, 0, fmt.Errorf("block %d tx %d empty inputs/outputs", h, ti)
 				}
 				var inSum uint64
 				for _, inp := range tx.Inputs {
 					k := utxoKey{txid: inp.Prevout.TxID, vout: inp.Prevout.Vout}
 					prev, ok := utxos[k]
 					if !ok {
-						return "", 0, 0, fmt.Errorf("block %d tx %d missing or double-spent input %s:%d", h, ti, k.txid, k.vout)
+						return "", 0, 0, 0, fmt.Errorf("block %d tx %d missing or double-spent input %s:%d", h, ti, k.txid, k.vout)
 					}
 					if prev.isCoinbase && h < prev.height+coinbaseMaturity {
-						return "", 0, 0, fmt.Errorf("block %d tx %d immature coinbase spend (created at %d)", h, ti, prev.height)
+						return "", 0, 0, 0, fmt.Errorf("block %d tx %d immature coinbase spend (created at %d)", h, ti, prev.height)
 					}
 					delete(utxos, k)
 					inSum, err = addU64(inSum, prev.amount)
 					if err != nil {
-						return "", 0, 0, err
+						return "", 0, 0, 0, err
 					}
 				}
 				var outSum uint64
 				for _, o := range tx.Outputs {
 					if o.Amount == 0 {
-						return "", 0, 0, fmt.Errorf("block %d tx %d zero-value output", h, ti)
+						return "", 0, 0, 0, fmt.Errorf("block %d tx %d zero-value output", h, ti)
 					}
 					if !strings.HasPrefix(o.Recipient, hrpPrefix) {
-						return "", 0, 0, fmt.Errorf("block %d tx %d wrong-network recipient %s", h, ti, o.Recipient)
+						return "", 0, 0, 0, fmt.Errorf("block %d tx %d wrong-network recipient %s", h, ti, o.Recipient)
 					}
 					outSum, err = addU64(outSum, o.Amount)
 					if err != nil {
-						return "", 0, 0, err
+						return "", 0, 0, 0, err
 					}
 				}
 				if inSum < outSum {
-					return "", 0, 0, fmt.Errorf("block %d tx %d inputs %d < outputs %d", h, ti, inSum, outSum)
+					return "", 0, 0, 0, fmt.Errorf("block %d tx %d inputs %d < outputs %d", h, ti, inSum, outSum)
 				}
 				blockFees, err = addU64(blockFees, inSum-outSum)
 				if err != nil {
-					return "", 0, 0, err
+					return "", 0, 0, 0, err
 				}
 			}
 			for vo, o := range tx.Outputs {
@@ -305,15 +328,48 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 				}
 			}
 		}
-		maxAllowed, err := addU64(subsidy, blockFees)
-		if err != nil {
-			return "", 0, 0, err
+
+		var maxAllowed uint64
+		if mip.Enabled && h >= mip.ActivationHeight {
+			if mip.DripDivisor == 0 || mip.ImmediateShareBps > 10000 {
+				return "", 0, 0, 0, fmt.Errorf("invalid MIP-0005 config: bps=%d div=%d", mip.ImmediateShareBps, mip.DripDivisor)
+			}
+			feesBig := new(big.Int).SetUint64(blockFees)
+			immBig := new(big.Int).Mul(feesBig, new(big.Int).SetUint64(mip.ImmediateShareBps))
+			immBig.Div(immBig, big.NewInt(10000))
+			depBig := new(big.Int).Sub(feesBig, immBig)
+			poolBig := new(big.Int).Add(resv, depBig)
+			dripBig := new(big.Int).Div(poolBig, new(big.Int).SetUint64(mip.DripDivisor))
+			resv = new(big.Int).Sub(poolBig, dripBig)
+
+			if !immBig.IsUint64() || !dripBig.IsUint64() {
+				return "", 0, 0, 0, fmt.Errorf("block %d MIP-0005 payout overflow", h)
+			}
+			var tmp uint64
+			tmp, err = addU64(subsidy, immBig.Uint64())
+			if err != nil {
+				return "", 0, 0, 0, err
+			}
+			maxAllowed, err = addU64(tmp, dripBig.Uint64())
+			if err != nil {
+				return "", 0, 0, 0, err
+			}
+		} else {
+			maxAllowed, err = addU64(subsidy, blockFees)
+			if err != nil {
+				return "", 0, 0, 0, err
+			}
 		}
 		if cbOut > maxAllowed {
-			return "", 0, 0, fmt.Errorf("block %d coinbase inflation: %d > %d", h, cbOut, maxAllowed)
+			return "", 0, 0, 0, fmt.Errorf("block %d coinbase inflation: %d > %d", h, cbOut, maxAllowed)
 		}
 		feeHistory = append(feeHistory, blockFees)
 	}
+
+	if !resv.IsUint64() {
+		return "", 0, 0, 0, fmt.Errorf("reservoir balance overflow uint64: %s", resv.String())
+	}
+	reservoirBalance = resv.Uint64()
 
 	entries := make([]utxoEntry, 0, len(utxos))
 	for _, e := range utxos {
@@ -333,20 +389,72 @@ func replayChainStrict(chain []BlockJSON, coinbaseMaturity uint64, hrpPrefix str
 	}
 	canonicalJSON, err := json.Marshal(rows)
 	if err != nil {
-		return "", 0, 0, err
+		return "", 0, 0, 0, err
 	}
 	sum := sha256.Sum256(canonicalJSON)
-	return hex.EncodeToString(sum[:]), totalSupply, subsidyBound, nil
+	return hex.EncodeToString(sum[:]), totalSupply, subsidyBound, reservoirBalance, nil
 }
 
 type ArchiveMetaJSON struct {
-	Scenario         string `json:"scenario"`
-	Seed             uint64 `json:"seed"`
-	NumNodes         int    `json:"num_nodes"`
-	Preset           string `json:"preset"`
-	CoinbaseMaturity uint64 `json:"coinbase_maturity"`
-	AddressHrp       string `json:"address_hrp"`
-	GenesisBits      uint32 `json:"genesis_bits"`
+	Scenario                 string  `json:"scenario"`
+	Seed                     uint64  `json:"seed"`
+	NumNodes                 int     `json:"num_nodes"`
+	Preset                   string  `json:"preset"`
+	CoinbaseMaturity         uint64  `json:"coinbase_maturity"`
+	AddressHrp               string  `json:"address_hrp"`
+	GenesisBits              uint32  `json:"genesis_bits"`
+	MIP0005ActivationHeight  *uint64 `json:"mip0005_activation_height,omitempty"`
+	MIP0005ImmediateShareBps uint64  `json:"mip0005_immediate_share_bps,omitempty"`
+	MIP0005DripDivisor       uint64  `json:"mip0005_drip_divisor,omitempty"`
+}
+
+func resolveHeaviestChain(t *testing.T, caseName string, blocks []BlockJSON, genesisBits uint32) (bestHash string, bestWork *big.Int, chain []BlockJSON) {
+	t.Helper()
+	byHash := make(map[string]BlockJSON, len(blocks))
+	var genHash string
+	for _, b := range blocks {
+		bh, err := computeHeaderHash(&b.Header)
+		if err != nil {
+			t.Fatalf("%s: header hash: %v", caseName, err)
+		}
+		byHash[bh] = b
+		if b.Header.Height == 1 {
+			if genHash == "" {
+				genHash = b.Header.PrevHash
+			} else if genHash != b.Header.PrevHash {
+				t.Fatalf("%s: multiple genesis hashes", caseName)
+			}
+		}
+	}
+
+	work := map[string]*big.Int{genHash: BlockWorkExact(genesisBits)}
+	for changed := true; changed; {
+		changed = false
+		for bh, b := range byHash {
+			if _, ok := work[bh]; ok {
+				continue
+			}
+			if pw, ok := work[b.Header.PrevHash]; ok {
+				work[bh] = new(big.Int).Add(pw, BlockWorkExact(b.Header.Bits))
+				changed = true
+			}
+		}
+	}
+
+	bestHash = genHash
+	for bh, w := range work {
+		if w.Cmp(work[bestHash]) > 0 {
+			bestHash = bh
+		}
+	}
+
+	for cur := bestHash; cur != genHash; cur = byHash[cur].Header.PrevHash {
+		chain = append(chain, byHash[cur])
+	}
+	for i, j := 0, len(chain)-1; i < j; i, j = i+1, j-1 {
+		chain[i], chain[j] = chain[j], chain[i]
+	}
+	return bestHash, work[bestHash], chain
 }
 
 func TestGoFullUtxoReplayParityAcrossAll24Archives(t *testing.T) {
@@ -377,6 +485,9 @@ func TestGoFullUtxoReplayParityAcrossAll24Archives(t *testing.T) {
 			t.Fatalf("%s: meta.json missing required consensus params (maturity=%d hrp=%q bits=0x%x)",
 				c.Case, meta.CoinbaseMaturity, meta.AddressHrp, meta.GenesisBits)
 		}
+		if meta.MIP0005ActivationHeight != nil {
+			t.Fatalf("%s: historical archive must keep MIP-0005 disabled", c.Case)
+		}
 
 		blkRaw, err := os.ReadFile(filepath.Join(cdir, "blocks.json"))
 		if err != nil {
@@ -395,53 +506,10 @@ func TestGoFullUtxoReplayParityAcrossAll24Archives(t *testing.T) {
 			t.Fatalf("%s: unmarshal outcome: %v", c.Case, err)
 		}
 
-		byHash := make(map[string]BlockJSON, len(blocks))
-		var genHash string
-		for _, b := range blocks {
-			bh, err := computeHeaderHash(&b.Header)
-			if err != nil {
-				t.Fatalf("%s: header hash: %v", c.Case, err)
-			}
-			byHash[bh] = b
-			if b.Header.Height == 1 {
-				if genHash == "" {
-					genHash = b.Header.PrevHash
-				} else if genHash != b.Header.PrevHash {
-					t.Fatalf("%s: multiple genesis hashes", c.Case)
-				}
-			}
-		}
-
-		work := map[string]*big.Int{genHash: BlockWorkExact(meta.GenesisBits)}
-		for changed := true; changed; {
-			changed = false
-			for bh, b := range byHash {
-				if _, ok := work[bh]; ok {
-					continue
-				}
-				if pw, ok := work[b.Header.PrevHash]; ok {
-					work[bh] = new(big.Int).Add(pw, BlockWorkExact(b.Header.Bits))
-					changed = true
-				}
-			}
-		}
-
-		bestHash := genHash
-		for bh, w := range work {
-			if w.Cmp(work[bestHash]) > 0 {
-				bestHash = bh
-			}
-		}
-
-		var chain []BlockJSON
-		for cur := bestHash; cur != genHash; cur = byHash[cur].Header.PrevHash {
-			chain = append(chain, byHash[cur])
-		}
-		for i, j := 0, len(chain)-1; i < j; i, j = i+1, j-1 {
-			chain[i], chain[j] = chain[j], chain[i]
-		}
-
-		digest, supply, bound, err := replayChainStrict(chain, meta.CoinbaseMaturity, meta.AddressHrp+"1")
+		bestHash, bestWork, chain := resolveHeaviestChain(t, c.Case, blocks, meta.GenesisBits)
+		digest, supply, bound, resv, err := replayChainStrictWithMIP0005(
+			chain, meta.CoinbaseMaturity, meta.AddressHrp+"1", MIP0005Config{Enabled: false},
+		)
 		if err != nil {
 			t.Fatalf("%s: strict UTXO replay failed: %v", c.Case, err)
 		}
@@ -450,14 +518,127 @@ func TestGoFullUtxoReplayParityAcrossAll24Archives(t *testing.T) {
 		if bestHash != rust.TipHash {
 			t.Fatalf("%s: tip mismatch go=%s rust=%s", c.Case, bestHash, rust.TipHash)
 		}
-		if work[bestHash].String() != rust.CumWork {
-			t.Fatalf("%s: work mismatch go=%s rust=%s", c.Case, work[bestHash].String(), rust.CumWork)
+		if bestWork.String() != rust.CumWork {
+			t.Fatalf("%s: work mismatch go=%s rust=%s", c.Case, bestWork.String(), rust.CumWork)
 		}
 		if supply != rust.TotalSupplyArcs || supply > bound {
 			t.Fatalf("%s: supply mismatch go=%d rust=%d bound=%d", c.Case, supply, rust.TotalSupplyArcs, bound)
 		}
+		if resv != 0 {
+			t.Fatalf("%s: historical reservoir must be 0, got %d", c.Case, resv)
+		}
 		if digest != rust.UtxoDigest {
 			t.Fatalf("%s: utxo digest mismatch go=%s rust=%s", c.Case, digest, rust.UtxoDigest)
+		}
+	}
+}
+
+func TestGoMIP0005ActivatedReplayParityAndNegativeControls(t *testing.T) {
+	replayDir := filepath.Join("..", "..", "artifacts", "replay_mip0005")
+	idxRaw, err := os.ReadFile(filepath.Join(replayDir, "replay_index.json"))
+	if err != nil {
+		t.Fatalf("read replay_mip0005/replay_index.json: %v", err)
+	}
+	var idx ReplayIndex
+	if err := json.Unmarshal(idxRaw, &idx); err != nil {
+		t.Fatalf("unmarshal replay_index.json: %v", err)
+	}
+	if len(idx.Cases) == 0 {
+		t.Fatal("expected at least 1 MIP-0005 activated replay archive")
+	}
+
+	for _, c := range idx.Cases {
+		cdir := filepath.Join(replayDir, c.Case)
+		metaRaw, err := os.ReadFile(filepath.Join(cdir, "meta.json"))
+		if err != nil {
+			t.Fatalf("%s: read meta.json: %v", c.Case, err)
+		}
+		var meta ArchiveMetaJSON
+		if err := json.Unmarshal(metaRaw, &meta); err != nil {
+			t.Fatalf("%s: unmarshal meta.json: %v", c.Case, err)
+		}
+		if meta.MIP0005ActivationHeight == nil {
+			t.Fatalf("%s: expected mip0005_activation_height in meta.json", c.Case)
+		}
+
+		blkRaw, err := os.ReadFile(filepath.Join(cdir, "blocks.json"))
+		if err != nil {
+			t.Fatalf("%s: read blocks.json: %v", c.Case, err)
+		}
+		outRaw, err := os.ReadFile(filepath.Join(cdir, "outcome.json"))
+		if err != nil {
+			t.Fatalf("%s: read outcome.json: %v", c.Case, err)
+		}
+		var blocks []BlockJSON
+		if err := json.Unmarshal(blkRaw, &blocks); err != nil {
+			t.Fatalf("%s: unmarshal blocks: %v", c.Case, err)
+		}
+		var outcome ReplayOutcome
+		if err := json.Unmarshal(outRaw, &outcome); err != nil {
+			t.Fatalf("%s: unmarshal outcome: %v", c.Case, err)
+		}
+
+		bestHash, bestWork, chain := resolveHeaviestChain(t, c.Case, blocks, meta.GenesisBits)
+		mipCfg := MIP0005Config{
+			Enabled:           true,
+			ActivationHeight:  *meta.MIP0005ActivationHeight,
+			ImmediateShareBps: meta.MIP0005ImmediateShareBps,
+			DripDivisor:       meta.MIP0005DripDivisor,
+		}
+		digest, supply, bound, resv, err := replayChainStrictWithMIP0005(
+			chain, meta.CoinbaseMaturity, meta.AddressHrp+"1", mipCfg,
+		)
+		if err != nil {
+			t.Fatalf("%s: strict MIP-0005 replay failed: %v", c.Case, err)
+		}
+
+		rust := outcome.Nodes[0]
+		if bestHash != rust.TipHash {
+			t.Fatalf("%s: tip mismatch go=%s rust=%s", c.Case, bestHash, rust.TipHash)
+		}
+		if bestWork.String() != rust.CumWork {
+			t.Fatalf("%s: work mismatch go=%s rust=%s", c.Case, bestWork.String(), rust.CumWork)
+		}
+		if supply != rust.TotalSupplyArcs {
+			t.Fatalf("%s: supply mismatch go=%d rust=%d", c.Case, supply, rust.TotalSupplyArcs)
+		}
+		if resv == 0 || resv != rust.ReservoirBalanceArcs {
+			t.Fatalf("%s: reservoir mismatch go=%d rust=%d", c.Case, resv, rust.ReservoirBalanceArcs)
+		}
+		if supply+resv != rust.CumulativeSubsidiesArcs || supply+resv > bound {
+			t.Fatalf("%s: conservation failed supply=%d resv=%d cum_sub=%d bound=%d",
+				c.Case, supply, resv, rust.CumulativeSubsidiesArcs, bound)
+		}
+		if digest != rust.UtxoDigest {
+			t.Fatalf("%s: utxo digest mismatch go=%s rust=%s", c.Case, digest, rust.UtxoDigest)
+		}
+
+		// Negative control: mutating the activation block's coinbase by +1 arc MUST be rejected in Go
+		badChain := make([]BlockJSON, len(chain))
+		copy(badChain, chain)
+		actIdx := int(*meta.MIP0005ActivationHeight) - 1
+		badBlk := badChain[actIdx]
+		badTxs := make([]TransactionJSON, len(badBlk.Transactions))
+		copy(badTxs, badBlk.Transactions)
+		badOuts := make([]TxOutputJSON, len(badTxs[0].Outputs))
+		copy(badOuts, badTxs[0].Outputs)
+		badOuts[0].Amount += 1
+		badTxs[0].Outputs = badOuts
+		txids := make([][32]byte, len(badTxs))
+		for i := range badTxs {
+			id, err := computeTxID(&badTxs[i])
+			if err != nil {
+				t.Fatalf("computeTxID: %v", err)
+			}
+			txids[i] = id
+		}
+		mr := ComputeMerkleRoot(txids)
+		badBlk.Header.MerkleRoot = hex.EncodeToString(mr[:])
+		badBlk.Transactions = badTxs
+		badChain[actIdx] = badBlk
+
+		if _, _, _, _, err := replayChainStrictWithMIP0005(badChain, meta.CoinbaseMaturity, meta.AddressHrp+"1", mipCfg); err == nil {
+			t.Fatalf("%s: expected +1 arc coinbase violation at activation height %d to fail in Go", c.Case, *meta.MIP0005ActivationHeight)
 		}
 	}
 }

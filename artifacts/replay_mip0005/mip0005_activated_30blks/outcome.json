@@ -1,0 +1,18 @@
+{
+  "all_nodes_converged": true,
+  "nodes": [
+    {
+      "cum_work": "496",
+      "cumulative_subsidies_arcs": 150000000000,
+      "node": 0,
+      "reservoir_balance_arcs": 3508536451,
+      "tip_hash": "6be5500b3e1f9bafe353da6969d0edf804ef266aecc9d277134bdbedd4a46c93",
+      "tip_height": 30,
+      "total_supply_arcs": 146491463549,
+      "utxo_count": 45,
+      "utxo_digest_sha256": "1845d66b1b41272facdfd8dc8b48dff939805206ef86df464246fa25ad242473"
+    }
+  ],
+  "scenario": "mip0005_activated_30blks_reorg",
+  "seed": 14
+}

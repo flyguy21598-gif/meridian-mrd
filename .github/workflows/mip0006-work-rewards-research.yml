@@ -1,0 +1,49 @@
+name: MIP-0006 Work-Based Rewards Research Gate
+
+on:
+  push:
+    branches: [ main, "research/mip0006-work-based-rewards" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mip0006-work-rewards-research-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Meridian
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Cache Cargo artifacts
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Attest exact SHA-256 of frozen MIP-0006 proposal, simulator, JSON, and 3,600-row raw CSV
+        run: |
+          sha256sum \
+            docs/mip/MIP-0006-work-based-rewards-proposal.md \
+            docs/mip/MIP-0006-work-based-rewards-results.md \
+            crates/meridian-audit/examples/mip0006_work_rewards.rs \
+            scripts/oracle/verify_mip0006_work_rewards.py \
+            experiments/data/mip0006_work_rewards.json \
+            experiments/data/mip0006_work_rewards_trials.csv
+
+      - name: Verify committed JSON & 3,600-row raw CSV are bit-for-bit reproducible from pinned Rust simulator
+        run: |
+          cargo run --release --locked -p meridian-audit --example mip0006_work_rewards
+          git diff --exit-code experiments/data/mip0006_work_rewards.json experiments/data/mip0006_work_rewards_trials.csv
+
+      - name: Run independent Python verifier (3.15M-block replay + 468 pairs + 234 CIs + MIP-0005 control parity)
+        run: python3 scripts/oracle/verify_mip0006_work_rewards.py

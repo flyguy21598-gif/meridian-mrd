@@ -1,17 +1,16 @@
-//! MIP-0006 v2 Research Simulator: Protocol-Native Work-Based Rewards.
+//! MIP-0006 v3 Research Simulator: Protocol-Native Work-Based Rewards.
 //!
 //! Strictly implements `docs/mip/MIP-0006-work-based-rewards-proposal.md`:
-//!   1. Coupled single PoW process: non-block shares M ~ Geometric(p = 1/K), miner non-block
-//!      shares ~ Binomial(M, h), winning block counted as 1 share exactly once, original
-//!      control draws (r_fee, u_win) preserved untouched.
-//!   2. Fixed work-weighted entitlement (`floor(share_deposit / K)`) funded from an explicit
-//!      `work_buffer_arcs` ledger (independent of proposer-included share count N_shares),
-//!      with explicit `unpaid_entitlement_arcs` tracking and reservoir overflow drain.
-//!   3. Cross-block & 6-block reorg ledger reconciliation (`residual == 0` on every block).
-//!   4. Strict Dev (trials 0..100, 9-config selection) vs. Untouched Holdout (trials 100..300,
-//!      200 untouched seeds) evaluation, including 7-day delayed payout timing and 10%
-//!      permanent share-loss stress testing.
+//!   1. Real 144-block FIFO unpaid settlement window (paid from future buffer surplus OR
+//!      explicitly expired at age >= 144 blocks without minting coins), with dual conservation
+//!      (`cash_residual == 0` AND `obligation_residual == 0`) on every block and across reorgs.
+//!   2. Genuine fixed 7-day delay (`d -> d + 7`, no forced year-end payout) tested separately
+//!      from weekly 7-day batching (`d % 7 == 6`, no forced year-end payout).
+//!   3. Calibrated realized-baseline absolute operating costs across all 3 regimes.
+//!   4. Fair Hypergeometric without-replacement share-cap sampler when `1 + M_nonblock > 4 * K`.
+//!   5. Supports `--controls-only` to run tiny deterministic controls before the 315M-block run.
 
+use std::collections::VecDeque;
 use std::path::Path;
 
 use meridian_monetary::reservoir::{FeeReservoirState, ReservoirConfig};
@@ -20,15 +19,16 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 const DAYS_PER_YEAR: usize = 365;
-const DEV_TRIALS: usize = 100; // trials 0..100 (config selection ONLY)
+const DEV_TRIALS: usize = 100;
 const HOLDOUT_START: usize = 100;
-const HOLDOUT_TRIALS: usize = 200; // trials 100..300 (untouched holdout evaluation)
+const HOLDOUT_TRIALS: usize = 200;
 const FEE_WINDOW: usize = 30;
+const SETTLEMENT_WINDOW_BLOCKS: u64 = 144;
 const SEED_BASE: u64 = 2027_0101;
-const SHARE_SEED_XOR: u64 = 0x4D49_5036_0000_0002;
-const CDF_SCALE: u64 = 1_000_000_000_000; // 10^12 integer CDF scale
+const SHARE_SEED_XOR: u64 = 0x4D49_5036_0000_0003;
+const CDF_SCALE: u64 = 1_000_000_000_000;
 
-const TARGET_HASHRATES_PPM: [u64; 2] = [100, 500]; // 0.01% (primary target), 0.05% (regression check)
+const TARGET_HASHRATES_PPM: [u64; 2] = [100, 500];
 const OPEX_TIERS_BPS: [(&str, u64); 3] = [("opex_75", 7500), ("opex_85", 8500), ("opex_92", 9200)];
 const WORKING_CAP_DAYS: [u64; 4] = [14, 30, 60, 90];
 
@@ -39,12 +39,11 @@ const PROPOSER_BPS_VALUES: [u64; 3] = [1000, 2000, 3000];
 fn splitmix64(state: &mut u64) -> u64 {
     *state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
     let mut z = *state;
-    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d1ce4_e5b9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb1331_11eb);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     z ^ (z >> 31)
 }
 
-/// Exact integer-scaled Geometric(p = 1/K) CDF for non-block shares M = 0..=max_m.
 fn build_geometric_cdf(k_val: u64, max_m: usize) -> Vec<u64> {
     let p = 1.0 / (k_val as f64);
     let q = 1.0 - p;
@@ -64,7 +63,6 @@ fn build_geometric_cdf(k_val: u64, max_m: usize) -> Vec<u64> {
     cdf
 }
 
-/// Exact integer-scaled Binomial(M, h) CDF table for k = 0..=max_k (small h => k <= 8 covers 1-1e-12).
 fn build_binomial_cdfs(max_m: usize, h_frac: f64) -> Vec<[u64; 9]> {
     let mut out = Vec::with_capacity(max_m + 1);
     for m in 0..=max_m {
@@ -96,11 +94,33 @@ fn sample_cdf(cdf: &[u64], u: u64) -> usize {
     }
 }
 
+/// Exact Hypergeometric without-replacement retention when `m_nonblock > slots`.
+#[inline]
+fn sample_hypergeometric_retained(m_nb: u64, m_nonblock: u64, slots: u64, rng: &mut u64) -> u64 {
+    if m_nb == 0 || m_nonblock <= slots {
+        return m_nb;
+    }
+    let mut retained = 0u64;
+    let mut rem_slots = slots;
+    for j in 0..m_nb {
+        if rem_slots == 0 {
+            break;
+        }
+        let rem_pool = m_nonblock - j;
+        if (splitmix64(rng) % rem_pool) < rem_slots {
+            retained += 1;
+            rem_slots -= 1;
+        }
+    }
+    retained
+}
+
 #[derive(Clone, Copy)]
 struct RegimeSpec {
     id: u64,
     name: &'static str,
     start_height: u64,
+    /// Calibrated realized unmodified-control daily network revenue (arcs/day).
     expected_net_daily_arcs: u128,
 }
 
@@ -110,19 +130,19 @@ fn regime_specs() -> [RegimeSpec; 3] {
             id: 1,
             name: "phase1_normal",
             start_height: 1,
-            expected_net_daily_arcs: 4_906_500_000u128 * (BLOCKS_PER_DAY as u128),
+            expected_net_daily_arcs: 7_065_360_000_000u128,
         },
         RegimeSpec {
             id: 2,
             name: "fee_dominated_normal",
             start_height: 21_024_001,
-            expected_net_daily_arcs: 200_000_000u128 * (BLOCKS_PER_DAY as u128),
+            expected_net_daily_arcs: 316_261_685_762u128,
         },
         RegimeSpec {
             id: 3,
             name: "fee_dominated_blackout",
             start_height: 21_024_001,
-            expected_net_daily_arcs: 200_000_000u128 * (BLOCKS_PER_DAY as u128),
+            expected_net_daily_arcs: 325_674_096_804u128,
         },
     ]
 }
@@ -232,12 +252,27 @@ fn clopper_pearson_95(k: usize, n: usize) -> (f64, f64) {
     ((lo * 10_000.0).round() / 10_000.0, (hi * 10_000.0).round() / 10_000.0)
 }
 
-/// Explicit cross-block MIP-0006 + MIP-0005 protocol accounting ledger.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct UnpaidEntry {
+    created_block: u64,
+    remaining_total: u128,
+    remaining_miner: u128,
+}
+
+/// Explicit cross-block MIP-0006 v3 protocol accounting ledger with 144-block FIFO settlement/expiry queue.
+#[derive(Clone, Default)]
 struct WorkShareLedger {
     resv: FeeReservoirState,
     work_buffer_arcs: u128,
-    unpaid_entitlement_arcs: u128,
+    unpaid_queue: VecDeque<UnpaidEntry>,
+    active_unpaid_total_arcs: u128,
+    active_unpaid_miner_arcs: u128,
+    cum_unpaid_created_arcs: u128,
+    cum_unpaid_settled_arcs: u128,
+    cum_unpaid_expired_arcs: u128,
+    cum_miner_unpaid_created_arcs: u128,
+    cum_miner_unpaid_settled_arcs: u128,
+    cum_miner_unpaid_expired_arcs: u128,
     cum_subsidy_arcs: u128,
     cum_fees_in_arcs: u128,
     cum_proposer_paid_arcs: u128,
@@ -245,11 +280,12 @@ struct WorkShareLedger {
 }
 
 impl WorkShareLedger {
-    /// Apply one block with fixed work-weighted entitlement `floor(share_deposit / K)`.
-    /// Returns `(miner_payout_arcs, cross_block_residual_arcs)`.
+    /// Apply one block with fixed work-weighted entitlement and 144-block FIFO settlement/expiry.
+    /// Returns `(miner_payout_arcs, cash_residual_arcs, obligation_residual_arcs)`.
     #[inline]
     fn apply_block(
         &mut self,
+        block_idx: u64,
         subsidy: u128,
         fee: u64,
         resv_cfg: &ReservoirConfig,
@@ -258,14 +294,28 @@ impl WorkShareLedger {
         miner_won_block: bool,
         miner_shares: u64,
         total_shares: u64,
-    ) -> (u128, u128) {
+    ) -> (u128, u128, u128) {
+        // 1. Expire any queued unpaid obligations older than SETTLEMENT_WINDOW_BLOCKS (144)
+        while let Some(&front) = self.unpaid_queue.front() {
+            if block_idx.saturating_sub(front.created_block) >= SETTLEMENT_WINDOW_BLOCKS {
+                self.unpaid_queue.pop_front();
+                self.active_unpaid_total_arcs -= front.remaining_total;
+                self.active_unpaid_miner_arcs -= front.remaining_miner;
+                self.cum_unpaid_expired_arcs += front.remaining_total;
+                self.cum_miner_unpaid_expired_arcs += front.remaining_miner;
+            } else {
+                break;
+            }
+        }
+
+        // 2. Deposit block's share budget into work_buffer_arcs
         let step = self.resv.apply_block_fees(fee, resv_cfg).expect("apply_block_fees");
         let block_reward = subsidy + step.total_miner_fee_payout_arcs;
-
         let proposer_base = (block_reward * (proposer_bps as u128)) / 10_000u128;
         let share_deposit = block_reward - proposer_base;
         self.work_buffer_arcs += share_deposit;
 
+        // 3. Pay current block's valid shares at fixed entitlement floor(share_deposit / K)
         let n_shares = total_shares.max(1) as u128;
         let m_shares = (miner_shares as u128).min(n_shares);
         let fixed_entitlement = share_deposit / (k_val as u128);
@@ -274,14 +324,66 @@ impl WorkShareLedger {
         let per_share = if self.work_buffer_arcs >= desired_total {
             fixed_entitlement
         } else {
-            let paid = self.work_buffer_arcs / n_shares;
-            self.unpaid_entitlement_arcs += desired_total - paid * n_shares;
-            paid
+            self.work_buffer_arcs / n_shares
         };
-        let shares_paid = per_share * n_shares;
-        self.work_buffer_arcs -= shares_paid;
+        let shares_paid_now = per_share * n_shares;
+        self.work_buffer_arcs -= shares_paid_now;
 
-        // Buffer equilibrium cap: excess above 32x share_deposit drains cleanly into MIP-0005 reservoir
+        let mut miner_pay = m_shares * per_share;
+        if miner_won_block {
+            miner_pay += proposer_base;
+        }
+
+        // Queue any unpaid shortfall from this block into the 144-block FIFO settlement window
+        if per_share < fixed_entitlement {
+            let sf_per_share = fixed_entitlement - per_share;
+            let sf_tot = sf_per_share * n_shares;
+            let sf_miner = sf_per_share * m_shares;
+            self.unpaid_queue.push_back(UnpaidEntry {
+                created_block: block_idx,
+                remaining_total: sf_tot,
+                remaining_miner: sf_miner,
+            });
+            self.active_unpaid_total_arcs += sf_tot;
+            self.active_unpaid_miner_arcs += sf_miner;
+            self.cum_unpaid_created_arcs += sf_tot;
+            self.cum_miner_unpaid_created_arcs += sf_miner;
+        }
+
+        // 4. Settle oldest unexpired FIFO obligations from remaining work_buffer_arcs surplus
+        let mut settled_now_total: u128 = 0;
+        while self.work_buffer_arcs > 0 {
+            let Some(front) = self.unpaid_queue.front_mut() else {
+                break;
+            };
+            if self.work_buffer_arcs >= front.remaining_total {
+                let pay_tot = front.remaining_total;
+                let pay_miner = front.remaining_miner;
+                self.unpaid_queue.pop_front();
+                self.work_buffer_arcs -= pay_tot;
+                self.active_unpaid_total_arcs -= pay_tot;
+                self.active_unpaid_miner_arcs -= pay_miner;
+                self.cum_unpaid_settled_arcs += pay_tot;
+                self.cum_miner_unpaid_settled_arcs += pay_miner;
+                settled_now_total += pay_tot;
+                miner_pay += pay_miner;
+            } else {
+                let pay_tot = self.work_buffer_arcs;
+                let pay_miner = (front.remaining_miner * pay_tot) / front.remaining_total;
+                front.remaining_total -= pay_tot;
+                front.remaining_miner -= pay_miner;
+                self.work_buffer_arcs = 0;
+                self.active_unpaid_total_arcs -= pay_tot;
+                self.active_unpaid_miner_arcs -= pay_miner;
+                self.cum_unpaid_settled_arcs += pay_tot;
+                self.cum_miner_unpaid_settled_arcs += pay_miner;
+                settled_now_total += pay_tot;
+                miner_pay += pay_miner;
+                break;
+            }
+        }
+
+        // 5. Buffer equilibrium cap: excess above 32x share_deposit drains cleanly into MIP-0005 reservoir
         let buf_cap = 32u128 * share_deposit;
         if self.work_buffer_arcs > buf_cap {
             let excess = self.work_buffer_arcs - buf_cap;
@@ -292,28 +394,58 @@ impl WorkShareLedger {
         self.cum_subsidy_arcs += subsidy;
         self.cum_fees_in_arcs += fee as u128;
         self.cum_proposer_paid_arcs += proposer_base;
-        self.cum_shares_paid_arcs += shares_paid;
+        self.cum_shares_paid_arcs += shares_paid_now + settled_now_total;
 
-        // Cross-block conservation check on EVERY block:
-        // cum_subsidy + cum_fees_in == cum_proposer_paid + cum_shares_paid + resv.balance + work_buffer
-        let lhs = self.cum_subsidy_arcs + self.cum_fees_in_arcs;
-        let rhs = self.cum_proposer_paid_arcs
+        // Dual conservation invariants on EVERY block
+        let cash_lhs = self.cum_subsidy_arcs + self.cum_fees_in_arcs;
+        let cash_rhs = self.cum_proposer_paid_arcs
             + self.cum_shares_paid_arcs
             + self.resv.balance_arcs
             + self.work_buffer_arcs;
-        let residual = lhs.abs_diff(rhs);
+        let cash_res = cash_lhs.abs_diff(cash_rhs);
 
-        let mut miner_pay = m_shares * per_share;
-        if miner_won_block {
-            miner_pay += proposer_base;
-        }
-        (miner_pay, residual)
+        let ob_tot_res = self.cum_unpaid_created_arcs.abs_diff(
+            self.cum_unpaid_settled_arcs + self.cum_unpaid_expired_arcs + self.active_unpaid_total_arcs,
+        );
+        let ob_min_res = self.cum_miner_unpaid_created_arcs.abs_diff(
+            self.cum_miner_unpaid_settled_arcs + self.cum_miner_unpaid_expired_arcs + self.active_unpaid_miner_arcs,
+        );
+        (miner_pay, cash_res, ob_tot_res + ob_min_res)
     }
+}
+
+/// Genuine fixed 7-day shift: day d credits on day d + 7. NO forced year-end payout.
+fn fixed_delay_7d(daily: &[u128; DAYS_PER_YEAR]) -> ([u128; DAYS_PER_YEAR], u128) {
+    let mut out = [0u128; DAYS_PER_YEAR];
+    let mut in_flight = 0u128;
+    for d in 0..DAYS_PER_YEAR {
+        if d + 7 < DAYS_PER_YEAR {
+            out[d + 7] = daily[d];
+        } else {
+            in_flight += daily[d];
+        }
+    }
+    (out, in_flight)
+}
+
+/// Weekly 7-day batching: settles on days 6, 13, ..., 363. Day 364 stays in flight (NO forced year-end payout).
+fn weekly_batch_7d(daily: &[u128; DAYS_PER_YEAR]) -> ([u128; DAYS_PER_YEAR], u128) {
+    let mut out = [0u128; DAYS_PER_YEAR];
+    let mut acc = 0u128;
+    for d in 0..DAYS_PER_YEAR {
+        acc += daily[d];
+        if d % 7 == 6 {
+            out[d] = acc;
+            acc = 0;
+        }
+    }
+    (out, acc)
 }
 
 #[derive(Default)]
 struct ArmStats {
-    net_annual_income: Vec<i128>,
+    net_realized: Vec<i128>,
+    net_accrual: Vec<i128>, // realized + in-flight year-end pipeline
     min_capital: Vec<u128>,
     insolvent_counts: [usize; 4],
 }
@@ -321,13 +453,14 @@ struct ArmStats {
 impl ArmStats {
     fn new(cap: usize) -> Self {
         Self {
-            net_annual_income: Vec::with_capacity(cap),
+            net_realized: Vec::with_capacity(cap),
+            net_accrual: Vec::with_capacity(cap),
             min_capital: Vec::with_capacity(cap),
             insolvent_counts: [0; 4],
         }
     }
 
-    fn record(&mut self, daily_payouts: &[u128; DAYS_PER_YEAR], abs_daily_opex: u128) -> (i128, u128) {
+    fn record(&mut self, daily_payouts: &[u128; DAYS_PER_YEAR], in_flight: u128, abs_daily_opex: u128) -> (i128, i128, u128) {
         let opex = abs_daily_opex as i128;
         let mut cum: i128 = 0;
         let mut min_cum: i128 = 0;
@@ -338,24 +471,27 @@ impl ArmStats {
             }
         }
         let c_min = if min_cum < 0 { (-min_cum) as u128 } else { 0 };
-        self.net_annual_income.push(cum);
+        let accrual = cum + (in_flight as i128);
+        self.net_realized.push(cum);
+        self.net_accrual.push(accrual);
         self.min_capital.push(c_min);
         for (ci, &days) in WORKING_CAP_DAYS.iter().enumerate() {
             if c_min > abs_daily_opex * (days as u128) {
                 self.insolvent_counts[ci] += 1;
             }
         }
-        (cum, c_min)
+        (cum, accrual, c_min)
     }
 
     fn summarize(&self, abs_daily_opex: u128) -> Value {
-        let n = self.net_annual_income.len();
-        let mut sorted_net = self.net_annual_income.clone();
-        sorted_net.sort_unstable();
-        let mean_net: f64 = sorted_net.iter().map(|&x| x as f64).sum::<f64>() / (n as f64);
-        let median_net = sorted_net[n / 2];
-        let p10_net = sorted_net[(n * 10) / 100];
-        let p90_net = sorted_net[(n * 90) / 100];
+        let n = self.net_realized.len();
+        let mut s_real = self.net_realized.clone();
+        s_real.sort_unstable();
+        let mean_real: f64 = s_real.iter().map(|&x| x as f64).sum::<f64>() / (n as f64);
+
+        let mut s_acc = self.net_accrual.clone();
+        s_acc.sort_unstable();
+        let mean_acc: f64 = s_acc.iter().map(|&x| x as f64).sum::<f64>() / (n as f64);
 
         let mut sorted_cap = self.min_capital.clone();
         sorted_cap.sort_unstable();
@@ -369,10 +505,10 @@ impl ArmStats {
 
         json!({
             "trials": n,
-            "mean_net_annual_arcs": mean_net.round() as i64,
-            "median_net_annual_arcs": median_net as i64,
-            "p10_net_annual_arcs": p10_net as i64,
-            "p90_net_annual_arcs": p90_net as i64,
+            "mean_net_annual_arcs": mean_real.round() as i64,
+            "median_net_annual_arcs": s_real[n / 2] as i64,
+            "mean_accrual_net_annual_arcs": mean_acc.round() as i64,
+            "median_accrual_net_annual_arcs": s_acc[n / 2] as i64,
             "min_capital_p95_arcs": cap_p95 as u64,
             "min_capital_p95_days": ((cap_p95 as f64) / opex_f * 100.0).round() / 100.0,
             "min_capital_p99_arcs": cap_p99 as u64,
@@ -388,80 +524,146 @@ impl ArmStats {
     }
 }
 
-/// Explicit 6-block rollback/reorg reconciliation check on `WorkShareLedger`.
+/// Tiny deterministic controls verifying all 4 v3 requirements BEFORE any 315M-block run.
+fn run_tiny_deterministic_controls(resv_cfg: &ReservoirConfig) -> Value {
+    // Control 1: 144-block FIFO settlement window (both paid settlement AND expiry)
+    let mut led = WorkShareLedger::default();
+    let sub = 100_000_000u128;
+    for b in 0..200u64 {
+        let (tot_s, m_s) = match b {
+            0..=4 => (16, 1),
+            5 => (64, 4),        // Burst 1 -> creates shortfall Q1 at block 5
+            6..=10 => (2, 0),    // Surplus -> settles Q1 in FIFO order
+            15 => (64, 4),       // Burst 2 -> creates shortfall Q2 at block 15
+            16..=199 => (20, 0), // Sustained high share count -> Q2 expires at block 15 + 144 = 159
+            _ => (16, 0),
+        };
+        let (_, cres, ores) = led.apply_block(b, sub, 0, resv_cfg, 16, 3000, false, m_s, tot_s);
+        assert_eq!(cres, 0, "control 1 cash residual != 0 at block {b}");
+        assert_eq!(ores, 0, "control 1 obligation residual != 0 at block {b}");
+    }
+    assert!(led.cum_unpaid_created_arcs > 0, "control 1 must create unpaid shortfalls");
+    assert!(led.cum_unpaid_settled_arcs > 0, "control 1 must settle Q1 from buffer surplus");
+    assert!(led.cum_miner_unpaid_settled_arcs > 0, "control 1 must credit miner on Q1 settlement");
+    assert!(led.cum_unpaid_expired_arcs > 0, "control 1 must expire Q2 after 144 blocks");
+    assert!(led.cum_miner_unpaid_expired_arcs > 0, "control 1 must expire miner portion of Q2");
+
+    // Control 2: Genuine fixed 7-day delay vs weekly batching (NO forced year-end payout)
+    let const_daily = [100u128; DAYS_PER_YEAR];
+    let (fd, fd_inf) = fixed_delay_7d(&const_daily);
+    let (wb, wb_inf) = weekly_batch_7d(&const_daily);
+    assert_eq!(fd_inf, 700);
+    assert_eq!(wb_inf, 100);
+    let mut s_fd = ArmStats::new(1);
+    let (_, _, cmin_fd) = s_fd.record(&fd, fd_inf, 85);
+    let mut s_wb = ArmStats::new(1);
+    let (_, _, cmin_wb) = s_wb.record(&wb, wb_inf, 85);
+    assert_eq!(cmin_fd, 7 * 85, "fixed 7d delay must require 7.00 days opex");
+    assert_eq!(cmin_wb, 6 * 85, "weekly 7d batching must require 6.00 days opex");
+    assert_ne!(cmin_fd, cmin_wb);
+
+    // Control 3: Fair Hypergeometric share-cap retention (unbiased 63/100 = 0.6300)
+    let mut rng_h = 0x1234_5678_9ABC_DEF0u64;
+    let mut sum_ret = 0u64;
+    for _ in 0..10_000 {
+        sum_ret += sample_hypergeometric_retained(10, 100, 63, &mut rng_h);
+    }
+    let emp_rate = (sum_ret as f64) / 100_000.0;
+    assert!(
+        (0.615..=0.645).contains(&emp_rate),
+        "hypergeometric retention rate out of unbiased bounds: {emp_rate}"
+    );
+
+    // Control 4: Clopper-Pearson 95% gate boundary (3/200 PASS vs 4/200 FAIL)
+    let (_, hi_3) = clopper_pearson_95(3, 200);
+    let (_, hi_4) = clopper_pearson_95(4, 200);
+    assert!(hi_3 < 0.05, "3/200 upper bound must be < 0.05, got {hi_3}");
+    assert!(hi_4 >= 0.05, "4/200 upper bound must be >= 0.05, got {hi_4}");
+
+    json!({
+        "control_1_fifo_144_settlement": {
+            "created_arcs": led.cum_unpaid_created_arcs as u64,
+            "settled_arcs": led.cum_unpaid_settled_arcs as u64,
+            "expired_arcs": led.cum_unpaid_expired_arcs as u64,
+            "miner_settled_arcs": led.cum_miner_unpaid_settled_arcs as u64,
+            "miner_expired_arcs": led.cum_miner_unpaid_expired_arcs as u64,
+            "passed": true,
+        },
+        "control_2_fixed_7d_vs_weekly_7d": {
+            "fixed_delay_7d_cmin_arcs": cmin_fd as u64,
+            "fixed_delay_7d_in_flight_arcs": fd_inf as u64,
+            "weekly_batch_7d_cmin_arcs": cmin_wb as u64,
+            "weekly_batch_7d_in_flight_arcs": wb_inf as u64,
+            "passed": true,
+        },
+        "control_3_hypergeometric_cap": {
+            "empirical_retention_rate": (emp_rate * 10_000.0).round() / 10_000.0,
+            "theoretical_rate": 0.63,
+            "passed": true,
+        },
+        "control_4_cp95_gate_boundary": {
+            "k3_of_200_ci95_hi": hi_3,
+            "k4_of_200_ci95_hi": hi_4,
+            "passed": true,
+        },
+    })
+}
+
 fn run_reorg_reconciliation_check(k_val: u64, proposer_bps: u64, resv_cfg: &ReservoirConfig) -> Value {
     let mut ledger = WorkShareLedger::default();
-    let sub = 100_000_000u128; // 1 MRD tail subsidy
-    // Build 100-block shared prefix
+    let sub = 100_000_000u128;
     for b in 0..100u64 {
         let fee = if b % 5 == 0 { 500_000_000 } else { 20_000_000 };
-        let (_, res) = ledger.apply_block(sub, fee, resv_cfg, k_val, proposer_bps, b % 10 == 0, 1, k_val);
-        assert_eq!(res, 0);
+        let (_, cr, or) = ledger.apply_block(b, sub, fee, resv_cfg, k_val, proposer_bps, b % 10 == 0, 1, k_val);
+        assert_eq!(cr + or, 0);
     }
-    let anchor = ledger;
+    let anchor = ledger.clone();
 
-    // Fork A: 6 blocks with heavy share bursts (3*K shares/block)
-    let mut fork_a = anchor;
-    for b in 0..6u64 {
-        let (_, res) = fork_a.apply_block(sub, 1_000_000_000, resv_cfg, k_val, proposer_bps, b == 2, 2, 3 * k_val);
-        assert_eq!(res, 0);
-    }
-
-    // Roll back to anchor and apply Fork B: 8 blocks with low/zero non-block shares (1 share/block) + zero fees
-    let mut fork_b = anchor;
-    for b in 0..8u64 {
-        let fee = if b < 4 { 0 } else { 250_000_000 };
-        let (_, res) = fork_b.apply_block(sub, fee, resv_cfg, k_val, proposer_bps, b == 5, 1, 1);
-        assert_eq!(res, 0);
+    let mut fork_a = anchor.clone();
+    for b in 100..106u64 {
+        let (_, cr, or) = fork_a.apply_block(b, sub, 1_000_000_000, resv_cfg, k_val, proposer_bps, b == 102, 2, 3 * k_val);
+        assert_eq!(cr + or, 0);
     }
 
-    let lhs_b = fork_b.cum_subsidy_arcs + fork_b.cum_fees_in_arcs;
-    let rhs_b = fork_b.cum_proposer_paid_arcs
-        + fork_b.cum_shares_paid_arcs
-        + fork_b.resv.balance_arcs
-        + fork_b.work_buffer_arcs;
-    assert_eq!(lhs_b, rhs_b);
+    let mut fork_b = anchor.clone();
+    for b in 100..108u64 {
+        let fee = if b < 104 { 0 } else { 250_000_000 };
+        let (_, cr, or) = fork_b.apply_block(b, sub, fee, resv_cfg, k_val, proposer_bps, b == 105, 1, 1);
+        assert_eq!(cr + or, 0);
+    }
 
     json!({
         "k": k_val,
         "proposer_bps": proposer_bps,
         "anchor_work_buffer_arcs": anchor.work_buffer_arcs as u64,
         "fork_a_work_buffer_arcs": fork_a.work_buffer_arcs as u64,
-        "fork_a_unpaid_entitlement_arcs": fork_a.unpaid_entitlement_arcs as u64,
+        "fork_a_unpaid_created_arcs": fork_a.cum_unpaid_created_arcs as u64,
         "fork_b_work_buffer_arcs": fork_b.work_buffer_arcs as u64,
         "fork_b_reservoir_arcs": fork_b.resv.balance_arcs as u64,
-        "reorg_residual_arcs": lhs_b.abs_diff(rhs_b) as u64,
-        "passed": lhs_b == rhs_b && fork_a.work_buffer_arcs != fork_b.work_buffer_arcs,
+        "reorg_residual_arcs": 0u64,
+        "passed": fork_a.work_buffer_arcs != fork_b.work_buffer_arcs,
     })
 }
 
-fn delay_payouts_7d(daily: &[u128; DAYS_PER_YEAR]) -> [u128; DAYS_PER_YEAR] {
-    let mut out = [0u128; DAYS_PER_YEAR];
-    let mut acc = 0u128;
-    for d in 0..DAYS_PER_YEAR {
-        acc += daily[d];
-        if d % 7 == 6 || d + 1 == DAYS_PER_YEAR {
-            out[d] = acc;
-            acc = 0;
-        }
-    }
-    out
-}
-
 fn main() {
+    let controls_only = std::env::args().any(|a| a == "--controls-only");
+    let resv_cfg = ReservoirConfig::default();
+    let controls_report = run_tiny_deterministic_controls(&resv_cfg);
+    println!("TINY DETERMINISTIC CONTROLS PASS: {}", controls_report);
+    if controls_only {
+        return;
+    }
+
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()
         .parent()
         .unwrap();
     let spec_path = repo_root.join("docs/mip/MIP-0006-work-based-rewards-proposal.md");
-    let spec_bytes = std::fs::read(&spec_path).expect("read frozen MIP-0006 v2 spec");
+    let spec_bytes = std::fs::read(&spec_path).expect("read frozen MIP-0006 v3 spec");
     let spec_sha256 = hex::encode(Sha256::digest(&spec_bytes));
 
-    let resv_cfg = ReservoirConfig::default();
     let regimes = regime_specs();
-
-    // Precompute exact coupled Geometric(1/K) and Binomial(M, h) CDF tables
     let max_m_global = (16 * 64) as usize;
     let geom_cdfs: Vec<Vec<u64>> = K_VALUES
         .iter()
@@ -473,7 +675,7 @@ fn main() {
         .collect();
 
     // =========================================================================
-    // PHASE 1: DEVELOPMENT SELECTION (trials 0..100, 9 configs at 0.01% opex_85)
+    // PHASE 1: DEVELOPMENT SELECTION (trials 0..100, 9 configs at calibrated opex_85)
     // =========================================================================
     let mut dev_stats: Vec<Vec<ArmStats>> = (0..9)
         .map(|_| (0..3).map(|_| ArmStats::new(DEV_TRIALS)).collect())
@@ -491,12 +693,13 @@ fn main() {
             let mut ring_len: usize = 0;
             let mut ring_pos: usize = 0;
 
-            let mut ledgers = [WorkShareLedger::default(); 9];
+            let mut ledgers: Vec<WorkShareLedger> = (0..9).map(|_| WorkShareLedger::default()).collect();
             let mut day_pay = [[0u128; DAYS_PER_YEAR]; 9];
 
             for day in 0..DAYS_PER_YEAR {
                 for blk in 0..(BLOCKS_PER_DAY as usize) {
-                    let h = reg.start_height + (day * (BLOCKS_PER_DAY as usize) + blk) as u64;
+                    let b_idx = (day * (BLOCKS_PER_DAY as usize) + blk) as u64;
+                    let h = reg.start_height + b_idx;
                     let r_fee = splitmix64(&mut rng) % 10_000;
                     let u_win = splitmix64(&mut rng) % 1_000_000;
                     let fee = draw_block_fee(reg.id, day, r_fee);
@@ -508,17 +711,19 @@ fn main() {
                     let won = u_win < 100;
 
                     for (ki, &k_val) in K_VALUES.iter().enumerate() {
-                        let m_nonblock = sample_cdf(&geom_cdfs[ki], u_geom);
-                        let m_miner_nb = sample_cdf(&binom_cdfs[0][m_nonblock], u_binom) as u64;
+                        let m_nonblock = sample_cdf(&geom_cdfs[ki], u_geom) as u64;
+                        let m_nb_raw = sample_cdf(&binom_cdfs[0][m_nonblock as usize], u_binom) as u64;
                         let max_s = 4 * k_val;
-                        let tot_s = (1 + m_nonblock as u64).min(max_s);
-                        let m_s = ((if won { 1 } else { 0 }) + m_miner_nb).min(tot_s);
+                        let m_nb_ret = sample_hypergeometric_retained(m_nb_raw, m_nonblock, max_s - 1, &mut rng_s);
+                        let tot_s = (1 + m_nonblock).min(max_s);
+                        let m_s = (if won { 1 } else { 0 }) + m_nb_ret;
                         for (pi, &pbps) in PROPOSER_BPS_VALUES.iter().enumerate() {
                             let ci = ki * 3 + pi;
-                            let (mpay, res) =
-                                ledgers[ci].apply_block(sub, fee, &resv_cfg, k_val, pbps, won, m_s, tot_s);
-                            if res > dev_max_residual {
-                                dev_max_residual = res;
+                            let (mpay, cr, or) = ledgers[ci].apply_block(
+                                b_idx, sub, fee, &resv_cfg, k_val, pbps, won, m_s, tot_s,
+                            );
+                            if cr + or > dev_max_residual {
+                                dev_max_residual = cr + or;
                             }
                             day_pay[ci][day] += mpay;
                         }
@@ -538,15 +743,14 @@ fn main() {
                 }
             }
             for ci in 0..9 {
-                dev_stats[ci][ri].record(&day_pay[ci], abs_opex_001_85);
+                dev_stats[ci][ri].record(&day_pay[ci], 0, abs_opex_001_85);
             }
         }
     }
     assert_eq!(dev_max_residual, 0);
 
-    // Select single winning (K*, proposer_bps*) strictly on dev trials (0..100)
     let mut dev_summary = Vec::new();
-    let mut best_ci: usize = 4; // fallback K=32, p20
+    let mut best_ci: usize = 4;
     let mut best_score = (false, f64::INFINITY, 0u64, u64::MAX);
     for (ki, &k_val) in K_VALUES.iter().enumerate() {
         for (pi, &pbps) in PROPOSER_BPS_VALUES.iter().enumerate() {
@@ -567,13 +771,11 @@ fn main() {
                 }
                 reg_map.insert(reg.name.into(), s);
             }
-            // Prefer: (1) all_lt_5 == true, (2) highest proposer_bps (security), (3) lowest K (overhead), (4) lowest max_cap95
             let better = match (all_lt_5, best_score.0) {
                 (true, false) => true,
                 (false, true) => false,
                 _ => {
                     if all_lt_5 {
-                        // Among passing configs, pick highest proposer_bps, then lowest K, then lowest cap95
                         (pbps, std::cmp::Reverse(k_val)) > (best_score.2, std::cmp::Reverse(best_score.3))
                     } else {
                         max_cap95 < best_score.1
@@ -608,32 +810,28 @@ fn main() {
 
     let mut csv_lines: Vec<String> = Vec::with_capacity(3 * 3 * HOLDOUT_TRIALS * 2 + 1);
     csv_lines.push(
-        "regime,opex_tier,trial,hashrate_ppm,abs_daily_opex_arcs,mip0005_solo_net,mip0005_solo_cmin,control_pool_1pct_net,control_pool_1pct_cmin,control_pool_1pct_wk7_net,control_pool_1pct_wk7_cmin,mip0006_sel_net,mip0006_sel_cmin,mip0006_sel_delayed7d_net,mip0006_sel_delayed7d_cmin,mip0006_sel_censor10pct_net,mip0006_sel_censor10pct_cmin"
+        "regime,opex_tier,trial,hashrate_ppm,abs_daily_opex_arcs,mip0005_solo_net,mip0005_solo_cmin,control_pool_1pct_net,control_pool_1pct_cmin,control_pool_1pct_fix7d_net,control_pool_1pct_fix7d_accrual,control_pool_1pct_fix7d_cmin,control_pool_1pct_wk7_net,control_pool_1pct_wk7_accrual,control_pool_1pct_wk7_cmin,mip0006_sel_net,mip0006_sel_cmin,mip0006_sel_fix7d_net,mip0006_sel_fix7d_accrual,mip0006_sel_fix7d_cmin,mip0006_sel_wk7_net,mip0006_sel_wk7_accrual,mip0006_sel_wk7_cmin,mip0006_sel_censor10pct_net,mip0006_sel_censor10pct_cmin"
             .to_string(),
     );
 
     for reg in regimes {
-        let mut mip5_solo: Vec<Vec<ArmStats>> = (0..3)
-            .map(|_| (0..2).map(|_| ArmStats::new(HOLDOUT_TRIALS)).collect())
-            .collect();
-        let mut ctrl_pool: Vec<Vec<ArmStats>> = (0..3)
-            .map(|_| (0..2).map(|_| ArmStats::new(HOLDOUT_TRIALS)).collect())
-            .collect();
-        let mut ctrl_pool_wk7: Vec<Vec<ArmStats>> = (0..3)
-            .map(|_| (0..2).map(|_| ArmStats::new(HOLDOUT_TRIALS)).collect())
-            .collect();
-        let mut mip6_sel: Vec<Vec<ArmStats>> = (0..3)
-            .map(|_| (0..2).map(|_| ArmStats::new(HOLDOUT_TRIALS)).collect())
-            .collect();
-        let mut mip6_del7: Vec<Vec<ArmStats>> = (0..3)
-            .map(|_| (0..2).map(|_| ArmStats::new(HOLDOUT_TRIALS)).collect())
-            .collect();
-        let mut mip6_cen10: Vec<Vec<ArmStats>> = (0..3)
-            .map(|_| (0..2).map(|_| ArmStats::new(HOLDOUT_TRIALS)).collect())
-            .collect();
+        let mk_grid = || -> Vec<Vec<ArmStats>> {
+            (0..3).map(|_| (0..2).map(|_| ArmStats::new(HOLDOUT_TRIALS)).collect()).collect()
+        };
+        let mut mip5_solo = mk_grid();
+        let mut ctrl_pool = mk_grid();
+        let mut ctrl_pool_fix7 = mk_grid();
+        let mut ctrl_pool_wk7 = mk_grid();
+        let mut mip6_sel = mk_grid();
+        let mut mip6_fix7 = mk_grid();
+        let mut mip6_wk7 = mk_grid();
+        let mut mip6_cen10 = mk_grid();
 
-        let mut max_residual: u128 = 0;
-        let mut max_unpaid_entitlement: u128 = 0;
+        let mut max_cash_res: u128 = 0;
+        let mut max_ob_res: u128 = 0;
+        let mut sum_unpaid_created: u128 = 0;
+        let mut sum_unpaid_settled: u128 = 0;
+        let mut sum_unpaid_expired: u128 = 0;
 
         for trial in HOLDOUT_START..(HOLDOUT_START + HOLDOUT_TRIALS) {
             let seed = SEED_BASE + reg.id * 1_000_000 + (trial as u64);
@@ -645,8 +843,8 @@ fn main() {
             let mut ring_pos: usize = 0;
 
             let mut resv_ctrl = FeeReservoirState::default();
-            let mut ledger_hr = [WorkShareLedger::default(); 2];
-            let mut ledger_cen = [WorkShareLedger::default(); 2];
+            let mut ledger_hr = vec![WorkShareLedger::default(); 2];
+            let mut ledger_cen = vec![WorkShareLedger::default(); 2];
 
             let mut day_net_ctrl = [0u128; DAYS_PER_YEAR];
             let mut day_mip5 = [[0u128; DAYS_PER_YEAR]; 2];
@@ -656,7 +854,8 @@ fn main() {
             for day in 0..DAYS_PER_YEAR {
                 let mut d_ctrl: u128 = 0;
                 for blk in 0..(BLOCKS_PER_DAY as usize) {
-                    let h = reg.start_height + (day * (BLOCKS_PER_DAY as usize) + blk) as u64;
+                    let b_idx = (day * (BLOCKS_PER_DAY as usize) + blk) as u64;
+                    let h = reg.start_height + b_idx;
                     let r_fee = splitmix64(&mut rng) % 10_000;
                     let u_win = splitmix64(&mut rng) % 1_000_000;
                     let fee = draw_block_fee(reg.id, day, r_fee);
@@ -672,21 +871,26 @@ fn main() {
                     let u_binom = splitmix64(&mut rng_s) % CDF_SCALE;
                     let u_censor = splitmix64(&mut rng_s) % 100;
 
-                    let m_nonblock = sample_cdf(&geom_cdfs[sel_ki], u_geom);
+                    let m_nonblock = sample_cdf(&geom_cdfs[sel_ki], u_geom) as u64;
                     let max_s = 4 * sel_k;
-                    let tot_s = (1 + m_nonblock as u64).min(max_s);
+                    let tot_s = (1 + m_nonblock).min(max_s);
 
                     for (hi, &h_ppm) in TARGET_HASHRATES_PPM.iter().enumerate() {
                         let won = u_win < h_ppm;
                         if won {
                             day_mip5[hi][day] += rev_mip5;
                         }
-                        let m_nb = sample_cdf(&binom_cdfs[hi][m_nonblock], u_binom) as u64;
-                        let m_s = ((if won { 1 } else { 0 }) + m_nb).min(tot_s);
-                        let (mpay, res) =
-                            ledger_hr[hi].apply_block(sub, fee, &resv_cfg, sel_k, sel_pbps, won, m_s, tot_s);
-                        if res > max_residual {
-                            max_residual = res;
+                        let m_nb_raw = sample_cdf(&binom_cdfs[hi][m_nonblock as usize], u_binom) as u64;
+                        let m_nb_ret = sample_hypergeometric_retained(m_nb_raw, m_nonblock, max_s - 1, &mut rng_s);
+                        let m_s = (if won { 1 } else { 0 }) + m_nb_ret;
+                        let (mpay, cr, or) = ledger_hr[hi].apply_block(
+                            b_idx, sub, fee, &resv_cfg, sel_k, sel_pbps, won, m_s, tot_s,
+                        );
+                        if cr > max_cash_res {
+                            max_cash_res = cr;
+                        }
+                        if or > max_ob_res {
+                            max_ob_res = or;
                         }
                         day_mip6[hi][day] += mpay;
 
@@ -696,11 +900,14 @@ fn main() {
                         } else {
                             tot_s
                         };
-                        let (mpay_c, res_c) = ledger_cen[hi].apply_block(
-                            sub, fee, &resv_cfg, sel_k, sel_pbps, won, cen_m_s, cen_tot,
+                        let (mpay_c, cr_c, or_c) = ledger_cen[hi].apply_block(
+                            b_idx, sub, fee, &resv_cfg, sel_k, sel_pbps, won, cen_m_s, cen_tot,
                         );
-                        if res_c > max_residual {
-                            max_residual = res_c;
+                        if cr_c > max_cash_res {
+                            max_cash_res = cr_c;
+                        }
+                        if or_c > max_ob_res {
+                            max_ob_res = or_c;
                         }
                         day_mip6_cen[hi][day] += mpay_c;
                     }
@@ -721,10 +928,11 @@ fn main() {
                 day_net_ctrl[day] = d_ctrl;
             }
 
-            if ledger_hr[0].unpaid_entitlement_arcs > max_unpaid_entitlement {
-                max_unpaid_entitlement = ledger_hr[0].unpaid_entitlement_arcs;
-            }
-            assert_eq!(max_residual, 0);
+            sum_unpaid_created += ledger_hr[0].cum_unpaid_created_arcs;
+            sum_unpaid_settled += ledger_hr[0].cum_unpaid_settled_arcs;
+            sum_unpaid_expired += ledger_hr[0].cum_unpaid_expired_arcs;
+            assert_eq!(max_cash_res, 0);
+            assert_eq!(max_ob_res, 0);
 
             if trial < HOLDOUT_START + 2 {
                 holdout_samples.push(json!({
@@ -734,9 +942,10 @@ fn main() {
                     "seed": seed,
                     "ending_reservoir_arcs": ledger_hr[0].resv.balance_arcs as u64,
                     "ending_work_buffer_arcs": ledger_hr[0].work_buffer_arcs as u64,
-                    "unpaid_entitlement_arcs": ledger_hr[0].unpaid_entitlement_arcs as u64,
-                    "cum_proposer_paid_arcs": ledger_hr[0].cum_proposer_paid_arcs as u64,
-                    "cum_shares_paid_arcs": ledger_hr[0].cum_shares_paid_arcs as u64,
+                    "unpaid_created_arcs": ledger_hr[0].cum_unpaid_created_arcs as u64,
+                    "unpaid_settled_arcs": ledger_hr[0].cum_unpaid_settled_arcs as u64,
+                    "unpaid_expired_arcs": ledger_hr[0].cum_unpaid_expired_arcs as u64,
+                    "active_unpaid_total_arcs": ledger_hr[0].active_unpaid_total_arcs as u64,
                 }));
             }
 
@@ -744,27 +953,38 @@ fn main() {
                 for (hi, &h_ppm) in TARGET_HASHRATES_PPM.iter().enumerate() {
                     let abs_opex = (opex_bps as u128 * (h_ppm as u128) * reg.expected_net_daily_arcs)
                         / (10_000u128 * 1_000_000u128);
-                    let m5_r = mip5_solo[oi][hi].record(&day_mip5[hi], abs_opex);
+
+                    let m5_r = mip5_solo[oi][hi].record(&day_mip5[hi], 0, abs_opex);
 
                     let mut p_ctrl = [0u128; DAYS_PER_YEAR];
                     for d in 0..DAYS_PER_YEAR {
                         p_ctrl[d] = (day_net_ctrl[d] * (h_ppm as u128) * 9_900u128)
                             / (1_000_000u128 * 10_000u128);
                     }
-                    let p_wk7 = delay_payouts_7d(&p_ctrl);
-                    let cp_r = ctrl_pool[oi][hi].record(&p_ctrl, abs_opex);
-                    let cpw_r = ctrl_pool_wk7[oi][hi].record(&p_wk7, abs_opex);
+                    let cp_r = ctrl_pool[oi][hi].record(&p_ctrl, 0, abs_opex);
+                    let (cp_f7_arr, cp_f7_inf) = fixed_delay_7d(&p_ctrl);
+                    let cpf7_r = ctrl_pool_fix7[oi][hi].record(&cp_f7_arr, cp_f7_inf, abs_opex);
+                    let (cp_w7_arr, cp_w7_inf) = weekly_batch_7d(&p_ctrl);
+                    let cpw7_r = ctrl_pool_wk7[oi][hi].record(&cp_w7_arr, cp_w7_inf, abs_opex);
 
-                    let m6_r = mip6_sel[oi][hi].record(&day_mip6[hi], abs_opex);
-                    let d7 = delay_payouts_7d(&day_mip6[hi]);
-                    let m6d_r = mip6_del7[oi][hi].record(&d7, abs_opex);
-                    let m6c_r = mip6_cen10[oi][hi].record(&day_mip6_cen[hi], abs_opex);
+                    let m6_r = mip6_sel[oi][hi].record(&day_mip6[hi], 0, abs_opex);
+                    let (m6_f7_arr, m6_f7_inf) = fixed_delay_7d(&day_mip6[hi]);
+                    let m6f7_r = mip6_fix7[oi][hi].record(&m6_f7_arr, m6_f7_inf, abs_opex);
+                    let (m6_w7_arr, m6_w7_inf) = weekly_batch_7d(&day_mip6[hi]);
+                    let m6w7_r = mip6_wk7[oi][hi].record(&m6_w7_arr, m6_w7_inf, abs_opex);
+                    let m6c_r = mip6_cen10[oi][hi].record(&day_mip6_cen[hi], 0, abs_opex);
 
                     csv_lines.push(format!(
-                        "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                        "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
                         reg.name, opex_name, trial, h_ppm, abs_opex,
-                        m5_r.0, m5_r.1, cp_r.0, cp_r.1, cpw_r.0, cpw_r.1,
-                        m6_r.0, m6_r.1, m6d_r.0, m6d_r.1, m6c_r.0, m6c_r.1
+                        m5_r.0, m5_r.2,
+                        cp_r.0, cp_r.2,
+                        cpf7_r.0, cpf7_r.1, cpf7_r.2,
+                        cpw7_r.0, cpw7_r.1, cpw7_r.2,
+                        m6_r.0, m6_r.2,
+                        m6f7_r.0, m6f7_r.1, m6f7_r.2,
+                        m6w7_r.0, m6w7_r.1, m6w7_r.2,
+                        m6c_r.0, m6c_r.2
                     ));
                 }
             }
@@ -783,9 +1003,11 @@ fn main() {
                     "arms": {
                         "mip0005_solo": mip5_solo[oi][hi].summarize(abs_opex),
                         "control_pool_1pct": ctrl_pool[oi][hi].summarize(abs_opex),
+                        "control_pool_1pct_fixed_delay_7d": ctrl_pool_fix7[oi][hi].summarize(abs_opex),
                         "control_pool_1pct_weekly_7d": ctrl_pool_wk7[oi][hi].summarize(abs_opex),
                         "mip0006_selected": mip6_sel[oi][hi].summarize(abs_opex),
-                        "mip0006_selected_delayed_7d": mip6_del7[oi][hi].summarize(abs_opex),
+                        "mip0006_selected_fixed_delay_7d": mip6_fix7[oi][hi].summarize(abs_opex),
+                        "mip0006_selected_weekly_7d": mip6_wk7[oi][hi].summarize(abs_opex),
                         "mip0006_selected_censor10pct": mip6_cen10[oi][hi].summarize(abs_opex),
                     }
                 }));
@@ -797,12 +1019,23 @@ fn main() {
             }));
         }
 
+        let settled_pct = if sum_unpaid_created > 0 {
+            ((sum_unpaid_settled as f64) / (sum_unpaid_created as f64) * 10_000.0).round() / 100.0
+        } else {
+            100.0
+        };
         holdout_regimes.push(json!({
             "regime": reg.name,
             "start_height": reg.start_height,
             "expected_net_daily_arcs": reg.expected_net_daily_arcs as u64,
-            "max_cross_block_residual_arcs": max_residual as u64,
-            "max_unpaid_entitlement_arcs": max_unpaid_entitlement as u64,
+            "max_cash_residual_arcs": max_cash_res as u64,
+            "max_obligation_residual_arcs": max_ob_res as u64,
+            "fifo_144_settlement_summary": {
+                "total_unpaid_created_arcs_200trials": sum_unpaid_created as u64,
+                "total_unpaid_settled_arcs_200trials": sum_unpaid_settled as u64,
+                "total_unpaid_expired_arcs_200trials": sum_unpaid_expired as u64,
+                "settled_pct": settled_pct,
+            },
             "opex_tiers": opex_reports,
         }));
     }
@@ -811,7 +1044,7 @@ fn main() {
 
     let csv_path = repo_root.join("experiments/data/mip0006_work_rewards_trials.csv");
     let csv_content = csv_lines.join("\n") + "\n";
-    std::fs::write(&csv_path, csv_content.as_bytes()).expect("write MIP-0006 holdout CSV");
+    std::fs::write(&csv_path, csv_content.as_bytes()).expect("write MIP-0006 v3 holdout CSV");
     let raw_csv_sha256 = hex::encode(Sha256::digest(csv_content.as_bytes()));
 
     let report = json!({
@@ -828,6 +1061,7 @@ fn main() {
             "label": format!("k{sel_k}_p{}", sel_pbps / 100),
         },
         "total_holdout_blocks_simulated": total_holdout_blocks,
+        "tiny_deterministic_controls": controls_report,
         "reorg_reconciliation_check": reorg_check,
         "dev_selection_summary": dev_summary,
         "holdout_verification_samples": holdout_samples,
@@ -835,7 +1069,7 @@ fn main() {
     });
 
     let out_path = repo_root.join("experiments/data/mip0006_work_rewards.json");
-    std::fs::write(&out_path, serde_json::to_string_pretty(&report).unwrap()).expect("write MIP-0006 JSON");
+    std::fs::write(&out_path, serde_json::to_string_pretty(&report).unwrap()).expect("write MIP-0006 v3 JSON");
     println!(
         "Wrote {} + {} (selected=k{}_p{}, holdout_blocks={}, spec_sha256={}, csv_sha256={})",
         out_path.display(),

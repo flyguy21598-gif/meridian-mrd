@@ -32,8 +32,8 @@
       "bytes": 6009896
     },
     "crates/meridian-audit/examples/mip0006_work_rewards.rs": {
-      "sha256": "157a8eec7bc463397006821ce8465d7c01bddf9482e646e59547de5f6c36788c",
-      "bytes": 34882
+      "sha256": "3398ba2a389f347ba968ae43c5f2357691e00d5330fdf5384d49d4cd0a7dd35e",
+      "bytes": 45389
     },
     "crates/meridian-audit/src/common.rs": {
       "sha256": "b593e414de2d07fc00c7987b5110cd87c00d922baec059a955f747cc5b5da233",
@@ -264,12 +264,12 @@
       "bytes": 4649
     },
     "experiments/data/mip0006_work_rewards.json": {
-      "sha256": "fd2d4f22534ff13100e07fda5d1d2653ff07b2d6b2e5affc501940f97099cef2",
-      "bytes": 135502
+      "sha256": "a7f938e184f2ab81df7a3b56ef5793c9a90066f9166ecb82f7759eea815fed86",
+      "bytes": 175922
     },
     "experiments/data/mip0006_work_rewards_trials.csv": {
-      "sha256": "b5699b0b2367e813e50aab00c8835f2d80389ccd3424b635645fdb39ae311eb6",
-      "bytes": 587282
+      "sha256": "2532dd9e557886659276cfcc4d2ccf48003074d6255d561ff331624e8a4162c5",
+      "bytes": 914705
     },
     "experiments/data/simulation_experiments.csv": {
       "sha256": "347512b8a8b48051b9ce6445ab0bdc2685627b9e25c3cd0c58e15bf28d3a8884",
@@ -416,12 +416,12 @@
       "bytes": 4193
     },
     "docs/mip/MIP-0006-work-based-rewards-proposal.md": {
-      "sha256": "412f29af678816ced9c1d4b0527ca19cb5df73f8d719ac47d2103b63dd9922cf",
-      "bytes": 6335
+      "sha256": "fad22de76802f795341d43563dcbe9866a174fa25e791e2894d854438f1349a7",
+      "bytes": 5460
     },
     "docs/mip/MIP-0006-work-based-rewards-results.md": {
-      "sha256": "1d367c6104f0e62b835cdae46fc29112ddf9a3809ab0dfd024c6edac52b6fcc5",
-      "bytes": 7064
+      "sha256": "82df44834ba4536a42ca9ac9615c4c2a4d2b2fa3fa6c5000e98baa5088698701",
+      "bytes": 6341
     },
     "docs/protocol/01_PROOF_BEFORE_COMPLETION.md": {
       "sha256": "37a7883c78d94a7fb4a99762b3f4c7df28bc3c2019acc6ca83adb1fe8d89e54c",
@@ -496,8 +496,8 @@
       "bytes": 11340
     },
     "scripts/oracle/verify_mip0006_work_rewards.py": {
-      "sha256": "a35087c194cfe0ab00456f07ca5cd64115322276afbb61eef915541b513a1d9c",
-      "bytes": 15321
+      "sha256": "e4f81a615370009daaaa8c8202e688f7ec05a2d10b49efc68f8f344851feb0a5",
+      "bytes": 21577
     },
     "deploy/cloudrun-gateway/package.json": {
       "sha256": "b8b924ce286f3f949adb3f9060d288af1559b538bc446b8e162227a0bbd73238",

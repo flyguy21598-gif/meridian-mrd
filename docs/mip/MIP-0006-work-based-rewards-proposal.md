@@ -1,58 +1,49 @@
-# MIP-0006: Protocol-Native Work-Based Rewards (Decentralized Risk-Sharing Proposal v2)
+# MIP-0006: Protocol-Native Work-Based Rewards (Decentralized Risk-Sharing Proposal v3)
 
-> **Status:** FROZEN EXPERIMENTAL SPECIFICATION v2 (Pre-Execution Baseline)  
+> **Status:** FROZEN EXPERIMENTAL SPECIFICATION v3 (Pre-Execution Baseline)  
+> **Prior Evidence Preserved:** `abc43d0` (tag `mip0006-fixed-cost-v2`) preserved verbatim as positive fixed-cost evidence.  
 > **Branch:** `research/mip0006-work-based-rewards` (isolated off `main` `46eb8ab`)  
 > **Consensus Impact:** NONE — offline economic & accounting research only. `PUBLIC_MAINNET_LAUNCH_BLOCKED = true`, `public_testnet` untouched, `mip0005_activation_height = u64::MAX`.
 
 ## 1. Objective & Scope Boundary
 
-The frozen `MIP-0005` viability milestone (`mip0005-viability-research-v1`, `1b0cd28`) proved that fee smoothing alone leaves `0.01%` micro-miners with `21.0%–24.0%` 30-day insolvency in fee-dominated eras (`17.5%` in Phase 1).
+`MIP-0006 v3` resolves four methodological defects identified in v2 (`abc43d0`):
+1. **Real 144-block FIFO Unpaid Settlement Window:** Shortfalls are queued per block (`created_block`), settled in FIFO order from future `work_buffer_arcs` surplus within `W_settle = 144` blocks, and explicitly **expired** when `block - created_block >= 144` without ever minting coins. Both cash conservation (`cash_residual == 0`) and obligation conservation (`created == settled + expired + active_queue`, `obligation_residual == 0`) are enforced on every block and across reorgs.
+2. **Genuine Fixed 7-Day Delay vs. Weekly Batching (No Forced Year-End Payout):**
+   - `mip0006_selected_fixed_delay_7d`: earnings from day `d` are credited strictly on day `d + 7` (`days 0..6` receive `0`; `days 358..364` remain in flight at year-end with **no** forced year-end payout).
+   - `mip0006_selected_weekly_7d`: weekly batch settlement on days `6, 13, ..., 363` (`52` weeks; day `364` remains in flight with **no** forced year-end payout).
+3. **Calibrated Realized-Baseline Absolute Operating Costs:**
+   - Due to the `0.50 MRD` bounded tail subsidy floor during fee spikes (Jensen's inequality), realized unmodified-control daily network revenue in the tail eras exceeds `2.00 MRD/block × 1440`.
+   - Frozen absolute baseline daily revenues (identical across ALL arms, never recalculated per arm):
+     - `phase1_normal`: `7,065,360,000,000` arcs/day (`49.065 MRD/block`)
+     - `fee_dominated_normal`: `316,261,685,762` arcs/day (`~2.1963 MRD/block`)
+     - `fee_dominated_blackout`: `325,674,096,804` arcs/day (`~2.2616 MRD/block`)
+   - `opex_75`, `opex_85`, and `opex_92` now represent true `75%`, `85%`, and `92%` operating cost ratios across all 3 regimes.
+4. **Fair Hypergeometric Share-Cap Retention & Independent Gate Enforcement:**
+   - When `1 + M_nonblock > MAX_SHARES_PER_BLOCK = 4 * K`, the winning full block occupies `1` slot and the remaining `4 * K - 1` slots are sampled **fairly without replacement (Hypergeometric)** from the `M_nonblock` non-block shares.
+   - The independent Python verifier enforces both the insolvency upper-bound gate (`cp95(k, 200)[1] < 0.05`, where `3/200` → `0.0432` PASSES and `4/200` → `0.0504` FAILS) and the net-income gate against `control_pool_1pct`.
 
-`MIP-0006` evaluates **protocol-native decentralized risk-sharing** via fixed-entitlement sub-target work-shares backed by an explicit protocol settlement buffer.
+> **Scope Honesty:** Cash-flow simulation results alone do **not** prove consensus security, Sybil/censorship impossibility, or complete pool independence.
 
-> **Scope Honesty:** Cash-flow simulation results alone do **not** prove consensus security, Sybil/censorship impossibility, or complete pool independence. They test strictly whether a fixed-entitlement, zero-extra-issuance work-share ledger can push the `0.01%` miner's **upper 95% Clopper-Pearson insolvency bound below `5.0%`** on untouched holdout seeds under realistic delayed payouts and operating costs.
+## 2. Protocol Accounting Rules (Exact Integer Arithmetic)
 
-## 2. Revised Protocol Mechanism (Fixed Work-Weighted Entitlement + Bounded Buffer)
+- **Coupled Single-PoW Arrivals:** `M_nonblock ~ Geometric(p = 1/K)`, `m_nb ~ Binomial(M_nonblock, h)`, fair Hypergeometric cap at `MAX_SHARES_PER_BLOCK = 4 * K`, winning full block counted as `1` share exactly once.
+- **Fixed Work-Weighted Entitlement:** `proposer_base = floor(R_B * proposer_bps / 10_000)`, `share_deposit = R_B - proposer_base`, `fixed_entitlement = floor(share_deposit / K)` (independent of `N_shares`).
+- **144-Block FIFO Settlement Queue:**
+  1. Expire front entries with `height - entry.created_block >= 144` (`cum_unpaid_expired += entry.remaining_total`).
+  2. Deposit `share_deposit` into `work_buffer_arcs`.
+  3. Pay current block's `N_shares`: `per_share = min(fixed_entitlement, work_buffer_arcs // N_shares)`. Push any unpaid shortfall `(desired - paid)` onto FIFO queue with `created_block = height`.
+  4. Use remaining `work_buffer_arcs` to settle oldest unexpired FIFO queue entries (pro-rata integer credit to `miner` for their queued share).
+  5. Excess `work_buffer_arcs` above `32 * share_deposit` drains into `MIP-0005` reservoir.
+- **Dual Conservation Invariants (Every Block & Across Reorgs):**
+  - `cum_subsidy + cum_fees_in == cum_proposer_paid + cum_shares_paid + resv.balance + work_buffer` (`cash_residual == 0`)
+  - `cum_unpaid_created == cum_unpaid_settled + cum_unpaid_expired + active_queue_remaining` (`obligation_residual == 0`)
 
-### 2.1 Coupled Single Proof-of-Work Process
-Shares and full blocks come from the **exact same memoryless `mrd-hybrid` PoW process** with sub-target threshold $T_{\text{share}} = \min(T_{\max}, K \cdot T_{\text{block}})$:
-- Every valid PoW event is independently a full block with probability `1 / K` and a non-block work-share with probability `(K - 1) / K`.
-- Therefore, the number of non-block work-shares `M` arriving between consecutive full blocks follows the exact **Geometric(`p = 1 / K`)** distribution (mean `K - 1`, variance `K * (K - 1)` — strictly capturing slow-block/fast-block PoW arrival variance rather than independent Poisson counts).
-- Given `M` non-block work-shares in a block interval, a miner with hashrate fraction `h` finds `m_nonblock ~ Binomial(M, h)` non-block shares.
-- **Winning block counted exactly once:** The full-block winner's block counts as exactly `1` work-share (`total_shares = 1 + M`, `miner_shares = (1 if miner_won_block else 0) + m_nonblock`).
+## 3. Frozen Dev / Holdout Split & Mandatory Holdout Gate
 
-### 2.2 Fixed Work-Weighted Entitlement (Anti-Censorship Accounting)
-Unlike `share_budget / N_shares` (which incentivizes proposers to omit rival shares to inflate their own per-share payout), `MIP-0006` fixes each valid share's entitlement strictly from the consensus target `K`:
-
-1. Block reward under `MIP-0005` fee smoothing: $R_B = \text{subsidy}_B + \text{mip0005\_fee\_payout}_B$ (zero extra issuance).
-2. Proposer base payout: `proposer_base = floor(R_B * proposer_bps / 10_000)`.
-3. Work-share buffer deposit: `share_deposit = R_B - proposer_base` is added to the protocol-native **`work_buffer_arcs`**.
-4. **Fixed per-share entitlement:** `fixed_entitlement = floor(share_deposit / K)` (strictly independent of how many shares the proposer includes!).
-5. **Bounded settlement & zero-inflation cap:**
-   - Up to `MAX_SHARES_PER_BLOCK = 4 * K` valid shares are settled per block.
-   - If `work_buffer_arcs >= N_shares * fixed_entitlement`: every included share receives the exact `fixed_entitlement`, and the remainder stays in `work_buffer_arcs`.
-   - If `work_buffer_arcs < N_shares * fixed_entitlement` (extreme rapid-share burst): each included share receives `paid_per_share = work_buffer_arcs // N_shares`, and the unpaid shortfall `(fixed_entitlement - paid_per_share)` is explicitly tracked in `unpaid_entitlement_arcs` (bounded settlement window `W_settle = 144` blocks; expires cleanly without minting coins).
-   - **Buffer equilibrium drain:** If `work_buffer_arcs` exceeds `32 * share_deposit`, excess above the cap drains into the `MIP-0005` reservoir (preserving zero extra issuance and preventing unbounded buffer lockup).
-   - **Why censorship yields zero per-share inflation:** Omitting rival shares leaves `fixed_entitlement` unchanged; unspent `share_deposit` remains in `work_buffer_arcs` rather than going to the censoring proposer.
-
-### 2.3 Cross-Block & Reorg Ledger Conservation (Every Arc Reconciles)
-On **every block `b`** and across **rollback/reorg transitions**, the following identity MUST hold with **`residual == 0`**:
-
-$$\sum_{i=1}^{b} (\text{subsidy}_i + \text{fees\_in}_i) = \sum_{i=1}^{b} (\text{proposer\_paid}_i + \text{shares\_paid}_i) + \text{mip0005\_reservoir}_b + \text{work\_buffer}_b$$
-
-## 3. Frozen Dev / Holdout Split & Acceptance Gate
-
-- **Original Controls Preserved:**
-  - `mip0005_solo` (on exact original `SplitMix64` `(r_fee, u_win)` stream — verified bit-for-bit against `mip0005-viability-research-v1` on seeds `0..200`).
-  - `control_pool_1pct` (daily 1% FPPS pool) and `control_pool_1pct_weekly_7d` (weekly 7-day 1% FPPS pool).
-- **Strict Development vs. Untouched Holdout Split:**
-  - **Development Set (`trials 0..100`, `100` paired 1-year trials per regime):** Sweep all `9` `(K, proposer_bps)` configurations (`K ∈ {16, 32, 64}` × `proposer_bps ∈ {1000, 2000, 3000}`) to select the single best configuration `(K*, proposer_bps*)`.
-  - **Untouched Holdout Set (`trials 100..300`, `200` untouched paired 1-year trials per regime):** Evaluate ONLY the dev-selected `(K*, proposer_bps*)` on `200` untouched seeds across:
-    - All `3` regimes (`phase1_normal`, `fee_dominated_normal`, `fee_dominated_blackout`)
-    - All `3` opex tiers (`opex_75`, `opex_85`, `opex_92`)
-    - Both **normal settlement (`1-day` / `144-block` cadence)** and **delayed payout (`7-day` settlement delay)**
-    - Plus a **10% permanent share-loss stress test** and an explicit **6-block reorg reconciliation check**.
-- **Mandatory Holdout `PASS` Gate (at `0.01%` hashrate, `opex_85`, `C_0 = 30d`):**
-  1. Upper 95% Clopper-Pearson insolvency bound strictly `< 5.0%` (`ci95_hi < 0.05`) across **all 3 regimes** on the **untouched holdout set** (both normal AND `7-day` delayed payouts).
-  2. `max_cross_block_residual_arcs == 0` on every block of every trial AND across the 6-block reorg reconciliation check.
-  3. Mean and median net annual income strictly exceed `control_pool_1pct` across all 3 regimes on the holdout set.
+- **Dev (`trials 0..100`):** Select single `(K*, proposer_bps*)` from `K ∈ {16, 32, 64}` × `proposer_bps ∈ {1000, 2000, 3000}` on calibrated `opex_85`.
+- **Untouched Holdout (`trials 100..300`, `200` untouched seeds/regime):** Evaluate `(K*, proposer_bps*)` across all 3 regimes, all 3 calibrated opex tiers, normal daily credit, genuine fixed 7-day delay, weekly 7-day batching (no forced year-end payout), and 10% permanent share-censorship stress.
+- **Mandatory Holdout `PASS` Gate (`0.01%` hashrate, calibrated `opex_85`, `C_0 = 30d`):**
+  1. `p_insolvency_30d_ci95[1] < 0.05` (`<= 3/200` insolvencies) across all 3 regimes for BOTH `mip0006_selected` AND `mip0006_selected_fixed_delay_7d`.
+  2. `max_cash_residual == 0`, `max_obligation_residual == 0`, and `reorg_residual == 0`.
+  3. Realized + in-flight net annual income (`mean` and `median`) strictly exceeds `control_pool_1pct` across all 3 regimes.

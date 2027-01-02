@@ -1,0 +1,4547 @@
+{
+  "dev_selection_summary": [
+    {
+      "config": "k16_p10",
+      "dev_all_regimes_ci95_hi_lt_5pct": true,
+      "dev_max_min_capital_p95_days": 8.6,
+      "k": 16,
+      "proposer_bps": 1000,
+      "regimes": {
+        "fee_dominated_blackout": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1731375221,
+          "mean_net_annual_arcs": 1731375221,
+          "median_accrual_net_annual_arcs": 1732016776,
+          "median_net_annual_arcs": 1732016776,
+          "min_capital_p95_arcs": 215238409,
+          "min_capital_p95_days": 7.78,
+          "min_capital_p99_arcs": 387712364,
+          "min_capital_p99_days": 14.01,
+          "p_insolvency_14d": 0.02,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "fee_dominated_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1725514684,
+          "mean_net_annual_arcs": 1725514684,
+          "median_accrual_net_annual_arcs": 1695838788,
+          "median_net_annual_arcs": 1695838788,
+          "min_capital_p95_arcs": 231320022,
+          "min_capital_p95_days": 8.6,
+          "min_capital_p99_arcs": 290938116,
+          "min_capital_p99_days": 10.82,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "phase1_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 39641703717,
+          "mean_net_annual_arcs": 39641703717,
+          "median_accrual_net_annual_arcs": 39887217813,
+          "median_net_annual_arcs": 39887217813,
+          "min_capital_p95_arcs": 1674397114,
+          "min_capital_p95_days": 2.79,
+          "min_capital_p99_arcs": 2467783789,
+          "min_capital_p99_days": 4.11,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        }
+      }
+    },
+    {
+      "config": "k16_p20",
+      "dev_all_regimes_ci95_hi_lt_5pct": true,
+      "dev_max_min_capital_p95_days": 11.28,
+      "k": 16,
+      "proposer_bps": 2000,
+      "regimes": {
+        "fee_dominated_blackout": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1718301774,
+          "mean_net_annual_arcs": 1718301774,
+          "median_accrual_net_annual_arcs": 1675030349,
+          "median_net_annual_arcs": 1675030349,
+          "min_capital_p95_arcs": 300221147,
+          "min_capital_p95_days": 10.85,
+          "min_capital_p99_arcs": 480032282,
+          "min_capital_p99_days": 17.34,
+          "p_insolvency_14d": 0.02,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "fee_dominated_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1723934367,
+          "mean_net_annual_arcs": 1723934367,
+          "median_accrual_net_annual_arcs": 1693401749,
+          "median_net_annual_arcs": 1693401749,
+          "min_capital_p95_arcs": 303135182,
+          "min_capital_p95_days": 11.28,
+          "min_capital_p99_arcs": 436164875,
+          "min_capital_p99_days": 16.23,
+          "p_insolvency_14d": 0.02,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "phase1_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 39940606415,
+          "mean_net_annual_arcs": 39940606415,
+          "median_accrual_net_annual_arcs": 39759957350,
+          "median_net_annual_arcs": 39759957350,
+          "min_capital_p95_arcs": 2229009895,
+          "min_capital_p95_days": 3.71,
+          "min_capital_p99_arcs": 2693412749,
+          "min_capital_p99_days": 4.48,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        }
+      }
+    },
+    {
+      "config": "k16_p30",
+      "dev_all_regimes_ci95_hi_lt_5pct": true,
+      "dev_max_min_capital_p95_days": 16.1,
+      "k": 16,
+      "proposer_bps": 3000,
+      "regimes": {
+        "fee_dominated_blackout": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1705452727,
+          "mean_net_annual_arcs": 1705452727,
+          "median_accrual_net_annual_arcs": 1653360135,
+          "median_net_annual_arcs": 1653360135,
+          "min_capital_p95_arcs": 403605746,
+          "min_capital_p95_days": 14.58,
+          "min_capital_p99_arcs": 571749485,
+          "min_capital_p99_days": 20.65,
+          "p_insolvency_14d": 0.06,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "fee_dominated_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1722297466,
+          "mean_net_annual_arcs": 1722297466,
+          "median_accrual_net_annual_arcs": 1710853764,
+          "median_net_annual_arcs": 1710853764,
+          "min_capital_p95_arcs": 432812873,
+          "min_capital_p95_days": 16.1,
+          "min_capital_p99_arcs": 630500928,
+          "min_capital_p99_days": 23.45,
+          "p_insolvency_14d": 0.07,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "phase1_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 40239034834,
+          "mean_net_annual_arcs": 40239034834,
+          "median_accrual_net_annual_arcs": 39718759226,
+          "median_net_annual_arcs": 39718759226,
+          "min_capital_p95_arcs": 3527301587,
+          "min_capital_p95_days": 5.87,
+          "min_capital_p99_arcs": 4232324320,
+          "min_capital_p99_days": 7.05,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        }
+      }
+    },
+    {
+      "config": "k32_p10",
+      "dev_all_regimes_ci95_hi_lt_5pct": true,
+      "dev_max_min_capital_p95_days": 4.54,
+      "k": 32,
+      "proposer_bps": 1000,
+      "regimes": {
+        "fee_dominated_blackout": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1745572834,
+          "mean_net_annual_arcs": 1745572834,
+          "median_accrual_net_annual_arcs": 1750569911,
+          "median_net_annual_arcs": 1750569911,
+          "min_capital_p95_arcs": 97458697,
+          "min_capital_p95_days": 3.52,
+          "min_capital_p99_arcs": 169495439,
+          "min_capital_p99_days": 6.12,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "fee_dominated_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1682357975,
+          "mean_net_annual_arcs": 1682357975,
+          "median_accrual_net_annual_arcs": 1669226597,
+          "median_net_annual_arcs": 1669226597,
+          "min_capital_p95_arcs": 122044659,
+          "min_capital_p95_days": 4.54,
+          "min_capital_p99_arcs": 173734423,
+          "min_capital_p99_days": 6.46,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "phase1_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 39471680731,
+          "mean_net_annual_arcs": 39471680731,
+          "median_accrual_net_annual_arcs": 38976134886,
+          "median_net_annual_arcs": 38976134886,
+          "min_capital_p95_arcs": 1362252312,
+          "min_capital_p95_days": 2.27,
+          "min_capital_p99_arcs": 1458971339,
+          "min_capital_p99_days": 2.43,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        }
+      }
+    },
+    {
+      "config": "k32_p20",
+      "dev_all_regimes_ci95_hi_lt_5pct": true,
+      "dev_max_min_capital_p95_days": 7.04,
+      "k": 32,
+      "proposer_bps": 2000,
+      "regimes": {
+        "fee_dominated_blackout": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1730960817,
+          "mean_net_annual_arcs": 1730960817,
+          "median_accrual_net_annual_arcs": 1695358380,
+          "median_net_annual_arcs": 1695358380,
+          "min_capital_p95_arcs": 140584421,
+          "min_capital_p95_days": 5.08,
+          "min_capital_p99_arcs": 292206460,
+          "min_capital_p99_days": 10.56,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "fee_dominated_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1685652390,
+          "mean_net_annual_arcs": 1685652390,
+          "median_accrual_net_annual_arcs": 1674023010,
+          "median_net_annual_arcs": 1674023010,
+          "min_capital_p95_arcs": 189282585,
+          "min_capital_p95_days": 7.04,
+          "min_capital_p99_arcs": 300765277,
+          "min_capital_p99_days": 11.19,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "phase1_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 39786723584,
+          "mean_net_annual_arcs": 39786723584,
+          "median_accrual_net_annual_arcs": 39172294738,
+          "median_net_annual_arcs": 39172294738,
+          "min_capital_p95_arcs": 1724661987,
+          "min_capital_p95_days": 2.87,
+          "min_capital_p99_arcs": 2324726671,
+          "min_capital_p99_days": 3.87,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        }
+      }
+    },
+    {
+      "config": "k32_p30",
+      "dev_all_regimes_ci95_hi_lt_5pct": true,
+      "dev_max_min_capital_p95_days": 12.02,
+      "k": 32,
+      "proposer_bps": 3000,
+      "regimes": {
+        "fee_dominated_blackout": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1716535031,
+          "mean_net_annual_arcs": 1716535031,
+          "median_accrual_net_annual_arcs": 1663910661,
+          "median_net_annual_arcs": 1663910661,
+          "min_capital_p95_arcs": 228761127,
+          "min_capital_p95_days": 8.26,
+          "min_capital_p99_arcs": 445648932,
+          "min_capital_p99_days": 16.1,
+          "p_insolvency_14d": 0.03,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "fee_dominated_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1688886430,
+          "mean_net_annual_arcs": 1688886430,
+          "median_accrual_net_annual_arcs": 1751200073,
+          "median_net_annual_arcs": 1751200073,
+          "min_capital_p95_arcs": 323098024,
+          "min_capital_p95_days": 12.02,
+          "min_capital_p99_arcs": 482910844,
+          "min_capital_p99_days": 17.96,
+          "p_insolvency_14d": 0.04,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "phase1_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 40102081893,
+          "mean_net_annual_arcs": 40102081893,
+          "median_accrual_net_annual_arcs": 39628061185,
+          "median_net_annual_arcs": 39628061185,
+          "min_capital_p95_arcs": 2920255880,
+          "min_capital_p95_days": 4.86,
+          "min_capital_p99_arcs": 3632923217,
+          "min_capital_p99_days": 6.05,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        }
+      }
+    },
+    {
+      "config": "k64_p10",
+      "dev_all_regimes_ci95_hi_lt_5pct": true,
+      "dev_max_min_capital_p95_days": 2.68,
+      "k": 64,
+      "proposer_bps": 1000,
+      "regimes": {
+        "fee_dominated_blackout": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1766242193,
+          "mean_net_annual_arcs": 1766242193,
+          "median_accrual_net_annual_arcs": 1712721863,
+          "median_net_annual_arcs": 1712721863,
+          "min_capital_p95_arcs": 74174343,
+          "min_capital_p95_days": 2.68,
+          "min_capital_p99_arcs": 90095372,
+          "min_capital_p99_days": 3.25,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "fee_dominated_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1732826646,
+          "mean_net_annual_arcs": 1732826646,
+          "median_accrual_net_annual_arcs": 1747871404,
+          "median_net_annual_arcs": 1747871404,
+          "min_capital_p95_arcs": 61922129,
+          "min_capital_p95_days": 2.3,
+          "min_capital_p99_arcs": 113069857,
+          "min_capital_p99_days": 4.21,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "phase1_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 38760720006,
+          "mean_net_annual_arcs": 38760720006,
+          "median_accrual_net_annual_arcs": 38546560844,
+          "median_net_annual_arcs": 38546560844,
+          "min_capital_p95_arcs": 558487704,
+          "min_capital_p95_days": 0.93,
+          "min_capital_p99_arcs": 1152767667,
+          "min_capital_p99_days": 1.92,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        }
+      }
+    },
+    {
+      "config": "k64_p20",
+      "dev_all_regimes_ci95_hi_lt_5pct": true,
+      "dev_max_min_capital_p95_days": 4.8,
+      "k": 64,
+      "proposer_bps": 2000,
+      "regimes": {
+        "fee_dominated_blackout": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1749335180,
+          "mean_net_annual_arcs": 1749335180,
+          "median_accrual_net_annual_arcs": 1714903395,
+          "median_net_annual_arcs": 1714903395,
+          "min_capital_p95_arcs": 99687033,
+          "min_capital_p95_days": 3.6,
+          "min_capital_p99_arcs": 190199706,
+          "min_capital_p99_days": 6.87,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "fee_dominated_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1730418900,
+          "mean_net_annual_arcs": 1730418900,
+          "median_accrual_net_annual_arcs": 1721245337,
+          "median_net_annual_arcs": 1721245337,
+          "min_capital_p95_arcs": 128937004,
+          "min_capital_p95_days": 4.8,
+          "min_capital_p99_arcs": 147734442,
+          "min_capital_p99_days": 5.5,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "phase1_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 39156012483,
+          "mean_net_annual_arcs": 39156012483,
+          "median_accrual_net_annual_arcs": 39016806163,
+          "median_net_annual_arcs": 39016806163,
+          "min_capital_p95_arcs": 1090251233,
+          "min_capital_p95_days": 1.82,
+          "min_capital_p99_arcs": 1425738789,
+          "min_capital_p99_days": 2.37,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        }
+      }
+    },
+    {
+      "config": "k64_p30",
+      "dev_all_regimes_ci95_hi_lt_5pct": true,
+      "dev_max_min_capital_p95_days": 8.72,
+      "k": 64,
+      "proposer_bps": 3000,
+      "regimes": {
+        "fee_dominated_blackout": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1732641911,
+          "mean_net_annual_arcs": 1732641911,
+          "median_accrual_net_annual_arcs": 1746955416,
+          "median_net_annual_arcs": 1746955416,
+          "min_capital_p95_arcs": 211764118,
+          "min_capital_p95_days": 7.65,
+          "min_capital_p99_arcs": 332926602,
+          "min_capital_p99_days": 12.03,
+          "p_insolvency_14d": 0.01,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "fee_dominated_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 1727972854,
+          "mean_net_annual_arcs": 1727972854,
+          "median_accrual_net_annual_arcs": 1728822975,
+          "median_net_annual_arcs": 1728822975,
+          "min_capital_p95_arcs": 234435072,
+          "min_capital_p95_days": 8.72,
+          "min_capital_p99_arcs": 339998670,
+          "min_capital_p99_days": 12.65,
+          "p_insolvency_14d": 0.01,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        },
+        "phase1_normal": {
+          "insolvent_30d_count": 0,
+          "mean_accrual_net_annual_arcs": 39551165112,
+          "mean_net_annual_arcs": 39551165112,
+          "median_accrual_net_annual_arcs": 40205166491,
+          "median_net_annual_arcs": 40205166491,
+          "min_capital_p95_arcs": 2271023017,
+          "min_capital_p95_days": 3.78,
+          "min_capital_p99_arcs": 3062899521,
+          "min_capital_p99_days": 5.1,
+          "p_insolvency_14d": 0.0,
+          "p_insolvency_30d": 0.0,
+          "p_insolvency_30d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "p_insolvency_60d": 0.0,
+          "p_insolvency_90d": 0.0,
+          "p_insolvency_90d_ci95": [
+            0.0,
+            0.0362
+          ],
+          "trials": 100
+        }
+      }
+    }
+  ],
+  "dev_trials_range": [
+    0,
+    100
+  ],
+  "holdout_regimes": [
+    {
+      "expected_net_daily_arcs": 7065360000000,
+      "fifo_144_settlement_summary": {
+        "settled_pct": 99.34,
+        "total_unpaid_created_arcs_200trials": 31565612608036184,
+        "total_unpaid_expired_arcs_200trials": 205940892859790,
+        "total_unpaid_settled_arcs_200trials": 31356552881287920
+      },
+      "max_cash_residual_arcs": 0,
+      "max_obligation_residual_arcs": 0,
+      "opex_tiers": [
+        {
+          "hashrates": [
+            {
+              "abs_daily_opex_arcs": 529902000,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 61893302931,
+                  "mean_net_annual_arcs": 61893302931,
+                  "median_accrual_net_annual_arcs": 61894677150,
+                  "median_net_annual_arcs": 61894677150,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 61893302931,
+                  "mean_net_annual_arcs": 57196601856,
+                  "median_accrual_net_annual_arcs": 61894677150,
+                  "median_net_annual_arcs": 57198156750,
+                  "min_capital_p95_arcs": 3709314000,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 3709314000,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 61893302931,
+                  "mean_net_annual_arcs": 61222382951,
+                  "median_accrual_net_annual_arcs": 61894677150,
+                  "median_net_annual_arcs": 61223600700,
+                  "min_capital_p95_arcs": 3179412000,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 3179412000,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 18,
+                  "mean_accrual_net_annual_arcs": 66058841360,
+                  "mean_net_annual_arcs": 66058841360,
+                  "median_accrual_net_annual_arcs": 64112222672,
+                  "median_net_annual_arcs": 64112222672,
+                  "min_capital_p95_arcs": 18657645544,
+                  "min_capital_p95_days": 35.21,
+                  "min_capital_p99_arcs": 30231241745,
+                  "min_capital_p99_days": 57.05,
+                  "p_insolvency_14d": 0.345,
+                  "p_insolvency_30d": 0.09,
+                  "p_insolvency_30d_ci95": [
+                    0.0542,
+                    0.1385
+                  ],
+                  "p_insolvency_60d": 0.01,
+                  "p_insolvency_90d": 0.005,
+                  "p_insolvency_90d_ci95": [
+                    0.0001,
+                    0.0275
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 64162705320,
+                  "mean_net_annual_arcs": 64162705320,
+                  "median_accrual_net_annual_arcs": 63320448998,
+                  "median_net_annual_arcs": 63320448998,
+                  "min_capital_p95_arcs": 2269165248,
+                  "min_capital_p95_days": 4.28,
+                  "min_capital_p99_arcs": 3902653953,
+                  "min_capital_p99_days": 7.36,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 47442964704,
+                  "mean_net_annual_arcs": 47442964704,
+                  "median_accrual_net_annual_arcs": 46339591942,
+                  "median_net_annual_arcs": 46339591942,
+                  "min_capital_p95_arcs": 3021530608,
+                  "min_capital_p95_days": 5.7,
+                  "min_capital_p99_arcs": 4367738961,
+                  "min_capital_p99_days": 8.24,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 64162705320,
+                  "mean_net_annual_arcs": 59452939184,
+                  "median_accrual_net_annual_arcs": 63320448998,
+                  "median_net_annual_arcs": 58213112955,
+                  "min_capital_p95_arcs": 5978479248,
+                  "min_capital_p95_days": 11.28,
+                  "min_capital_p99_arcs": 7611967953,
+                  "min_capital_p99_days": 14.36,
+                  "p_insolvency_14d": 0.015,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 64162705320,
+                  "mean_net_annual_arcs": 63456574851,
+                  "median_accrual_net_annual_arcs": 63320448998,
+                  "median_net_annual_arcs": 62161644197,
+                  "min_capital_p95_arcs": 4984995859,
+                  "min_capital_p95_days": 9.41,
+                  "min_capital_p99_arcs": 6272486220,
+                  "min_capital_p99_days": 11.84,
+                  "p_insolvency_14d": 0.005,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.01%",
+              "hashrate_ppm": 100
+            },
+            {
+              "abs_daily_opex_arcs": 2649510000,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 309466514655,
+                  "mean_net_annual_arcs": 309466514655,
+                  "median_accrual_net_annual_arcs": 309473385750,
+                  "median_net_annual_arcs": 309473385750,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 309466514655,
+                  "mean_net_annual_arcs": 285983009280,
+                  "median_accrual_net_annual_arcs": 309473385750,
+                  "median_net_annual_arcs": 285990783750,
+                  "min_capital_p95_arcs": 18546570000,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 18546570000,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 309466514655,
+                  "mean_net_annual_arcs": 306111914753,
+                  "median_accrual_net_annual_arcs": 309473385750,
+                  "median_net_annual_arcs": 306118003500,
+                  "min_capital_p95_arcs": 15897060000,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 15897060000,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 324939511001,
+                  "mean_net_annual_arcs": 324939511001,
+                  "median_accrual_net_annual_arcs": 323461904112,
+                  "median_net_annual_arcs": 323461904112,
+                  "min_capital_p95_arcs": 23806606866,
+                  "min_capital_p95_days": 8.99,
+                  "min_capital_p99_arcs": 33089415077,
+                  "min_capital_p99_days": 12.49,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 322022707077,
+                  "mean_net_annual_arcs": 322022707077,
+                  "median_accrual_net_annual_arcs": 322086926678,
+                  "median_net_annual_arcs": 322086926678,
+                  "min_capital_p95_arcs": 2206725153,
+                  "min_capital_p95_days": 0.83,
+                  "min_capital_p99_arcs": 4364885501,
+                  "min_capital_p99_days": 1.65,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 238544052637,
+                  "mean_net_annual_arcs": 238544052637,
+                  "median_accrual_net_annual_arcs": 239528792564,
+                  "median_net_annual_arcs": 239528792564,
+                  "min_capital_p95_arcs": 3720462436,
+                  "min_capital_p95_days": 1.4,
+                  "min_capital_p99_arcs": 6128585493,
+                  "min_capital_p99_days": 2.31,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 322022707077,
+                  "mean_net_annual_arcs": 298181110137,
+                  "median_accrual_net_annual_arcs": 322086926678,
+                  "median_net_annual_arcs": 297896484810,
+                  "min_capital_p95_arcs": 20753295153,
+                  "min_capital_p95_days": 7.83,
+                  "min_capital_p99_arcs": 22911455501,
+                  "min_capital_p99_days": 8.65,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 322022707077,
+                  "mean_net_annual_arcs": 318574988881,
+                  "median_accrual_net_annual_arcs": 322086926678,
+                  "median_net_annual_arcs": 317966159661,
+                  "min_capital_p95_arcs": 15897060000,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 18341498078,
+                  "min_capital_p99_days": 6.92,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.05%",
+              "hashrate_ppm": 500
+            }
+          ],
+          "opex_bps_of_baseline_rev": 7500,
+          "opex_tier": "opex_75"
+        },
+        {
+          "hashrates": [
+            {
+              "abs_daily_opex_arcs": 600555600,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 36104738931,
+                  "mean_net_annual_arcs": 36104738931,
+                  "median_accrual_net_annual_arcs": 36106113150,
+                  "median_net_annual_arcs": 36106113150,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 36104738931,
+                  "mean_net_annual_arcs": 31408037856,
+                  "median_accrual_net_annual_arcs": 36106113150,
+                  "median_net_annual_arcs": 31409592750,
+                  "min_capital_p95_arcs": 4203889200,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 4203889200,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 36104738931,
+                  "mean_net_annual_arcs": 35433818951,
+                  "median_accrual_net_annual_arcs": 36106113150,
+                  "median_net_annual_arcs": 35435036700,
+                  "min_capital_p95_arcs": 3603333600,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 3603333600,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 43,
+                  "mean_accrual_net_annual_arcs": 40270277360,
+                  "mean_net_annual_arcs": 40270277360,
+                  "median_accrual_net_annual_arcs": 38323658672,
+                  "median_net_annual_arcs": 38323658672,
+                  "min_capital_p95_arcs": 31003982264,
+                  "min_capital_p95_days": 51.63,
+                  "min_capital_p99_arcs": 53095660577,
+                  "min_capital_p99_days": 88.41,
+                  "p_insolvency_14d": 0.425,
+                  "p_insolvency_30d": 0.215,
+                  "p_insolvency_30d_ci95": [
+                    0.1602,
+                    0.2785
+                  ],
+                  "p_insolvency_60d": 0.025,
+                  "p_insolvency_90d": 0.01,
+                  "p_insolvency_90d_ci95": [
+                    0.0012,
+                    0.0357
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 38374141320,
+                  "mean_net_annual_arcs": 38374141320,
+                  "median_accrual_net_annual_arcs": 37531884998,
+                  "median_net_annual_arcs": 37531884998,
+                  "min_capital_p95_arcs": 3662085103,
+                  "min_capital_p95_days": 6.1,
+                  "min_capital_p99_arcs": 6209170241,
+                  "min_capital_p99_days": 10.34,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 2,
+                  "mean_accrual_net_annual_arcs": 21654400704,
+                  "mean_net_annual_arcs": 21654400704,
+                  "median_accrual_net_annual_arcs": 20551027942,
+                  "median_net_annual_arcs": 20551027942,
+                  "min_capital_p95_arcs": 8106941259,
+                  "min_capital_p95_days": 13.5,
+                  "min_capital_p99_arcs": 10475714642,
+                  "min_capital_p99_days": 17.44,
+                  "p_insolvency_14d": 0.05,
+                  "p_insolvency_30d": 0.01,
+                  "p_insolvency_30d_ci95": [
+                    0.0012,
+                    0.0357
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 38374141320,
+                  "mean_net_annual_arcs": 33664375184,
+                  "median_accrual_net_annual_arcs": 37531884998,
+                  "median_net_annual_arcs": 32424548955,
+                  "min_capital_p95_arcs": 7865974303,
+                  "min_capital_p95_days": 13.1,
+                  "min_capital_p99_arcs": 9924197531,
+                  "min_capital_p99_days": 16.53,
+                  "p_insolvency_14d": 0.04,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 38374141320,
+                  "mean_net_annual_arcs": 37668010851,
+                  "median_accrual_net_annual_arcs": 37531884998,
+                  "median_net_annual_arcs": 36373080197,
+                  "min_capital_p95_arcs": 7002602343,
+                  "min_capital_p95_days": 11.66,
+                  "min_capital_p99_arcs": 9251504481,
+                  "min_capital_p99_days": 15.4,
+                  "p_insolvency_14d": 0.015,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.01%",
+              "hashrate_ppm": 100
+            },
+            {
+              "abs_daily_opex_arcs": 3002778000,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 180523694655,
+                  "mean_net_annual_arcs": 180523694655,
+                  "median_accrual_net_annual_arcs": 180530565750,
+                  "median_net_annual_arcs": 180530565750,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 180523694655,
+                  "mean_net_annual_arcs": 157040189280,
+                  "median_accrual_net_annual_arcs": 180530565750,
+                  "median_net_annual_arcs": 157047963750,
+                  "min_capital_p95_arcs": 21019446000,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 21019446000,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 180523694655,
+                  "mean_net_annual_arcs": 177169094753,
+                  "median_accrual_net_annual_arcs": 180530565750,
+                  "median_net_annual_arcs": 177175183500,
+                  "min_capital_p95_arcs": 18016668000,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 18016668000,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 1,
+                  "mean_accrual_net_annual_arcs": 195996691001,
+                  "mean_net_annual_arcs": 195996691001,
+                  "median_accrual_net_annual_arcs": 194519084112,
+                  "median_net_annual_arcs": 194519084112,
+                  "min_capital_p95_arcs": 41567847077,
+                  "min_capital_p95_days": 13.84,
+                  "min_capital_p99_arcs": 63077908787,
+                  "min_capital_p99_days": 21.01,
+                  "p_insolvency_14d": 0.04,
+                  "p_insolvency_30d": 0.005,
+                  "p_insolvency_30d_ci95": [
+                    0.0001,
+                    0.0275
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 193079887077,
+                  "mean_net_annual_arcs": 193079887077,
+                  "median_accrual_net_annual_arcs": 193144106678,
+                  "median_net_annual_arcs": 193144106678,
+                  "min_capital_p95_arcs": 4415960989,
+                  "min_capital_p95_days": 1.47,
+                  "min_capital_p99_arcs": 7699929780,
+                  "min_capital_p99_days": 2.56,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 109601232637,
+                  "mean_net_annual_arcs": 109601232637,
+                  "median_accrual_net_annual_arcs": 110585972564,
+                  "median_net_annual_arcs": 110585972564,
+                  "min_capital_p95_arcs": 8682357623,
+                  "min_capital_p95_days": 2.89,
+                  "min_capital_p99_arcs": 11330091978,
+                  "min_capital_p99_days": 3.77,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 193079887077,
+                  "mean_net_annual_arcs": 169238290137,
+                  "median_accrual_net_annual_arcs": 193144106678,
+                  "median_net_annual_arcs": 168953664810,
+                  "min_capital_p95_arcs": 25435406989,
+                  "min_capital_p95_days": 8.47,
+                  "min_capital_p99_arcs": 28719375780,
+                  "min_capital_p99_days": 9.56,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 193079887077,
+                  "mean_net_annual_arcs": 189632168881,
+                  "median_accrual_net_annual_arcs": 193144106678,
+                  "median_net_annual_arcs": 189023339661,
+                  "min_capital_p95_arcs": 21728922948,
+                  "min_capital_p95_days": 7.24,
+                  "min_capital_p99_arcs": 24077487152,
+                  "min_capital_p99_days": 8.02,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.05%",
+              "hashrate_ppm": 500
+            }
+          ],
+          "opex_bps_of_baseline_rev": 8500,
+          "opex_tier": "opex_85"
+        },
+        {
+          "hashrates": [
+            {
+              "abs_daily_opex_arcs": 650013120,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 18052744131,
+                  "mean_net_annual_arcs": 18052744131,
+                  "median_accrual_net_annual_arcs": 18054118350,
+                  "median_net_annual_arcs": 18054118350,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 18052744131,
+                  "mean_net_annual_arcs": 13356043056,
+                  "median_accrual_net_annual_arcs": 18054118350,
+                  "median_net_annual_arcs": 13357597950,
+                  "min_capital_p95_arcs": 4550091840,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 4550091840,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 18052744131,
+                  "mean_net_annual_arcs": 17381824151,
+                  "median_accrual_net_annual_arcs": 18054118350,
+                  "median_net_annual_arcs": 17383041900,
+                  "min_capital_p95_arcs": 3900078720,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 3900078720,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 63,
+                  "mean_accrual_net_annual_arcs": 22218282560,
+                  "mean_net_annual_arcs": 22218282560,
+                  "median_accrual_net_annual_arcs": 20271663872,
+                  "median_net_annual_arcs": 20271663872,
+                  "min_capital_p95_arcs": 41711161252,
+                  "min_capital_p95_days": 64.17,
+                  "min_capital_p99_arcs": 70850910257,
+                  "min_capital_p99_days": 109.0,
+                  "p_insolvency_14d": 0.575,
+                  "p_insolvency_30d": 0.315,
+                  "p_insolvency_30d_ci95": [
+                    0.2513,
+                    0.3843
+                  ],
+                  "p_insolvency_60d": 0.08,
+                  "p_insolvency_90d": 0.02,
+                  "p_insolvency_90d_ci95": [
+                    0.0055,
+                    0.0504
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 2,
+                  "mean_accrual_net_annual_arcs": 20322146520,
+                  "mean_net_annual_arcs": 20322146520,
+                  "median_accrual_net_annual_arcs": 19479890198,
+                  "median_net_annual_arcs": 19479890198,
+                  "min_capital_p95_arcs": 8878718722,
+                  "min_capital_p95_days": 13.66,
+                  "min_capital_p99_arcs": 11576060784,
+                  "min_capital_p99_days": 17.81,
+                  "p_insolvency_14d": 0.05,
+                  "p_insolvency_30d": 0.01,
+                  "p_insolvency_30d_ci95": [
+                    0.0012,
+                    0.0357
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 10,
+                  "mean_accrual_net_annual_arcs": 3602405904,
+                  "mean_net_annual_arcs": 3602405904,
+                  "median_accrual_net_annual_arcs": 2499033142,
+                  "median_net_annual_arcs": 2499033142,
+                  "min_capital_p95_arcs": 18564222579,
+                  "min_capital_p95_days": 28.56,
+                  "min_capital_p99_arcs": 26313447881,
+                  "min_capital_p99_days": 40.48,
+                  "p_insolvency_14d": 0.325,
+                  "p_insolvency_30d": 0.05,
+                  "p_insolvency_30d_ci95": [
+                    0.0242,
+                    0.09
+                  ],
+                  "p_insolvency_60d": 0.005,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 2,
+                  "mean_accrual_net_annual_arcs": 20322146520,
+                  "mean_net_annual_arcs": 15612380384,
+                  "median_accrual_net_annual_arcs": 19479890198,
+                  "median_net_annual_arcs": 14372554155,
+                  "min_capital_p95_arcs": 13428810562,
+                  "min_capital_p95_days": 20.66,
+                  "min_capital_p99_arcs": 16126152624,
+                  "min_capital_p99_days": 24.81,
+                  "p_insolvency_14d": 0.185,
+                  "p_insolvency_30d": 0.01,
+                  "p_insolvency_30d_ci95": [
+                    0.0012,
+                    0.0357
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 2,
+                  "mean_accrual_net_annual_arcs": 20322146520,
+                  "mean_net_annual_arcs": 19616016051,
+                  "median_accrual_net_annual_arcs": 19479890198,
+                  "median_net_annual_arcs": 18321085397,
+                  "min_capital_p95_arcs": 12398812973,
+                  "min_capital_p95_days": 19.07,
+                  "min_capital_p99_arcs": 14983637820,
+                  "min_capital_p99_days": 23.05,
+                  "p_insolvency_14d": 0.1,
+                  "p_insolvency_30d": 0.01,
+                  "p_insolvency_30d_ci95": [
+                    0.0012,
+                    0.0357
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.01%",
+              "hashrate_ppm": 100
+            },
+            {
+              "abs_daily_opex_arcs": 3250065600,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 90263720655,
+                  "mean_net_annual_arcs": 90263720655,
+                  "median_accrual_net_annual_arcs": 90270591750,
+                  "median_net_annual_arcs": 90270591750,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 90263720655,
+                  "mean_net_annual_arcs": 66780215280,
+                  "median_accrual_net_annual_arcs": 90270591750,
+                  "median_net_annual_arcs": 66787989750,
+                  "min_capital_p95_arcs": 22750459200,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 22750459200,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 90263720655,
+                  "mean_net_annual_arcs": 86909120753,
+                  "median_accrual_net_annual_arcs": 90270591750,
+                  "median_net_annual_arcs": 86915209500,
+                  "min_capital_p95_arcs": 19500393600,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 19500393600,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 4,
+                  "mean_accrual_net_annual_arcs": 105736717001,
+                  "mean_net_annual_arcs": 105736717001,
+                  "median_accrual_net_annual_arcs": 104259110112,
+                  "median_net_annual_arcs": 104259110112,
+                  "min_capital_p95_arcs": 70212145496,
+                  "min_capital_p95_days": 21.6,
+                  "min_capital_p99_arcs": 98768735124,
+                  "min_capital_p99_days": 30.39,
+                  "p_insolvency_14d": 0.15,
+                  "p_insolvency_30d": 0.02,
+                  "p_insolvency_30d_ci95": [
+                    0.0055,
+                    0.0504
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 102819913077,
+                  "mean_net_annual_arcs": 102819913077,
+                  "median_accrual_net_annual_arcs": 102884132678,
+                  "median_net_annual_arcs": 102884132678,
+                  "min_capital_p95_arcs": 8903707430,
+                  "min_capital_p95_days": 2.74,
+                  "min_capital_p99_arcs": 11939317016,
+                  "min_capital_p99_days": 3.67,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 19341258637,
+                  "mean_net_annual_arcs": 19341258637,
+                  "median_accrual_net_annual_arcs": 20325998564,
+                  "median_net_annual_arcs": 20325998564,
+                  "min_capital_p95_arcs": 35947484405,
+                  "min_capital_p95_days": 11.06,
+                  "min_capital_p99_arcs": 47051242169,
+                  "min_capital_p99_days": 14.48,
+                  "p_insolvency_14d": 0.015,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 102819913077,
+                  "mean_net_annual_arcs": 78978316137,
+                  "median_accrual_net_annual_arcs": 102884132678,
+                  "median_net_annual_arcs": 78693690810,
+                  "min_capital_p95_arcs": 31654166630,
+                  "min_capital_p95_days": 9.74,
+                  "min_capital_p99_arcs": 34689776216,
+                  "min_capital_p99_days": 10.67,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 102819913077,
+                  "mean_net_annual_arcs": 99372194881,
+                  "median_accrual_net_annual_arcs": 102884132678,
+                  "median_net_annual_arcs": 98763365661,
+                  "min_capital_p95_arcs": 26205206249,
+                  "min_capital_p95_days": 8.06,
+                  "min_capital_p99_arcs": 29883152927,
+                  "min_capital_p99_days": 9.19,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.05%",
+              "hashrate_ppm": 500
+            }
+          ],
+          "opex_bps_of_baseline_rev": 9200,
+          "opex_tier": "opex_92"
+        }
+      ],
+      "regime": "phase1_normal",
+      "start_height": 1
+    },
+    {
+      "expected_net_daily_arcs": 316261685762,
+      "fifo_144_settlement_summary": {
+        "settled_pct": 98.2,
+        "total_unpaid_created_arcs_200trials": 2694187422086040,
+        "total_unpaid_expired_arcs_200trials": 48232816168930,
+        "total_unpaid_settled_arcs_200trials": 2645617066221386
+      },
+      "max_cash_residual_arcs": 0,
+      "max_obligation_residual_arcs": 0,
+      "opex_tiers": [
+        {
+          "hashrates": [
+            {
+              "abs_daily_opex_arcs": 23719626,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2770452525,
+                  "mean_net_annual_arcs": 2770452525,
+                  "median_accrual_net_annual_arcs": 2769202215,
+                  "median_net_annual_arcs": 2769202215,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2770452525,
+                  "mean_net_annual_arcs": 2551355870,
+                  "median_accrual_net_annual_arcs": 2769202215,
+                  "median_net_annual_arcs": 2550653449,
+                  "min_capital_p95_arcs": 166037382,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 166037382,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2770452525,
+                  "mean_net_annual_arcs": 2739249947,
+                  "median_accrual_net_annual_arcs": 2769202215,
+                  "median_net_annual_arcs": 2738402725,
+                  "min_capital_p95_arcs": 142317756,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 142317756,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 38,
+                  "mean_accrual_net_annual_arcs": 3053304137,
+                  "mean_net_annual_arcs": 3053304137,
+                  "median_accrual_net_annual_arcs": 3081890730,
+                  "median_net_annual_arcs": 3081890730,
+                  "min_capital_p95_arcs": 1212169288,
+                  "min_capital_p95_days": 51.1,
+                  "min_capital_p99_arcs": 1803594218,
+                  "min_capital_p99_days": 76.04,
+                  "p_insolvency_14d": 0.465,
+                  "p_insolvency_30d": 0.19,
+                  "p_insolvency_30d_ci95": [
+                    0.1381,
+                    0.2513
+                  ],
+                  "p_insolvency_60d": 0.035,
+                  "p_insolvency_90d": 0.005,
+                  "p_insolvency_90d_ci95": [
+                    0.0001,
+                    0.0275
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2891759584,
+                  "mean_net_annual_arcs": 2891759584,
+                  "median_accrual_net_annual_arcs": 2908571422,
+                  "median_net_annual_arcs": 2908571422,
+                  "min_capital_p95_arcs": 151814012,
+                  "min_capital_p95_days": 6.4,
+                  "min_capital_p99_arcs": 225392695,
+                  "min_capital_p99_days": 9.5,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2137772858,
+                  "mean_net_annual_arcs": 2137772858,
+                  "median_accrual_net_annual_arcs": 2154353405,
+                  "median_net_annual_arcs": 2154353405,
+                  "min_capital_p95_arcs": 252510169,
+                  "min_capital_p95_days": 10.65,
+                  "min_capital_p99_arcs": 351825003,
+                  "min_capital_p99_days": 14.83,
+                  "p_insolvency_14d": 0.02,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2891759584,
+                  "mean_net_annual_arcs": 2672075162,
+                  "median_accrual_net_annual_arcs": 2908571422,
+                  "median_net_annual_arcs": 2706901116,
+                  "min_capital_p95_arcs": 317851394,
+                  "min_capital_p95_days": 13.4,
+                  "min_capital_p99_arcs": 391430077,
+                  "min_capital_p99_days": 16.5,
+                  "p_insolvency_14d": 0.045,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2891759584,
+                  "mean_net_annual_arcs": 2859828525,
+                  "median_accrual_net_annual_arcs": 2908571422,
+                  "median_net_annual_arcs": 2873575366,
+                  "min_capital_p95_arcs": 270617952,
+                  "min_capital_p95_days": 11.41,
+                  "min_capital_p99_arcs": 343805745,
+                  "min_capital_p99_days": 14.49,
+                  "p_insolvency_14d": 0.015,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.01%",
+              "hashrate_ppm": 100
+            },
+            {
+              "abs_daily_opex_arcs": 118598132,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 13852261899,
+                  "mean_net_annual_arcs": 13852261899,
+                  "median_accrual_net_annual_arcs": 13846010346,
+                  "median_net_annual_arcs": 13846010346,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 13852261899,
+                  "mean_net_annual_arcs": 12756778621,
+                  "median_accrual_net_annual_arcs": 13846010346,
+                  "median_net_annual_arcs": 12753266518,
+                  "min_capital_p95_arcs": 830186924,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 830186924,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 13852261899,
+                  "mean_net_annual_arcs": 13696249005,
+                  "median_accrual_net_annual_arcs": 13846010346,
+                  "median_net_annual_arcs": 13692012898,
+                  "min_capital_p95_arcs": 711588792,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 711588792,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14662977920,
+                  "mean_net_annual_arcs": 14662977920,
+                  "median_accrual_net_annual_arcs": 14899843384,
+                  "median_net_annual_arcs": 14899843384,
+                  "min_capital_p95_arcs": 1205131353,
+                  "min_capital_p95_days": 10.16,
+                  "min_capital_p99_arcs": 2137530432,
+                  "min_capital_p99_days": 18.02,
+                  "p_insolvency_14d": 0.035,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14519556777,
+                  "mean_net_annual_arcs": 14519556777,
+                  "median_accrual_net_annual_arcs": 14658353832,
+                  "median_net_annual_arcs": 14658353832,
+                  "min_capital_p95_arcs": 155087415,
+                  "min_capital_p95_days": 1.31,
+                  "min_capital_p99_arcs": 217660040,
+                  "min_capital_p99_days": 1.84,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 10739042524,
+                  "mean_net_annual_arcs": 10739042524,
+                  "median_accrual_net_annual_arcs": 10843154853,
+                  "median_net_annual_arcs": 10843154853,
+                  "min_capital_p95_arcs": 253567469,
+                  "min_capital_p95_days": 2.14,
+                  "min_capital_p99_arcs": 343168389,
+                  "min_capital_p99_days": 2.89,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14519556777,
+                  "mean_net_annual_arcs": 13395483058,
+                  "median_accrual_net_annual_arcs": 14658353832,
+                  "median_net_annual_arcs": 13466430779,
+                  "min_capital_p95_arcs": 985274339,
+                  "min_capital_p95_days": 8.31,
+                  "min_capital_p99_arcs": 1047846964,
+                  "min_capital_p99_days": 8.84,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14519556777,
+                  "mean_net_annual_arcs": 14368576960,
+                  "median_accrual_net_annual_arcs": 14658353832,
+                  "median_net_annual_arcs": 14522782716,
+                  "min_capital_p95_arcs": 811285517,
+                  "min_capital_p95_days": 6.84,
+                  "min_capital_p99_arcs": 929248832,
+                  "min_capital_p99_days": 7.84,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.05%",
+              "hashrate_ppm": 500
+            }
+          ],
+          "opex_bps_of_baseline_rev": 7500,
+          "opex_tier": "opex_75"
+        },
+        {
+          "hashrates": [
+            {
+              "abs_daily_opex_arcs": 26882243,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 1616097320,
+                  "mean_net_annual_arcs": 1616097320,
+                  "median_accrual_net_annual_arcs": 1614847010,
+                  "median_net_annual_arcs": 1614847010,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 1616097320,
+                  "mean_net_annual_arcs": 1397000665,
+                  "median_accrual_net_annual_arcs": 1614847010,
+                  "median_net_annual_arcs": 1396298244,
+                  "min_capital_p95_arcs": 188175701,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 188175701,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 1616097320,
+                  "mean_net_annual_arcs": 1584894742,
+                  "median_accrual_net_annual_arcs": 1614847010,
+                  "median_net_annual_arcs": 1584047520,
+                  "min_capital_p95_arcs": 161293458,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 161293458,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 61,
+                  "mean_accrual_net_annual_arcs": 1898948932,
+                  "mean_net_annual_arcs": 1898948932,
+                  "median_accrual_net_annual_arcs": 1927535525,
+                  "median_net_annual_arcs": 1927535525,
+                  "min_capital_p95_arcs": 1882197966,
+                  "min_capital_p95_days": 70.02,
+                  "min_capital_p99_arcs": 2696388660,
+                  "min_capital_p99_days": 100.3,
+                  "p_insolvency_14d": 0.58,
+                  "p_insolvency_30d": 0.305,
+                  "p_insolvency_30d_ci95": [
+                    0.242,
+                    0.3739
+                  ],
+                  "p_insolvency_60d": 0.08,
+                  "p_insolvency_90d": 0.025,
+                  "p_insolvency_90d_ci95": [
+                    0.0082,
+                    0.0574
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 1,
+                  "mean_accrual_net_annual_arcs": 1737404379,
+                  "mean_net_annual_arcs": 1737404379,
+                  "median_accrual_net_annual_arcs": 1754216217,
+                  "median_net_annual_arcs": 1754216217,
+                  "min_capital_p95_arcs": 360882562,
+                  "min_capital_p95_days": 13.42,
+                  "min_capital_p99_arcs": 478106180,
+                  "min_capital_p99_days": 17.79,
+                  "p_insolvency_14d": 0.045,
+                  "p_insolvency_30d": 0.005,
+                  "p_insolvency_30d_ci95": [
+                    0.0001,
+                    0.0275
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 7,
+                  "mean_accrual_net_annual_arcs": 983417653,
+                  "mean_net_annual_arcs": 983417653,
+                  "median_accrual_net_annual_arcs": 999998200,
+                  "median_net_annual_arcs": 999998200,
+                  "min_capital_p95_arcs": 685403252,
+                  "min_capital_p95_days": 25.5,
+                  "min_capital_p99_arcs": 962278387,
+                  "min_capital_p99_days": 35.8,
+                  "p_insolvency_14d": 0.19,
+                  "p_insolvency_30d": 0.035,
+                  "p_insolvency_30d_ci95": [
+                    0.0142,
+                    0.0708
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 1,
+                  "mean_accrual_net_annual_arcs": 1737404379,
+                  "mean_net_annual_arcs": 1517719957,
+                  "median_accrual_net_annual_arcs": 1754216217,
+                  "median_net_annual_arcs": 1552545911,
+                  "min_capital_p95_arcs": 549058263,
+                  "min_capital_p95_days": 20.42,
+                  "min_capital_p99_arcs": 666281881,
+                  "min_capital_p99_days": 24.79,
+                  "p_insolvency_14d": 0.17,
+                  "p_insolvency_30d": 0.005,
+                  "p_insolvency_30d_ci95": [
+                    0.0001,
+                    0.0275
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 1,
+                  "mean_accrual_net_annual_arcs": 1737404379,
+                  "mean_net_annual_arcs": 1705473320,
+                  "median_accrual_net_annual_arcs": 1754216217,
+                  "median_net_annual_arcs": 1719220161,
+                  "min_capital_p95_arcs": 496150506,
+                  "min_capital_p95_days": 18.46,
+                  "min_capital_p99_arcs": 639399638,
+                  "min_capital_p99_days": 23.79,
+                  "p_insolvency_14d": 0.13,
+                  "p_insolvency_30d": 0.005,
+                  "p_insolvency_30d_ci95": [
+                    0.0001,
+                    0.0275
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.01%",
+              "hashrate_ppm": 100
+            },
+            {
+              "abs_daily_opex_arcs": 134411216,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 8080486239,
+                  "mean_net_annual_arcs": 8080486239,
+                  "median_accrual_net_annual_arcs": 8074234686,
+                  "median_net_annual_arcs": 8074234686,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 8080486239,
+                  "mean_net_annual_arcs": 6985002961,
+                  "median_accrual_net_annual_arcs": 8074234686,
+                  "median_net_annual_arcs": 6981490858,
+                  "min_capital_p95_arcs": 940878512,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 940878512,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 8080486239,
+                  "mean_net_annual_arcs": 7924473345,
+                  "median_accrual_net_annual_arcs": 8074234686,
+                  "median_net_annual_arcs": 7920237238,
+                  "min_capital_p95_arcs": 806467296,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 806467296,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 2,
+                  "mean_accrual_net_annual_arcs": 8891202260,
+                  "mean_net_annual_arcs": 8891202260,
+                  "median_accrual_net_annual_arcs": 9128067724,
+                  "median_net_annual_arcs": 9128067724,
+                  "min_capital_p95_arcs": 2773446485,
+                  "min_capital_p95_days": 20.63,
+                  "min_capital_p99_arcs": 3789165992,
+                  "min_capital_p99_days": 28.19,
+                  "p_insolvency_14d": 0.135,
+                  "p_insolvency_30d": 0.01,
+                  "p_insolvency_30d_ci95": [
+                    0.0012,
+                    0.0357
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 8747781117,
+                  "mean_net_annual_arcs": 8747781117,
+                  "median_accrual_net_annual_arcs": 8886578172,
+                  "median_net_annual_arcs": 8886578172,
+                  "min_capital_p95_arcs": 328351628,
+                  "min_capital_p95_days": 2.44,
+                  "min_capital_p99_arcs": 538359785,
+                  "min_capital_p99_days": 4.01,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4967266864,
+                  "mean_net_annual_arcs": 4967266864,
+                  "median_accrual_net_annual_arcs": 5071379193,
+                  "median_net_annual_arcs": 5071379193,
+                  "min_capital_p95_arcs": 703082150,
+                  "min_capital_p95_days": 5.23,
+                  "min_capital_p99_arcs": 1006355769,
+                  "min_capital_p99_days": 7.49,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 8747781117,
+                  "mean_net_annual_arcs": 7623707398,
+                  "median_accrual_net_annual_arcs": 8886578172,
+                  "median_net_annual_arcs": 7694655119,
+                  "min_capital_p95_arcs": 1269230140,
+                  "min_capital_p95_days": 9.44,
+                  "min_capital_p99_arcs": 1479238297,
+                  "min_capital_p99_days": 11.01,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 8747781117,
+                  "mean_net_annual_arcs": 8596801300,
+                  "median_accrual_net_annual_arcs": 8886578172,
+                  "median_net_annual_arcs": 8751007056,
+                  "min_capital_p95_arcs": 1100045374,
+                  "min_capital_p95_days": 8.18,
+                  "min_capital_p99_arcs": 1270280079,
+                  "min_capital_p99_days": 9.45,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.05%",
+              "hashrate_ppm": 500
+            }
+          ],
+          "opex_bps_of_baseline_rev": 8500,
+          "opex_tier": "opex_85"
+        },
+        {
+          "hashrates": [
+            {
+              "abs_daily_opex_arcs": 29096075,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 808048640,
+                  "mean_net_annual_arcs": 808048640,
+                  "median_accrual_net_annual_arcs": 806798330,
+                  "median_net_annual_arcs": 806798330,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 808048640,
+                  "mean_net_annual_arcs": 588951985,
+                  "median_accrual_net_annual_arcs": 806798330,
+                  "median_net_annual_arcs": 588249564,
+                  "min_capital_p95_arcs": 203672525,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 203672525,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 808048640,
+                  "mean_net_annual_arcs": 776846062,
+                  "median_accrual_net_annual_arcs": 806798330,
+                  "median_net_annual_arcs": 775998840,
+                  "min_capital_p95_arcs": 174576450,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 174576450,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 88,
+                  "mean_accrual_net_annual_arcs": 1090900252,
+                  "mean_net_annual_arcs": 1090900252,
+                  "median_accrual_net_annual_arcs": 1119486845,
+                  "median_net_annual_arcs": 1119486845,
+                  "min_capital_p95_arcs": 2464851570,
+                  "min_capital_p95_days": 84.71,
+                  "min_capital_p99_arcs": 3347255268,
+                  "min_capital_p99_days": 115.04,
+                  "p_insolvency_14d": 0.69,
+                  "p_insolvency_30d": 0.44,
+                  "p_insolvency_30d_ci95": [
+                    0.3701,
+                    0.5117
+                  ],
+                  "p_insolvency_60d": 0.14,
+                  "p_insolvency_90d": 0.045,
+                  "p_insolvency_90d_ci95": [
+                    0.0208,
+                    0.0837
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 7,
+                  "mean_accrual_net_annual_arcs": 929355699,
+                  "mean_net_annual_arcs": 929355699,
+                  "median_accrual_net_annual_arcs": 946167537,
+                  "median_net_annual_arcs": 946167537,
+                  "min_capital_p95_arcs": 744937220,
+                  "min_capital_p95_days": 25.6,
+                  "min_capital_p99_arcs": 1019030066,
+                  "min_capital_p99_days": 35.02,
+                  "p_insolvency_14d": 0.185,
+                  "p_insolvency_30d": 0.035,
+                  "p_insolvency_30d_ci95": [
+                    0.0142,
+                    0.0708
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 35,
+                  "mean_accrual_net_annual_arcs": 175368973,
+                  "mean_net_annual_arcs": 175368973,
+                  "median_accrual_net_annual_arcs": 191949520,
+                  "median_net_annual_arcs": 191949520,
+                  "min_capital_p95_arcs": 1255185981,
+                  "min_capital_p95_days": 43.14,
+                  "min_capital_p99_arcs": 1680974465,
+                  "min_capital_p99_days": 57.77,
+                  "p_insolvency_14d": 0.505,
+                  "p_insolvency_30d": 0.175,
+                  "p_insolvency_30d_ci95": [
+                    0.125,
+                    0.2349
+                  ],
+                  "p_insolvency_60d": 0.01,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 13,
+                  "mean_accrual_net_annual_arcs": 929355699,
+                  "mean_net_annual_arcs": 709671277,
+                  "median_accrual_net_annual_arcs": 946167537,
+                  "median_net_annual_arcs": 744497231,
+                  "min_capital_p95_arcs": 948609745,
+                  "min_capital_p95_days": 32.6,
+                  "min_capital_p99_arcs": 1206964732,
+                  "min_capital_p99_days": 41.48,
+                  "p_insolvency_14d": 0.435,
+                  "p_insolvency_30d": 0.065,
+                  "p_insolvency_30d_ci95": [
+                    0.0351,
+                    0.1086
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 12,
+                  "mean_accrual_net_annual_arcs": 929355699,
+                  "mean_net_annual_arcs": 897424640,
+                  "median_accrual_net_annual_arcs": 946167537,
+                  "median_net_annual_arcs": 911171481,
+                  "min_capital_p95_arcs": 900671545,
+                  "min_capital_p95_days": 30.96,
+                  "min_capital_p99_arcs": 1149868270,
+                  "min_capital_p99_days": 39.52,
+                  "p_insolvency_14d": 0.34,
+                  "p_insolvency_30d": 0.06,
+                  "p_insolvency_30d_ci95": [
+                    0.0314,
+                    0.1025
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.01%",
+              "hashrate_ppm": 100
+            },
+            {
+              "abs_daily_opex_arcs": 145480375,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4040243204,
+                  "mean_net_annual_arcs": 4040243204,
+                  "median_accrual_net_annual_arcs": 4033991651,
+                  "median_net_annual_arcs": 4033991651,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4040243204,
+                  "mean_net_annual_arcs": 2944759926,
+                  "median_accrual_net_annual_arcs": 4033991651,
+                  "median_net_annual_arcs": 2941247823,
+                  "min_capital_p95_arcs": 1018362625,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 1018362625,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4040243204,
+                  "mean_net_annual_arcs": 3884230310,
+                  "median_accrual_net_annual_arcs": 4033991651,
+                  "median_net_annual_arcs": 3879994203,
+                  "min_capital_p95_arcs": 872882250,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 872882250,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 10,
+                  "mean_accrual_net_annual_arcs": 4850959225,
+                  "mean_net_annual_arcs": 4850959225,
+                  "median_accrual_net_annual_arcs": 5087824689,
+                  "median_net_annual_arcs": 5087824689,
+                  "min_capital_p95_arcs": 4212437155,
+                  "min_capital_p95_days": 28.96,
+                  "min_capital_p99_arcs": 5994256382,
+                  "min_capital_p99_days": 41.2,
+                  "p_insolvency_14d": 0.25,
+                  "p_insolvency_30d": 0.05,
+                  "p_insolvency_30d_ci95": [
+                    0.0242,
+                    0.09
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4707538082,
+                  "mean_net_annual_arcs": 4707538082,
+                  "median_accrual_net_annual_arcs": 4846335137,
+                  "median_net_annual_arcs": 4846335137,
+                  "min_capital_p95_arcs": 776037989,
+                  "min_capital_p95_days": 5.33,
+                  "min_capital_p99_arcs": 1133159463,
+                  "min_capital_p99_days": 7.79,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 927023829,
+                  "mean_net_annual_arcs": 927023829,
+                  "median_accrual_net_annual_arcs": 1031136158,
+                  "median_net_annual_arcs": 1031136158,
+                  "min_capital_p95_arcs": 2384967158,
+                  "min_capital_p95_days": 16.39,
+                  "min_capital_p99_arcs": 3271074505,
+                  "min_capital_p99_days": 22.48,
+                  "p_insolvency_14d": 0.1,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4707538082,
+                  "mean_net_annual_arcs": 3583464363,
+                  "median_accrual_net_annual_arcs": 4846335137,
+                  "median_net_annual_arcs": 3654412084,
+                  "min_capital_p95_arcs": 1794400614,
+                  "min_capital_p95_days": 12.33,
+                  "min_capital_p99_arcs": 2151522088,
+                  "min_capital_p99_days": 14.79,
+                  "p_insolvency_14d": 0.03,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4707538082,
+                  "mean_net_annual_arcs": 4556558265,
+                  "median_accrual_net_annual_arcs": 4846335137,
+                  "median_net_annual_arcs": 4710764021,
+                  "min_capital_p95_arcs": 1599826644,
+                  "min_capital_p95_days": 11.0,
+                  "min_capital_p99_arcs": 1956567937,
+                  "min_capital_p99_days": 13.45,
+                  "p_insolvency_14d": 0.005,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.05%",
+              "hashrate_ppm": 500
+            }
+          ],
+          "opex_bps_of_baseline_rev": 9200,
+          "opex_tier": "opex_92"
+        }
+      ],
+      "regime": "fee_dominated_normal",
+      "start_height": 21024001
+    },
+    {
+      "expected_net_daily_arcs": 325674096804,
+      "fifo_144_settlement_summary": {
+        "settled_pct": 97.8,
+        "total_unpaid_created_arcs_200trials": 2889980645023343,
+        "total_unpaid_expired_arcs_200trials": 63322519056731,
+        "total_unpaid_settled_arcs_200trials": 2826329806978266
+      },
+      "max_cash_residual_arcs": 0,
+      "max_obligation_residual_arcs": 0,
+      "opex_tiers": [
+        {
+          "hashrates": [
+            {
+              "abs_daily_opex_arcs": 24425557,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2852905183,
+                  "mean_net_annual_arcs": 2852905183,
+                  "median_accrual_net_annual_arcs": 2855358867,
+                  "median_net_annual_arcs": 2855358867,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2852905183,
+                  "mean_net_annual_arcs": 2625086894,
+                  "median_accrual_net_annual_arcs": 2855358867,
+                  "median_net_annual_arcs": 2626485104,
+                  "min_capital_p95_arcs": 170978899,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 170978899,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2852905183,
+                  "mean_net_annual_arcs": 2820406276,
+                  "median_accrual_net_annual_arcs": 2855358867,
+                  "median_net_annual_arcs": 2822279144,
+                  "min_capital_p95_arcs": 146553342,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 146553342,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 40,
+                  "mean_accrual_net_annual_arcs": 3175683724,
+                  "mean_net_annual_arcs": 3175683724,
+                  "median_accrual_net_annual_arcs": 3206768358,
+                  "median_net_annual_arcs": 3206768358,
+                  "min_capital_p95_arcs": 1461387110,
+                  "min_capital_p95_days": 59.83,
+                  "min_capital_p99_arcs": 2193945755,
+                  "min_capital_p99_days": 89.82,
+                  "p_insolvency_14d": 0.48,
+                  "p_insolvency_30d": 0.2,
+                  "p_insolvency_30d_ci95": [
+                    0.1469,
+                    0.2622
+                  ],
+                  "p_insolvency_60d": 0.05,
+                  "p_insolvency_90d": 0.01,
+                  "p_insolvency_90d_ci95": [
+                    0.0012,
+                    0.0357
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 3085974625,
+                  "mean_net_annual_arcs": 3085974625,
+                  "median_accrual_net_annual_arcs": 3131268410,
+                  "median_net_annual_arcs": 3131268410,
+                  "min_capital_p95_arcs": 164882626,
+                  "min_capital_p95_days": 6.75,
+                  "min_capital_p99_arcs": 214607026,
+                  "min_capital_p99_days": 8.79,
+                  "p_insolvency_14d": 0.005,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 2317932356,
+                  "mean_net_annual_arcs": 2317932356,
+                  "median_accrual_net_annual_arcs": 2271420904,
+                  "median_net_annual_arcs": 2271420904,
+                  "min_capital_p95_arcs": 222637341,
+                  "min_capital_p95_days": 9.11,
+                  "min_capital_p99_arcs": 340495532,
+                  "min_capital_p99_days": 13.94,
+                  "p_insolvency_14d": 0.01,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 3085974625,
+                  "mean_net_annual_arcs": 2871144513,
+                  "median_accrual_net_annual_arcs": 3131268410,
+                  "median_net_annual_arcs": 2926229579,
+                  "min_capital_p95_arcs": 335861525,
+                  "min_capital_p95_days": 13.75,
+                  "min_capital_p99_arcs": 385585925,
+                  "min_capital_p99_days": 15.79,
+                  "p_insolvency_14d": 0.04,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 3085974625,
+                  "mean_net_annual_arcs": 3056374704,
+                  "median_accrual_net_annual_arcs": 3131268410,
+                  "median_net_annual_arcs": 3106286599,
+                  "min_capital_p95_arcs": 288737301,
+                  "min_capital_p95_days": 11.82,
+                  "min_capital_p99_arcs": 323534836,
+                  "min_capital_p99_days": 13.25,
+                  "p_insolvency_14d": 0.01,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.01%",
+              "hashrate_ppm": 100
+            },
+            {
+              "abs_daily_opex_arcs": 122127786,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14264525553,
+                  "mean_net_annual_arcs": 14264525553,
+                  "median_accrual_net_annual_arcs": 14276793974,
+                  "median_net_annual_arcs": 14276793974,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14264525553,
+                  "mean_net_annual_arcs": 13125434108,
+                  "median_accrual_net_annual_arcs": 14276793974,
+                  "median_net_annual_arcs": 13132425157,
+                  "min_capital_p95_arcs": 854894502,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 854894502,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14264525553,
+                  "mean_net_annual_arcs": 14102031018,
+                  "median_accrual_net_annual_arcs": 14276793974,
+                  "median_net_annual_arcs": 14111395356,
+                  "min_capital_p95_arcs": 732766716,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 732766716,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14892953015,
+                  "mean_net_annual_arcs": 14892953015,
+                  "median_accrual_net_annual_arcs": 15090664126,
+                  "median_net_annual_arcs": 15090664126,
+                  "min_capital_p95_arcs": 1411551788,
+                  "min_capital_p95_days": 11.56,
+                  "min_capital_p99_arcs": 2011333006,
+                  "min_capital_p99_days": 16.47,
+                  "p_insolvency_14d": 0.025,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14980000043,
+                  "mean_net_annual_arcs": 14980000043,
+                  "median_accrual_net_annual_arcs": 15187911670,
+                  "median_net_annual_arcs": 15187911670,
+                  "min_capital_p95_arcs": 134896463,
+                  "min_capital_p95_days": 1.1,
+                  "min_capital_p99_arcs": 257342225,
+                  "min_capital_p99_days": 2.11,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 11127118283,
+                  "mean_net_annual_arcs": 11127118283,
+                  "median_accrual_net_annual_arcs": 11388453262,
+                  "median_net_annual_arcs": 11388453262,
+                  "min_capital_p95_arcs": 215368871,
+                  "min_capital_p95_days": 1.76,
+                  "min_capital_p99_arcs": 373118792,
+                  "min_capital_p99_days": 3.06,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14980000043,
+                  "mean_net_annual_arcs": 13830413373,
+                  "median_accrual_net_annual_arcs": 15187911670,
+                  "median_net_annual_arcs": 14102534520,
+                  "min_capital_p95_arcs": 989790965,
+                  "min_capital_p95_days": 8.1,
+                  "min_capital_p99_arcs": 1112236727,
+                  "min_capital_p99_days": 9.11,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 14980000043,
+                  "mean_net_annual_arcs": 14823470250,
+                  "median_accrual_net_annual_arcs": 15187911670,
+                  "median_net_annual_arcs": 15073391685,
+                  "min_capital_p95_arcs": 800055737,
+                  "min_capital_p95_days": 6.55,
+                  "min_capital_p99_arcs": 968736008,
+                  "min_capital_p99_days": 7.93,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.05%",
+              "hashrate_ppm": 500
+            }
+          ],
+          "opex_bps_of_baseline_rev": 7500,
+          "opex_tier": "opex_75"
+        },
+        {
+          "hashrates": [
+            {
+              "abs_daily_opex_arcs": 27682298,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 1664194718,
+                  "mean_net_annual_arcs": 1664194718,
+                  "median_accrual_net_annual_arcs": 1666648402,
+                  "median_net_annual_arcs": 1666648402,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 1664194718,
+                  "mean_net_annual_arcs": 1436376429,
+                  "median_accrual_net_annual_arcs": 1666648402,
+                  "median_net_annual_arcs": 1437774639,
+                  "min_capital_p95_arcs": 193776086,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 193776086,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 1664194718,
+                  "mean_net_annual_arcs": 1631695811,
+                  "median_accrual_net_annual_arcs": 1666648402,
+                  "median_net_annual_arcs": 1633568679,
+                  "min_capital_p95_arcs": 166093788,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 166093788,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 66,
+                  "mean_accrual_net_annual_arcs": 1986973259,
+                  "mean_net_annual_arcs": 1986973259,
+                  "median_accrual_net_annual_arcs": 2018057893,
+                  "median_net_annual_arcs": 2018057893,
+                  "min_capital_p95_arcs": 2362814265,
+                  "min_capital_p95_days": 85.35,
+                  "min_capital_p99_arcs": 3039751519,
+                  "min_capital_p99_days": 109.81,
+                  "p_insolvency_14d": 0.61,
+                  "p_insolvency_30d": 0.33,
+                  "p_insolvency_30d_ci95": [
+                    0.2653,
+                    0.3998
+                  ],
+                  "p_insolvency_60d": 0.11,
+                  "p_insolvency_90d": 0.045,
+                  "p_insolvency_90d_ci95": [
+                    0.0208,
+                    0.0837
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 1,
+                  "mean_accrual_net_annual_arcs": 1897264160,
+                  "mean_net_annual_arcs": 1897264160,
+                  "median_accrual_net_annual_arcs": 1942557945,
+                  "median_net_annual_arcs": 1942557945,
+                  "min_capital_p95_arcs": 310708705,
+                  "min_capital_p95_days": 11.22,
+                  "min_capital_p99_arcs": 548088119,
+                  "min_capital_p99_days": 19.8,
+                  "p_insolvency_14d": 0.035,
+                  "p_insolvency_30d": 0.005,
+                  "p_insolvency_30d_ci95": [
+                    0.0001,
+                    0.0275
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 4,
+                  "mean_accrual_net_annual_arcs": 1129221891,
+                  "mean_net_annual_arcs": 1129221891,
+                  "median_accrual_net_annual_arcs": 1082710439,
+                  "median_net_annual_arcs": 1082710439,
+                  "min_capital_p95_arcs": 646135482,
+                  "min_capital_p95_days": 23.34,
+                  "min_capital_p99_arcs": 972544480,
+                  "min_capital_p99_days": 35.13,
+                  "p_insolvency_14d": 0.19,
+                  "p_insolvency_30d": 0.02,
+                  "p_insolvency_30d_ci95": [
+                    0.0055,
+                    0.0504
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 2,
+                  "mean_accrual_net_annual_arcs": 1897264160,
+                  "mean_net_annual_arcs": 1682434048,
+                  "median_accrual_net_annual_arcs": 1942557945,
+                  "median_net_annual_arcs": 1737519114,
+                  "min_capital_p95_arcs": 504484791,
+                  "min_capital_p95_days": 18.22,
+                  "min_capital_p99_arcs": 741864205,
+                  "min_capital_p99_days": 26.8,
+                  "p_insolvency_14d": 0.205,
+                  "p_insolvency_30d": 0.01,
+                  "p_insolvency_30d_ci95": [
+                    0.0012,
+                    0.0357
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 1,
+                  "mean_accrual_net_annual_arcs": 1897264160,
+                  "mean_net_annual_arcs": 1867664239,
+                  "median_accrual_net_annual_arcs": 1942557945,
+                  "median_net_annual_arcs": 1917576134,
+                  "min_capital_p95_arcs": 449610518,
+                  "min_capital_p95_days": 16.24,
+                  "min_capital_p99_arcs": 644968632,
+                  "min_capital_p99_days": 23.3,
+                  "p_insolvency_14d": 0.135,
+                  "p_insolvency_30d": 0.005,
+                  "p_insolvency_30d_ci95": [
+                    0.0001,
+                    0.0275
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.01%",
+              "hashrate_ppm": 100
+            },
+            {
+              "abs_daily_opex_arcs": 138411491,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 8320973228,
+                  "mean_net_annual_arcs": 8320973228,
+                  "median_accrual_net_annual_arcs": 8333241649,
+                  "median_net_annual_arcs": 8333241649,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 8320973228,
+                  "mean_net_annual_arcs": 7181881783,
+                  "median_accrual_net_annual_arcs": 8333241649,
+                  "median_net_annual_arcs": 7188872832,
+                  "min_capital_p95_arcs": 968880437,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 968880437,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 8320973228,
+                  "mean_net_annual_arcs": 8158478693,
+                  "median_accrual_net_annual_arcs": 8333241649,
+                  "median_net_annual_arcs": 8167843031,
+                  "min_capital_p95_arcs": 830468946,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 830468946,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 4,
+                  "mean_accrual_net_annual_arcs": 8949400690,
+                  "mean_net_annual_arcs": 8949400690,
+                  "median_accrual_net_annual_arcs": 9147111801,
+                  "median_net_annual_arcs": 9147111801,
+                  "min_capital_p95_arcs": 3230260341,
+                  "min_capital_p95_days": 23.34,
+                  "min_capital_p99_arcs": 4221845223,
+                  "min_capital_p99_days": 30.5,
+                  "p_insolvency_14d": 0.155,
+                  "p_insolvency_30d": 0.02,
+                  "p_insolvency_30d_ci95": [
+                    0.0055,
+                    0.0504
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 9036447718,
+                  "mean_net_annual_arcs": 9036447718,
+                  "median_accrual_net_annual_arcs": 9244359345,
+                  "median_net_annual_arcs": 9244359345,
+                  "min_capital_p95_arcs": 313791355,
+                  "min_capital_p95_days": 2.27,
+                  "min_capital_p99_arcs": 550448915,
+                  "min_capital_p99_days": 3.98,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 5183565958,
+                  "mean_net_annual_arcs": 5183565958,
+                  "median_accrual_net_annual_arcs": 5444900937,
+                  "median_net_annual_arcs": 5444900937,
+                  "min_capital_p95_arcs": 706184530,
+                  "min_capital_p95_days": 5.1,
+                  "min_capital_p99_arcs": 1118229228,
+                  "min_capital_p99_days": 8.08,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 9036447718,
+                  "mean_net_annual_arcs": 7886861048,
+                  "median_accrual_net_annual_arcs": 9244359345,
+                  "median_net_annual_arcs": 8158982195,
+                  "min_capital_p95_arcs": 1282671792,
+                  "min_capital_p95_days": 9.27,
+                  "min_capital_p99_arcs": 1519329352,
+                  "min_capital_p99_days": 10.98,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 9036447718,
+                  "mean_net_annual_arcs": 8879917925,
+                  "median_accrual_net_annual_arcs": 9244359345,
+                  "median_net_annual_arcs": 9129839360,
+                  "min_capital_p95_arcs": 1051318646,
+                  "min_capital_p95_days": 7.6,
+                  "min_capital_p99_arcs": 1329036527,
+                  "min_capital_p99_days": 9.6,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.05%",
+              "hashrate_ppm": 500
+            }
+          ],
+          "opex_bps_of_baseline_rev": 8500,
+          "opex_tier": "opex_85"
+        },
+        {
+          "hashrates": [
+            {
+              "abs_daily_opex_arcs": 29962016,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 832097648,
+                  "mean_net_annual_arcs": 832097648,
+                  "median_accrual_net_annual_arcs": 834551332,
+                  "median_net_annual_arcs": 834551332,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 832097648,
+                  "mean_net_annual_arcs": 604279359,
+                  "median_accrual_net_annual_arcs": 834551332,
+                  "median_net_annual_arcs": 605677569,
+                  "min_capital_p95_arcs": 209734112,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 209734112,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 832097648,
+                  "mean_net_annual_arcs": 799598741,
+                  "median_accrual_net_annual_arcs": 834551332,
+                  "median_net_annual_arcs": 801471609,
+                  "min_capital_p95_arcs": 179772096,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 179772096,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 91,
+                  "mean_accrual_net_annual_arcs": 1154876189,
+                  "mean_net_annual_arcs": 1154876189,
+                  "median_accrual_net_annual_arcs": 1185960823,
+                  "median_net_annual_arcs": 1185960823,
+                  "min_capital_p95_arcs": 3142477821,
+                  "min_capital_p95_days": 104.88,
+                  "min_capital_p99_arcs": 3819126606,
+                  "min_capital_p99_days": 127.47,
+                  "p_insolvency_14d": 0.705,
+                  "p_insolvency_30d": 0.455,
+                  "p_insolvency_30d_ci95": [
+                    0.3846,
+                    0.5267
+                  ],
+                  "p_insolvency_60d": 0.18,
+                  "p_insolvency_90d": 0.07,
+                  "p_insolvency_90d_ci95": [
+                    0.0388,
+                    0.1147
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 3,
+                  "mean_accrual_net_annual_arcs": 1065167090,
+                  "mean_net_annual_arcs": 1065167090,
+                  "median_accrual_net_annual_arcs": 1110460875,
+                  "median_net_annual_arcs": 1110460875,
+                  "min_capital_p95_arcs": 712366661,
+                  "min_capital_p95_days": 23.78,
+                  "min_capital_p99_arcs": 1130912050,
+                  "min_capital_p99_days": 37.74,
+                  "p_insolvency_14d": 0.2,
+                  "p_insolvency_30d": 0.015,
+                  "p_insolvency_30d_ci95": [
+                    0.0031,
+                    0.0432
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 31,
+                  "mean_accrual_net_annual_arcs": 297124821,
+                  "mean_net_annual_arcs": 297124821,
+                  "median_accrual_net_annual_arcs": 250613369,
+                  "median_net_annual_arcs": 250613369,
+                  "min_capital_p95_arcs": 1234302726,
+                  "min_capital_p95_days": 41.2,
+                  "min_capital_p99_arcs": 1623398575,
+                  "min_capital_p99_days": 54.18,
+                  "p_insolvency_14d": 0.46,
+                  "p_insolvency_30d": 0.155,
+                  "p_insolvency_30d_ci95": [
+                    0.1078,
+                    0.2127
+                  ],
+                  "p_insolvency_60d": 0.005,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 12,
+                  "mean_accrual_net_annual_arcs": 1065167090,
+                  "mean_net_annual_arcs": 850336978,
+                  "median_accrual_net_annual_arcs": 1110460875,
+                  "median_net_annual_arcs": 905422044,
+                  "min_capital_p95_arcs": 922100773,
+                  "min_capital_p95_days": 30.78,
+                  "min_capital_p99_arcs": 1340646162,
+                  "min_capital_p99_days": 44.74,
+                  "p_insolvency_14d": 0.405,
+                  "p_insolvency_30d": 0.06,
+                  "p_insolvency_30d_ci95": [
+                    0.0314,
+                    0.1025
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 8,
+                  "mean_accrual_net_annual_arcs": 1065167090,
+                  "mean_net_annual_arcs": 1035567169,
+                  "median_accrual_net_annual_arcs": 1110460875,
+                  "median_net_annual_arcs": 1085479064,
+                  "min_capital_p95_arcs": 855228828,
+                  "min_capital_p95_days": 28.54,
+                  "min_capital_p99_arcs": 1273233687,
+                  "min_capital_p99_days": 42.49,
+                  "p_insolvency_14d": 0.34,
+                  "p_insolvency_30d": 0.04,
+                  "p_insolvency_30d_ci95": [
+                    0.0174,
+                    0.0773
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.01%",
+              "hashrate_ppm": 100
+            },
+            {
+              "abs_daily_opex_arcs": 149810084,
+              "arms": {
+                "control_pool_1pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4160486783,
+                  "mean_net_annual_arcs": 4160486783,
+                  "median_accrual_net_annual_arcs": 4172755204,
+                  "median_net_annual_arcs": 4172755204,
+                  "min_capital_p95_arcs": 0,
+                  "min_capital_p95_days": 0.0,
+                  "min_capital_p99_arcs": 0,
+                  "min_capital_p99_days": 0.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4160486783,
+                  "mean_net_annual_arcs": 3021395338,
+                  "median_accrual_net_annual_arcs": 4172755204,
+                  "median_net_annual_arcs": 3028386387,
+                  "min_capital_p95_arcs": 1048670588,
+                  "min_capital_p95_days": 7.0,
+                  "min_capital_p99_arcs": 1048670588,
+                  "min_capital_p99_days": 7.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "control_pool_1pct_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4160486783,
+                  "mean_net_annual_arcs": 3997992248,
+                  "median_accrual_net_annual_arcs": 4172755204,
+                  "median_net_annual_arcs": 4007356586,
+                  "min_capital_p95_arcs": 898860504,
+                  "min_capital_p95_days": 6.0,
+                  "min_capital_p99_arcs": 898860504,
+                  "min_capital_p99_days": 6.0,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0005_solo": {
+                  "insolvent_30d_count": 20,
+                  "mean_accrual_net_annual_arcs": 4788914245,
+                  "mean_net_annual_arcs": 4788914245,
+                  "median_accrual_net_annual_arcs": 4986625356,
+                  "median_net_annual_arcs": 4986625356,
+                  "min_capital_p95_arcs": 5541961644,
+                  "min_capital_p95_days": 36.99,
+                  "min_capital_p99_arcs": 6660503019,
+                  "min_capital_p99_days": 44.46,
+                  "p_insolvency_14d": 0.335,
+                  "p_insolvency_30d": 0.1,
+                  "p_insolvency_30d_ci95": [
+                    0.0622,
+                    0.1502
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4875961273,
+                  "mean_net_annual_arcs": 4875961273,
+                  "median_accrual_net_annual_arcs": 5083872900,
+                  "median_net_annual_arcs": 5083872900,
+                  "min_capital_p95_arcs": 813438985,
+                  "min_capital_p95_days": 5.43,
+                  "min_capital_p99_arcs": 1253405932,
+                  "min_capital_p99_days": 8.37,
+                  "p_insolvency_14d": 0.0,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_censor10pct": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 1023079513,
+                  "mean_net_annual_arcs": 1023079513,
+                  "median_accrual_net_annual_arcs": 1284414492,
+                  "median_net_annual_arcs": 1284414492,
+                  "min_capital_p95_arcs": 2806016602,
+                  "min_capital_p95_days": 18.73,
+                  "min_capital_p99_arcs": 3175273752,
+                  "min_capital_p99_days": 21.2,
+                  "p_insolvency_14d": 0.135,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_fixed_delay_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4875961273,
+                  "mean_net_annual_arcs": 3726374603,
+                  "median_accrual_net_annual_arcs": 5083872900,
+                  "median_net_annual_arcs": 3998495750,
+                  "min_capital_p95_arcs": 1862109573,
+                  "min_capital_p95_days": 12.43,
+                  "min_capital_p99_arcs": 2302076520,
+                  "min_capital_p99_days": 15.37,
+                  "p_insolvency_14d": 0.025,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                },
+                "mip0006_selected_weekly_7d": {
+                  "insolvent_30d_count": 0,
+                  "mean_accrual_net_annual_arcs": 4875961273,
+                  "mean_net_annual_arcs": 4719431480,
+                  "median_accrual_net_annual_arcs": 5083872900,
+                  "median_net_annual_arcs": 4969352915,
+                  "min_capital_p95_arcs": 1671639603,
+                  "min_capital_p95_days": 11.16,
+                  "min_capital_p99_arcs": 2146069341,
+                  "min_capital_p99_days": 14.33,
+                  "p_insolvency_14d": 0.02,
+                  "p_insolvency_30d": 0.0,
+                  "p_insolvency_30d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "p_insolvency_60d": 0.0,
+                  "p_insolvency_90d": 0.0,
+                  "p_insolvency_90d_ci95": [
+                    0.0,
+                    0.0183
+                  ],
+                  "trials": 200
+                }
+              },
+              "hashrate_pct": "0.05%",
+              "hashrate_ppm": 500
+            }
+          ],
+          "opex_bps_of_baseline_rev": 9200,
+          "opex_tier": "opex_92"
+        }
+      ],
+      "regime": "fee_dominated_blackout",
+      "start_height": 21024001
+    }
+  ],
+  "holdout_trials_range": [
+    100,
+    300
+  ],
+  "holdout_verification_samples": [
+    {
+      "active_unpaid_total_arcs": 0,
+      "ending_reservoir_arcs": 13091836683,
+      "ending_work_buffer_arcs": 82919547809,
+      "regime": "phase1_normal",
+      "regime_id": 1,
+      "seed": 21270201,
+      "trial": 100,
+      "unpaid_created_arcs": 145727476589441,
+      "unpaid_expired_arcs": 1040267178385,
+      "unpaid_settled_arcs": 144687209411056
+    },
+    {
+      "active_unpaid_total_arcs": 12957418393,
+      "ending_reservoir_arcs": 10493836765,
+      "ending_work_buffer_arcs": 0,
+      "regime": "phase1_normal",
+      "regime_id": 1,
+      "seed": 21270202,
+      "trial": 101,
+      "unpaid_created_arcs": 155525691342522,
+      "unpaid_expired_arcs": 846834133746,
+      "unpaid_settled_arcs": 154665899790383
+    },
+    {
+      "active_unpaid_total_arcs": 552209839,
+      "ending_reservoir_arcs": 8483241499,
+      "ending_work_buffer_arcs": 0,
+      "regime": "fee_dominated_normal",
+      "regime_id": 2,
+      "seed": 22270201,
+      "trial": 100,
+      "unpaid_created_arcs": 13050548121357,
+      "unpaid_expired_arcs": 213479161054,
+      "unpaid_settled_arcs": 12836516750464
+    },
+    {
+      "active_unpaid_total_arcs": 625089422,
+      "ending_reservoir_arcs": 8983346275,
+      "ending_work_buffer_arcs": 0,
+      "regime": "fee_dominated_normal",
+      "regime_id": 2,
+      "seed": 22270202,
+      "trial": 101,
+      "unpaid_created_arcs": 13612421385548,
+      "unpaid_expired_arcs": 254760415464,
+      "unpaid_settled_arcs": 13357035880662
+    },
+    {
+      "active_unpaid_total_arcs": 2352389984,
+      "ending_reservoir_arcs": 12306714953,
+      "ending_work_buffer_arcs": 0,
+      "regime": "fee_dominated_blackout",
+      "regime_id": 3,
+      "seed": 23270201,
+      "trial": 100,
+      "unpaid_created_arcs": 14235216984992,
+      "unpaid_expired_arcs": 346911383099,
+      "unpaid_settled_arcs": 13885953211909
+    },
+    {
+      "active_unpaid_total_arcs": 0,
+      "ending_reservoir_arcs": 13130120200,
+      "ending_work_buffer_arcs": 774001088,
+      "regime": "fee_dominated_blackout",
+      "regime_id": 3,
+      "seed": 23270202,
+      "trial": 101,
+      "unpaid_created_arcs": 14903019504119,
+      "unpaid_expired_arcs": 335249971969,
+      "unpaid_settled_arcs": 14567769532150
+    }
+  ],
+  "raw_trials_csv": "experiments/data/mip0006_work_rewards_trials.csv",
+  "raw_trials_csv_rows": 3600,
+  "raw_trials_csv_sha256": "2532dd9e557886659276cfcc4d2ccf48003074d6255d561ff331624e8a4162c5",
+  "reorg_reconciliation_check": {
+    "anchor_work_buffer_arcs": 804,
+    "fork_a_unpaid_created_arcs": 4604155680,
+    "fork_a_work_buffer_arcs": 0,
+    "fork_b_reservoir_arcs": 5259392717,
+    "fork_b_work_buffer_arcs": 969986164,
+    "k": 16,
+    "passed": true,
+    "proposer_bps": 3000,
+    "reorg_residual_arcs": 0
+  },
+  "selected_config": {
+    "k": 16,
+    "label": "k16_p30",
+    "proposer_bps": 3000
+  },
+  "spec_file": "docs/mip/MIP-0006-work-based-rewards-proposal.md",
+  "spec_sha256": "fad22de76802f795341d43563dcbe9866a174fa25e791e2894d854438f1349a7",
+  "tiny_deterministic_controls": {
+    "control_1_fifo_144_settlement": {
+      "created_arcs": 3543750016,
+      "expired_arcs": 813750000,
+      "miner_expired_arcs": 7109375,
+      "miner_settled_arcs": 13125001,
+      "passed": true,
+      "settled_arcs": 210000016
+    },
+    "control_2_fixed_7d_vs_weekly_7d": {
+      "fixed_delay_7d_cmin_arcs": 595,
+      "fixed_delay_7d_in_flight_arcs": 700,
+      "passed": true,
+      "weekly_batch_7d_cmin_arcs": 510,
+      "weekly_batch_7d_in_flight_arcs": 100
+    },
+    "control_3_hypergeometric_cap": {
+      "empirical_retention_rate": 0.63,
+      "passed": true,
+      "theoretical_rate": 0.63
+    },
+    "control_4_cp95_gate_boundary": {
+      "k3_of_200_ci95_hi": 0.0432,
+      "k4_of_200_ci95_hi": 0.0504,
+      "passed": true
+    }
+  },
+  "total_holdout_blocks_simulated": 315360000
+}
